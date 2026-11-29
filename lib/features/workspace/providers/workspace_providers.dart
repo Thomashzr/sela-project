@@ -244,7 +244,10 @@ enum WorkspacePanelType {
   notes,
 
   /// Visor de documentos de biblioteca (PDF / EPUB).
-  library;
+  library,
+
+  /// Lector offline de Escuela Sabática con citas bíblicas clicables.
+  sabbathSchool;
 
   /// Título corto por defecto para la cabecera del panel.
   String get defaultTitle => switch (this) {
@@ -252,8 +255,43 @@ enum WorkspacePanelType {
     WorkspacePanelType.commentary => 'Comentarios',
     WorkspacePanelType.notes => 'Notas y Sermones',
     WorkspacePanelType.library => 'Biblioteca',
+    WorkspacePanelType.sabbathSchool => 'Escuela Sabática',
   };
 }
+
+/// Ubicación objetivo solicitada externamente para un panel de Escuela Sabática.
+typedef SabbathSchoolPanelLocation = ({
+  String? quarterlyId,
+  int? lessonIndex,
+  int? dayIndex,
+  int tick,
+});
+
+/// Administra solicitudes de navegación externa hacia un panel de Escuela Sabática.
+class SabbathSchoolPanelTargetNotifier
+    extends FamilyNotifier<SabbathSchoolPanelLocation?, String> {
+  @override
+  SabbathSchoolPanelLocation? build(String arg) => null;
+
+  /// Registra una nueva solicitud de ubicación e incrementa su contador `tick`.
+  void setTarget({String? quarterlyId, int? lessonIndex, int? dayIndex}) {
+    final nextTick = (state?.tick ?? 0) + 1;
+    state = (
+      quarterlyId: quarterlyId,
+      lessonIndex: lessonIndex,
+      dayIndex: dayIndex,
+      tick: nextTick,
+    );
+  }
+}
+
+/// Provider de ubicación objetivo por `panelId` para `WorkspacePanelType.sabbathSchool`.
+final sabbathSchoolPanelTargetProvider =
+    NotifierProvider.family<
+      SabbathSchoolPanelTargetNotifier,
+      SabbathSchoolPanelLocation?,
+      String
+    >(SabbathSchoolPanelTargetNotifier.new);
 
 /// Configuración inmutable de un panel dentro del workspace.
 @immutable
@@ -531,6 +569,53 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
     );
   }
 
+  /// Devuelve un panel de Escuela Sabática existente (enfocando o actualizando
+  /// su trimestre/lección/día si se especifican) o crea uno nuevo si no hay ninguno abierto.
+  WorkspacePanelConfig openOrFocusSabbathSchoolPanel({
+    String? quarterlyId,
+    int? lessonIndex,
+    int? dayIndex,
+    LinkSetId linkSetId = LinkSetId.a,
+  }) {
+    WorkspacePanelConfig? target;
+    for (final panel in state) {
+      if (panel.type == WorkspacePanelType.sabbathSchool &&
+          (quarterlyId == null || panel.moduleId == quarterlyId)) {
+        target = panel;
+        break;
+      }
+    }
+    if (target == null) {
+      for (final panel in state) {
+        if (panel.type == WorkspacePanelType.sabbathSchool) {
+          if (quarterlyId != null) {
+            setPanelModule(panel.id, quarterlyId);
+            target = panel.copyWith(moduleId: quarterlyId);
+          } else {
+            target = panel;
+          }
+          break;
+        }
+      }
+    }
+    target ??= addPanel(
+      WorkspacePanelType.sabbathSchool,
+      linkSetId: linkSetId,
+      moduleId: quarterlyId,
+    );
+
+    if (quarterlyId != null || lessonIndex != null || dayIndex != null) {
+      ref
+          .read(sabbathSchoolPanelTargetProvider(target.id).notifier)
+          .setTarget(
+            quarterlyId: quarterlyId,
+            lessonIndex: lessonIndex,
+            dayIndex: dayIndex,
+          );
+    }
+    return target;
+  }
+
   /// Cierra un panel por su [panelId], garantizando que siempre quede al menos 1 panel.
   ///
   /// Devuelve `true` si el panel fue removido, o `false` si no existía o era el último.
@@ -548,6 +633,7 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
       _normalizeWeights(remaining),
     );
     ref.invalidate(panelLocalReferenceProvider(panelId));
+    ref.invalidate(sabbathSchoolPanelTargetProvider(panelId));
     return true;
   }
 
@@ -585,6 +671,7 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
       WorkspacePanelType.commentary => 'panel_commentary',
       WorkspacePanelType.notes => 'panel_notes',
       WorkspacePanelType.library => 'panel_library',
+      WorkspacePanelType.sabbathSchool => 'panel_sabbath_school',
     };
     while (true) {
       final candidate = '${prefix}_$_nextPanelSeq';

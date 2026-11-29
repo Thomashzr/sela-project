@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 5;
+pub const CURRENT_SCHEMA_VERSION: i32 = 6;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -117,6 +117,19 @@ CREATE TABLE IF NOT EXISTS document_chunks (
 );
 CREATE INDEX IF NOT EXISTS idx_doc_chunks_mod ON document_chunks(module_id, locator);
 CREATE INDEX IF NOT EXISTS idx_doc_chunks_egw ON document_chunks(egw_ref_code);
+"#;
+
+const MIGRATION_V6_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS sabbath_school_quarterlies (
+    id              TEXT PRIMARY KEY,
+    language        TEXT NOT NULL DEFAULT 'es',
+    title           TEXT NOT NULL,
+    description     TEXT,
+    human_date      TEXT NOT NULL,
+    cover_url       TEXT,
+    local_dir       TEXT NOT NULL UNIQUE,
+    downloaded_at   TEXT NOT NULL DEFAULT (datetime('now'))
+);
 "#;
 
 /// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
@@ -244,6 +257,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         tx.execute_batch("PRAGMA user_version = 5;")?;
         tx.commit()?;
         debug!("Migración v5 aplicada en user_data.sqlite3 (document_chunks)");
+    }
+
+    if current_version < 6 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V6_SQL)?;
+        tx.execute_batch("PRAGMA user_version = 6;")?;
+        tx.commit()?;
+        debug!("Migración v6 aplicada en user_data.sqlite3 (sabbath_school_quarterlies)");
     }
 
     Ok(())
@@ -469,6 +490,7 @@ mod tests {
             "notes_index",
             "note_backlinks",
             "document_chunks",
+            "sabbath_school_quarterlies",
         ] {
             let exists: i64 = conn
                 .query_row(
@@ -751,5 +773,61 @@ mod tests {
             )
             .unwrap();
         assert_eq!(count_after, 0);
+    }
+
+    #[test]
+    fn migration_v6_creates_sabbath_school_quarterlies_table_with_unique_local_dir() {
+        let mut conn = open_in_memory_user_db().unwrap();
+
+        migrate_user_db(&mut conn).unwrap();
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+
+        conn.execute(
+            r#"
+            INSERT INTO sabbath_school_quarterlies (
+                id, language, title, description, human_date, cover_url, local_dir
+            ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7)
+            "#,
+            params![
+                "es/2026-04",
+                "es",
+                "El libro de Daniel",
+                Some("Estudio profético"),
+                "Octubre · Noviembre · Diciembre 2026",
+                Some("https://sabbath-school.adventech.io/api/v2/es/quarterlies/2026-04/cover.png"),
+                "es/2026-04",
+            ],
+        )
+        .unwrap();
+
+        // `local_dir` debe ser UNIQUE según docs/specs/db_schema.sql.
+        let dup = conn.execute(
+            r#"
+            INSERT INTO sabbath_school_quarterlies (
+                id, language, title, human_date, local_dir
+            ) VALUES (?1, ?2, ?3, ?4, ?5)
+            "#,
+            params![
+                "es/2026-04-dup",
+                "es",
+                "Duplicado",
+                "Q4 2026",
+                "es/2026-04",
+            ],
+        );
+        assert!(dup.is_err());
+
+        let (title, downloaded_at): (String, String) = conn
+            .query_row(
+                "SELECT title, downloaded_at FROM sabbath_school_quarterlies WHERE id = ?1",
+                params!["es/2026-04"],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(title, "El libro de Daniel");
+        assert!(!downloaded_at.trim().is_empty());
     }
 }

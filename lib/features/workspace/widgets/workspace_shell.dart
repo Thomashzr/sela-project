@@ -18,6 +18,7 @@ import '../../library/widgets/library_reader_helpers.dart';
 import '../../library/widgets/pdf_reader_panel.dart';
 import '../../module_store/widgets/module_store_dialog.dart';
 import '../../notes_sermons/widgets/sermon_editor_panel.dart';
+import '../../sabbath_school/widgets/sabbath_school_panel.dart';
 import '../../search/widgets/command_palette_dialog.dart';
 import '../providers/workspace_providers.dart';
 
@@ -333,7 +334,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
                     _TopBarCommandPaletteButton(
                       onPressed: onOpenCommandPalette,
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     _TopBarActionButton(
                       key: const ValueKey('workspace_module_store_button'),
                       tooltip: 'Gestor de descargas de módulos y repositorios',
@@ -341,7 +342,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
                       label: 'Módulos',
                       onPressed: () => showModuleStoreDialog(context),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     _TopBarActionButton(
                       key: const ValueKey('workspace_add_bible_button'),
                       tooltip: 'Agregar panel de Biblia paralela (Ctrl+\\)',
@@ -350,7 +351,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
                       onPressed: () =>
                           panelsNotifier.addPanel(WorkspacePanelType.bible),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     _TopBarActionButton(
                       key: const ValueKey('workspace_add_commentary_button'),
                       tooltip: 'Agregar panel de Comentarios',
@@ -360,7 +361,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
                         WorkspacePanelType.commentary,
                       ),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     _TopBarActionButton(
                       key: const ValueKey('workspace_add_notes_button'),
                       tooltip: 'Abrir panel de Notas y Sermones',
@@ -368,7 +369,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
                       label: 'Notas',
                       onPressed: () => panelsNotifier.openOrFocusNotesPanel(),
                     ),
-                    const SizedBox(width: 6),
+                    const SizedBox(width: 5),
                     _TopBarActionButton(
                       key: const ValueKey('workspace_add_library_button'),
                       tooltip: 'Abrir panel de Biblioteca (PDF / EPUB)',
@@ -376,46 +377,48 @@ class _WorkspaceTopBar extends ConsumerWidget {
                       label: 'Biblioteca',
                       onPressed: () => panelsNotifier.openOrFocusLibraryPanel(),
                     ),
-                    const SizedBox(width: 10),
-                    _WorkspaceFontSizeGroup(
-                      canDecrease: canDecreaseFont,
-                      canIncrease: canIncreaseFont,
-                      onDecrease: fontNotifier.decrease,
-                      onIncrease: fontNotifier.increase,
-                    ),
-                    const SizedBox(width: 8),
-                    Container(
-                      width: 30,
-                      height: 30,
-                      decoration: BoxDecoration(
-                        color: colors.bgSurface,
-                        borderRadius: BorderRadius.circular(6),
-                        border: Border.all(
-                          color: colors.borderSubtle,
-                          width: 1,
-                        ),
+                    const SizedBox(width: 5),
+                    _TopBarActionButton(
+                      key: const ValueKey(
+                        'workspace_add_sabbath_school_button',
                       ),
-                      child: IconButton(
-                        key: const ValueKey('workspace_theme_toggle_button'),
-                        tooltip: isDark ? 'Modo claro' : 'Modo oscuro',
-                        onPressed: () =>
-                            ref.read(themeModeProvider.notifier).toggle(),
-                        padding: EdgeInsets.zero,
-                        constraints: const BoxConstraints.tightFor(
-                          width: 30,
-                          height: 30,
-                        ),
-                        iconSize: 16,
-                        color: colors.textPrimary,
-                        icon: Icon(
-                          isDark
-                              ? Icons.light_mode_outlined
-                              : Icons.dark_mode_outlined,
-                        ),
-                      ),
+                      tooltip: 'Abrir panel de Escuela Sabática',
+                      icon: Icons.add,
+                      label: 'Esc. Sabática',
+                      onPressed: () =>
+                          panelsNotifier.openOrFocusSabbathSchoolPanel(),
                     ),
                   ],
                 ),
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+          _WorkspaceFontSizeGroup(
+            canDecrease: canDecreaseFont,
+            canIncrease: canIncreaseFont,
+            onDecrease: fontNotifier.decrease,
+            onIncrease: fontNotifier.increase,
+          ),
+          const SizedBox(width: 8),
+          Container(
+            width: 30,
+            height: 30,
+            decoration: BoxDecoration(
+              color: colors.bgSurface,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: colors.borderSubtle, width: 1),
+            ),
+            child: IconButton(
+              key: const ValueKey('workspace_theme_toggle_button'),
+              tooltip: isDark ? 'Modo claro' : 'Modo oscuro',
+              onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+              padding: EdgeInsets.zero,
+              constraints: const BoxConstraints.tightFor(width: 30, height: 30),
+              iconSize: 16,
+              color: colors.textPrimary,
+              icon: Icon(
+                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
               ),
             ),
           ),
@@ -447,7 +450,7 @@ class _TopBarCommandPaletteButton extends StatelessWidget {
             backgroundColor: colors.bgSurface,
             foregroundColor: colors.textPrimary,
             side: BorderSide(color: colors.borderSubtle, width: 1),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             minimumSize: const Size(0, 30),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(6),
@@ -519,7 +522,7 @@ class _TopBarActionButton extends StatelessWidget {
             backgroundColor: colors.bgSurface,
             foregroundColor: colors.textPrimary,
             side: BorderSide(color: colors.borderSubtle, width: 1),
-            padding: const EdgeInsets.symmetric(horizontal: 10),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
             minimumSize: const Size(0, 30),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(6),
@@ -662,6 +665,10 @@ class _WorkspacePanelContainer extends ConsumerWidget {
                 onPickDocumentFile: onPickDocumentFile,
                 pdfCanvasBuilder: pdfCanvasBuilder,
               ),
+              WorkspacePanelType.sabbathSchool => SabbathSchoolPanel(
+                panelId: panel.id,
+                linkSetId: panel.linkSetId,
+              ),
             },
           ),
         ],
@@ -719,6 +726,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       WorkspacePanelType.commentary => Icons.comment_outlined,
       WorkspacePanelType.notes => Icons.edit_note_outlined,
       WorkspacePanelType.library => Icons.local_library_outlined,
+      WorkspacePanelType.sabbathSchool => Icons.auto_stories_outlined,
     };
 
     return Container(

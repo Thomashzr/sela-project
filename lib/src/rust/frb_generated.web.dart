@@ -11,6 +11,7 @@ import 'api/bible.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/registry.dart';
+import 'api/sabbath_school.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -81,6 +82,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  LessonDayDto dco_decode_lesson_day_dto(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -103,6 +107,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<QuarterlySummaryDto> dco_decode_list_quarterly_summary_dto(dynamic raw);
 
   @protected
   List<RemoteModuleDto> dco_decode_list_remote_module_dto(dynamic raw);
@@ -136,6 +143,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw);
+
+  @protected
+  QuarterlySummaryDto dco_decode_quarterly_summary_dto(dynamic raw);
 
   @protected
   RemoteModuleDto dco_decode_remote_module_dto(dynamic raw);
@@ -224,6 +234,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  LessonDayDto sse_decode_lesson_day_dto(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -254,6 +267,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<QuarterlySummaryDto> sse_decode_list_quarterly_summary_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<RemoteModuleDto> sse_decode_list_remote_module_dto(
@@ -291,6 +309,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ParsedReferenceDto sse_decode_parsed_reference_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  QuarterlySummaryDto sse_decode_quarterly_summary_dto(
     SseDeserializer deserializer,
   );
 
@@ -449,6 +472,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_lesson_day_dto(LessonDayDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.lessonId),
+      cst_encode_u_32(raw.dayIndex),
+      cst_encode_String(raw.title),
+      cst_encode_String(raw.dateLabel),
+      cst_encode_String(raw.htmlContent),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_list_String(List<String> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_String).toList().jsify()!;
@@ -494,6 +529,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JSAny cst_encode_list_prim_u_8_strict(Uint8List raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_quarterly_summary_dto(List<QuarterlySummaryDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_quarterly_summary_dto).toList().jsify()!;
   }
 
   @protected
@@ -589,6 +630,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_opt_box_autoadd_i_32(raw.verseStart),
       cst_encode_opt_box_autoadd_i_32(raw.verseEnd),
       cst_encode_String(raw.normalizedLabel),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_quarterly_summary_dto(QuarterlySummaryDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.id),
+      cst_encode_String(raw.title),
+      cst_encode_String(raw.humanDate),
+      cst_encode_opt_String(raw.coverUrl),
+      cst_encode_bool(raw.isDownloaded),
     ].jsify()!;
   }
 
@@ -748,6 +801,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_lesson_day_dto(LessonDayDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
@@ -786,6 +842,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_quarterly_summary_dto(
+    List<QuarterlySummaryDto> self,
     SseSerializer serializer,
   );
 
@@ -834,6 +896,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_parsed_reference_dto(
     ParsedReferenceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_quarterly_summary_dto(
+    QuarterlySummaryDto self,
     SseSerializer serializer,
   );
 
@@ -893,6 +961,14 @@ class RustLibWire implements BaseWire {
     port_,
     remote,
     sink,
+  );
+
+  void wire__crate__api__sabbath_school__download_quarterly(
+    NativePortType port_,
+    String quarterly_id,
+  ) => wasmModule.wire__crate__api__sabbath_school__download_quarterly(
+    port_,
+    quarterly_id,
   );
 
   void wire__crate__api__registry__fetch_remote_catalog(
@@ -962,6 +1038,18 @@ class RustLibWire implements BaseWire {
     chapter_index,
   );
 
+  void wire__crate__api__sabbath_school__get_sabbath_school_day(
+    NativePortType port_,
+    String quarterly_id,
+    int lesson_index,
+    int day_index,
+  ) => wasmModule.wire__crate__api__sabbath_school__get_sabbath_school_day(
+    port_,
+    quarterly_id,
+    lesson_index,
+    day_index,
+  );
+
   void wire__crate__api__bible__import_module(
     NativePortType port_,
     String source_file_path,
@@ -990,6 +1078,17 @@ class RustLibWire implements BaseWire {
     NativePortType port_,
     String? note_type,
   ) => wasmModule.wire__crate__api__notes__list_notes(port_, note_type);
+
+  void wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+    NativePortType port_,
+    String language,
+    bool refresh_remote,
+  ) => wasmModule
+      .wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+        port_,
+        language,
+        refresh_remote,
+      );
 
   JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input) =>
@@ -1095,6 +1194,11 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String sink,
   );
 
+  external void wire__crate__api__sabbath_school__download_quarterly(
+    NativePortType port_,
+    String quarterly_id,
+  );
+
   external void wire__crate__api__registry__fetch_remote_catalog(
     NativePortType port_,
     String? source_id,
@@ -1138,6 +1242,13 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     int chapter_index,
   );
 
+  external void wire__crate__api__sabbath_school__get_sabbath_school_day(
+    NativePortType port_,
+    String quarterly_id,
+    int lesson_index,
+    int day_index,
+  );
+
   external void wire__crate__api__bible__import_module(
     NativePortType port_,
     String source_file_path,
@@ -1162,6 +1273,13 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
   external void wire__crate__api__notes__list_notes(
     NativePortType port_,
     String? note_type,
+  );
+
+  external void
+  wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+    NativePortType port_,
+    String language,
+    bool refresh_remote,
   );
 
   external JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */

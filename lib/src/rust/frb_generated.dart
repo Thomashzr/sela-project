@@ -8,6 +8,7 @@ import 'api/bible.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/registry.dart';
+import 'api/sabbath_school.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -70,7 +71,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.7.0';
 
   @override
-  int get rustContentHash => -781143464;
+  int get rustContentHash => 1952695855;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -89,6 +90,10 @@ abstract class RustLibApi extends BaseApi {
 
   Stream<DownloadProgressDto> crateApiRegistryDownloadAndInstallModule({
     required RemoteModuleDto remote,
+  });
+
+  Future<void> crateApiSabbathSchoolDownloadQuarterly({
+    required String quarterlyId,
   });
 
   Future<List<RemoteModuleDto>> crateApiRegistryFetchRemoteCatalog({
@@ -123,6 +128,12 @@ abstract class RustLibApi extends BaseApi {
     required int chapterIndex,
   });
 
+  Future<LessonDayDto> crateApiSabbathSchoolGetSabbathSchoolDay({
+    required String quarterlyId,
+    required int lessonIndex,
+    required int dayIndex,
+  });
+
   Future<ModuleSummary> crateApiBibleImportModule({
     required String sourceFilePath,
     required String moduleType,
@@ -138,6 +149,12 @@ abstract class RustLibApi extends BaseApi {
   Future<List<ModuleSummary>> crateApiBibleListModules({String? moduleType});
 
   Future<List<NoteSummaryDto>> crateApiNotesListNotes({String? noteType});
+
+  Future<List<QuarterlySummaryDto>>
+  crateApiSabbathSchoolListSabbathSchoolQuarterlies({
+    required String language,
+    required bool refreshRemote,
+  });
 
   ParsedReferenceDto crateApiBibleParseReference({required String input});
 
@@ -259,6 +276,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "download_and_install_module",
         argNames: ["remote", "sink"],
+      );
+
+  @override
+  Future<void> crateApiSabbathSchoolDownloadQuarterly({
+    required String quarterlyId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(quarterlyId);
+          return wire.wire__crate__api__sabbath_school__download_quarterly(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSabbathSchoolDownloadQuarterlyConstMeta,
+        argValues: [quarterlyId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSabbathSchoolDownloadQuarterlyConstMeta =>
+      const TaskConstMeta(
+        debugName: "download_quarterly",
+        argNames: ["quarterlyId"],
       );
 
   @override
@@ -482,6 +529,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<LessonDayDto> crateApiSabbathSchoolGetSabbathSchoolDay({
+    required String quarterlyId,
+    required int lessonIndex,
+    required int dayIndex,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(quarterlyId);
+          var arg1 = cst_encode_u_32(lessonIndex);
+          var arg2 = cst_encode_u_32(dayIndex);
+          return wire.wire__crate__api__sabbath_school__get_sabbath_school_day(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_lesson_day_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSabbathSchoolGetSabbathSchoolDayConstMeta,
+        argValues: [quarterlyId, lessonIndex, dayIndex],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSabbathSchoolGetSabbathSchoolDayConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_sabbath_school_day",
+        argNames: ["quarterlyId", "lessonIndex", "dayIndex"],
+      );
+
+  @override
   Future<ModuleSummary> crateApiBibleImportModule({
     required String sourceFilePath,
     required String moduleType,
@@ -601,6 +684,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiNotesListNotesConstMeta =>
       const TaskConstMeta(debugName: "list_notes", argNames: ["noteType"]);
+
+  @override
+  Future<List<QuarterlySummaryDto>>
+  crateApiSabbathSchoolListSabbathSchoolQuarterlies({
+    required String language,
+    required bool refreshRemote,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(language);
+          var arg1 = cst_encode_bool(refreshRemote);
+          return wire
+              .wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+                port_,
+                arg0,
+                arg1,
+              );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_quarterly_summary_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSabbathSchoolListSabbathSchoolQuarterliesConstMeta,
+        argValues: [language, refreshRemote],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta
+  get kCrateApiSabbathSchoolListSabbathSchoolQuarterliesConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_sabbath_school_quarterlies",
+        argNames: ["language", "refreshRemote"],
+      );
 
   @override
   ParsedReferenceDto crateApiBibleParseReference({required String input}) {
@@ -1048,6 +1167,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LessonDayDto dco_decode_lesson_day_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return LessonDayDto(
+      lessonId: dco_decode_String(arr[0]),
+      dayIndex: dco_decode_u_32(arr[1]),
+      title: dco_decode_String(arr[2]),
+      dateLabel: dco_decode_String(arr[3]),
+      htmlContent: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_String).toList();
@@ -1093,6 +1227,14 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<QuarterlySummaryDto> dco_decode_list_quarterly_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>)
+        .map(dco_decode_quarterly_summary_dto)
+        .toList();
   }
 
   @protected
@@ -1203,6 +1345,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       verseStart: dco_decode_opt_box_autoadd_i_32(arr[2]),
       verseEnd: dco_decode_opt_box_autoadd_i_32(arr[3]),
       normalizedLabel: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  QuarterlySummaryDto dco_decode_quarterly_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return QuarterlySummaryDto(
+      id: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      humanDate: dco_decode_String(arr[2]),
+      coverUrl: dco_decode_opt_String(arr[3]),
+      isDownloaded: dco_decode_bool(arr[4]),
     );
   }
 
@@ -1483,6 +1640,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  LessonDayDto sse_decode_lesson_day_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_lessonId = sse_decode_String(deserializer);
+    var var_dayIndex = sse_decode_u_32(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_dateLabel = sse_decode_String(deserializer);
+    var var_htmlContent = sse_decode_String(deserializer);
+    return LessonDayDto(
+      lessonId: var_lessonId,
+      dayIndex: var_dayIndex,
+      title: var_title,
+      dateLabel: var_dateLabel,
+      htmlContent: var_htmlContent,
+    );
+  }
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1579,6 +1753,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<QuarterlySummaryDto> sse_decode_list_quarterly_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <QuarterlySummaryDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_quarterly_summary_dto(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -1735,6 +1923,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       verseStart: var_verseStart,
       verseEnd: var_verseEnd,
       normalizedLabel: var_normalizedLabel,
+    );
+  }
+
+  @protected
+  QuarterlySummaryDto sse_decode_quarterly_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_humanDate = sse_decode_String(deserializer);
+    var var_coverUrl = sse_decode_opt_String(deserializer);
+    var var_isDownloaded = sse_decode_bool(deserializer);
+    return QuarterlySummaryDto(
+      id: var_id,
+      title: var_title,
+      humanDate: var_humanDate,
+      coverUrl: var_coverUrl,
+      isDownloaded: var_isDownloaded,
     );
   }
 
@@ -2039,6 +2246,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_lesson_day_dto(LessonDayDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.lessonId, serializer);
+    sse_encode_u_32(self.dayIndex, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.dateLabel, serializer);
+    sse_encode_String(self.htmlContent, serializer);
+  }
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
@@ -2127,6 +2344,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_quarterly_summary_dto(
+    List<QuarterlySummaryDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_quarterly_summary_dto(item, serializer);
+    }
   }
 
   @protected
@@ -2255,6 +2484,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_32(self.verseStart, serializer);
     sse_encode_opt_box_autoadd_i_32(self.verseEnd, serializer);
     sse_encode_String(self.normalizedLabel, serializer);
+  }
+
+  @protected
+  void sse_encode_quarterly_summary_dto(
+    QuarterlySummaryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.humanDate, serializer);
+    sse_encode_opt_String(self.coverUrl, serializer);
+    sse_encode_bool(self.isDownloaded, serializer);
   }
 
   @protected

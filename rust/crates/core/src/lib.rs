@@ -4,6 +4,7 @@ pub mod modules;
 pub mod notes;
 pub mod parser;
 pub mod registry;
+pub mod sabbath_school;
 pub mod search;
 pub mod state;
 pub mod storage;
@@ -36,6 +37,14 @@ pub use registry::{
     DEFAULT_PUBLIC_SOURCE_NAME, DEFAULT_PUBLIC_SOURCE_URL, STAGE_DONE, STAGE_DOWNLOADING,
     STAGE_ERROR, STAGE_EXTRACTING, STAGE_INDEXING, STAGE_VERIFYING, VALID_MODULE_FORMATS,
     VALID_MODULE_TYPES, VALID_SOURCE_FORMATS,
+};
+pub use sabbath_school::{
+    autolink_bible_citations_in_html, download_quarterly, get_day_lesson, index_local_quarterly,
+    list_local_quarterlies, list_quarterlies, markdown_to_plain_text, merge_quarterlies,
+    parse_adventech_quarterlies_index, render_lesson_markdown_to_html, validate_language_code,
+    validate_quarterly_id, LessonDay, QuarterlySummary, ADVENTECH_API_BASE_URL,
+    ADVENTECH_RAW_BASE_URL, MAX_DAYS_PER_LESSON, MAX_LESSONS_PER_QUARTERLY,
+    SABBATH_SCHOOL_FTS_SOURCE_TYPE,
 };
 pub use search::{
     clear_fts_source, index_documents_in_batches, index_module, sanitize_fts5_query, search_global,

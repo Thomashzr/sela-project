@@ -8,6 +8,7 @@ import 'api/bible.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/registry.dart';
+import 'api/sabbath_school.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -79,6 +80,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  LessonDayDto dco_decode_lesson_day_dto(dynamic raw);
+
+  @protected
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
@@ -101,6 +105,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<QuarterlySummaryDto> dco_decode_list_quarterly_summary_dto(dynamic raw);
 
   @protected
   List<RemoteModuleDto> dco_decode_list_remote_module_dto(dynamic raw);
@@ -134,6 +141,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw);
+
+  @protected
+  QuarterlySummaryDto dco_decode_quarterly_summary_dto(dynamic raw);
 
   @protected
   RemoteModuleDto dco_decode_remote_module_dto(dynamic raw);
@@ -222,6 +232,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  LessonDayDto sse_decode_lesson_day_dto(SseDeserializer deserializer);
+
+  @protected
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
@@ -252,6 +265,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<QuarterlySummaryDto> sse_decode_list_quarterly_summary_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<RemoteModuleDto> sse_decode_list_remote_module_dto(
@@ -289,6 +307,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ParsedReferenceDto sse_decode_parsed_reference_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  QuarterlySummaryDto sse_decode_quarterly_summary_dto(
     SseDeserializer deserializer,
   );
 
@@ -467,6 +490,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_list_quarterly_summary_dto>
+  cst_encode_list_quarterly_summary_dto(List<QuarterlySummaryDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_quarterly_summary_dto(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_quarterly_summary_dto(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
   ffi.Pointer<wire_cst_list_remote_module_dto>
   cst_encode_list_remote_module_dto(List<RemoteModuleDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
@@ -623,6 +657,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_lesson_day_dto(
+    LessonDayDto apiObj,
+    wire_cst_lesson_day_dto wireObj,
+  ) {
+    wireObj.lesson_id = cst_encode_String(apiObj.lessonId);
+    wireObj.day_index = cst_encode_u_32(apiObj.dayIndex);
+    wireObj.title = cst_encode_String(apiObj.title);
+    wireObj.date_label = cst_encode_String(apiObj.dateLabel);
+    wireObj.html_content = cst_encode_String(apiObj.htmlContent);
+  }
+
+  @protected
   void cst_api_fill_to_wire_module_source_dto(
     ModuleSourceDto apiObj,
     wire_cst_module_source_dto wireObj,
@@ -680,6 +726,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.verse_start = cst_encode_opt_box_autoadd_i_32(apiObj.verseStart);
     wireObj.verse_end = cst_encode_opt_box_autoadd_i_32(apiObj.verseEnd);
     wireObj.normalized_label = cst_encode_String(apiObj.normalizedLabel);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_quarterly_summary_dto(
+    QuarterlySummaryDto apiObj,
+    wire_cst_quarterly_summary_dto wireObj,
+  ) {
+    wireObj.id = cst_encode_String(apiObj.id);
+    wireObj.title = cst_encode_String(apiObj.title);
+    wireObj.human_date = cst_encode_String(apiObj.humanDate);
+    wireObj.cover_url = cst_encode_opt_String(apiObj.coverUrl);
+    wireObj.is_downloaded = cst_encode_bool(apiObj.isDownloaded);
   }
 
   @protected
@@ -834,6 +892,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_lesson_day_dto(LessonDayDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
@@ -872,6 +933,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_quarterly_summary_dto(
+    List<QuarterlySummaryDto> self,
     SseSerializer serializer,
   );
 
@@ -920,6 +987,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_parsed_reference_dto(
     ParsedReferenceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_quarterly_summary_dto(
+    QuarterlySummaryDto self,
     SseSerializer serializer,
   );
 
@@ -1057,6 +1130,31 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_remote_module_dto>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
+          >();
+
+  void wire__crate__api__sabbath_school__download_quarterly(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> quarterly_id,
+  ) {
+    return _wire__crate__api__sabbath_school__download_quarterly(
+      port_,
+      quarterly_id,
+    );
+  }
+
+  late final _wire__crate__api__sabbath_school__download_quarterlyPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__sabbath_school__download_quarterly');
+  late final _wire__crate__api__sabbath_school__download_quarterly =
+      _wire__crate__api__sabbath_school__download_quarterlyPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
   void wire__crate__api__registry__fetch_remote_catalog(
@@ -1247,6 +1345,42 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
           >();
 
+  void wire__crate__api__sabbath_school__get_sabbath_school_day(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> quarterly_id,
+    int lesson_index,
+    int day_index,
+  ) {
+    return _wire__crate__api__sabbath_school__get_sabbath_school_day(
+      port_,
+      quarterly_id,
+      lesson_index,
+      day_index,
+    );
+  }
+
+  late final _wire__crate__api__sabbath_school__get_sabbath_school_dayPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Uint32,
+            ffi.Uint32,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__sabbath_school__get_sabbath_school_day');
+  late final _wire__crate__api__sabbath_school__get_sabbath_school_day =
+      _wire__crate__api__sabbath_school__get_sabbath_school_dayPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              int,
+              int,
+            )
+          >();
+
   void wire__crate__api__bible__import_module(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> source_file_path,
@@ -1361,6 +1495,36 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__notes__list_notesPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> language,
+    bool refresh_remote,
+  ) {
+    return _wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+      port_,
+      language,
+      refresh_remote,
+    );
+  }
+
+  late final _wire__crate__api__sabbath_school__list_sabbath_school_quarterliesPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Bool,
+          )
+        >
+      >(
+        'frbgen_sela_wire__crate__api__sabbath_school__list_sabbath_school_quarterlies',
+      );
+  late final _wire__crate__api__sabbath_school__list_sabbath_school_quarterlies =
+      _wire__crate__api__sabbath_school__list_sabbath_school_quarterliesPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, bool)
           >();
 
   WireSyncRust2DartDco wire__crate__api__bible__parse_reference(
@@ -1794,6 +1958,23 @@ class RustLibWire implements BaseWire {
   late final _cst_new_list_prim_u_8_strict = _cst_new_list_prim_u_8_strictPtr
       .asFunction<ffi.Pointer<wire_cst_list_prim_u_8_strict> Function(int)>();
 
+  ffi.Pointer<wire_cst_list_quarterly_summary_dto>
+  cst_new_list_quarterly_summary_dto(int len) {
+    return _cst_new_list_quarterly_summary_dto(len);
+  }
+
+  late final _cst_new_list_quarterly_summary_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_quarterly_summary_dto> Function(ffi.Int32)
+        >
+      >('frbgen_sela_cst_new_list_quarterly_summary_dto');
+  late final _cst_new_list_quarterly_summary_dto =
+      _cst_new_list_quarterly_summary_dtoPtr
+          .asFunction<
+            ffi.Pointer<wire_cst_list_quarterly_summary_dto> Function(int)
+          >();
+
   ffi.Pointer<wire_cst_list_remote_module_dto> cst_new_list_remote_module_dto(
     int len,
   ) {
@@ -2036,6 +2217,26 @@ final class wire_cst_list_note_summary_dto extends ffi.Struct {
   external int len;
 }
 
+final class wire_cst_quarterly_summary_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> title;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> human_date;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> cover_url;
+
+  @ffi.Bool()
+  external bool is_downloaded;
+}
+
+final class wire_cst_list_quarterly_summary_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_quarterly_summary_dto> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_list_remote_module_dto extends ffi.Struct {
   external ffi.Pointer<wire_cst_remote_module_dto> ptr;
 
@@ -2132,6 +2333,19 @@ final class wire_cst_download_progress_dto extends ffi.Struct {
   external double progress_pct;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
+}
+
+final class wire_cst_lesson_day_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> lesson_id;
+
+  @ffi.Uint32()
+  external int day_index;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> title;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> date_label;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> html_content;
 }
 
 final class wire_cst_note_detail_dto extends ffi.Struct {

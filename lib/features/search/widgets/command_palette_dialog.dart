@@ -699,6 +699,7 @@ String _formatSourceTypeLabel(String sourceType) {
     'epub' => 'EPUB',
     'note' => 'Nota',
     'dictionary' => 'Diccionario',
+    'sabbath_school' => 'Esc. Sabática',
     _ => sourceType.toUpperCase(),
   };
 }

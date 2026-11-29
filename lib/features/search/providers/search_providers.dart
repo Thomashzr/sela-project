@@ -9,6 +9,7 @@ import '../../bible_reader/providers/bible_providers.dart';
 import '../../commentary/providers/commentary_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
 import '../../library/providers/library_providers.dart';
+import '../../sabbath_school/providers/sabbath_school_providers.dart';
 import '../../workspace/providers/workspace_providers.dart';
 
 /// Categorías de filtro disponibles en la paleta global `Ctrl+K`.
@@ -17,7 +18,11 @@ enum SearchFilterCategory {
   bible(label: 'Biblias', sourceTypes: <String>['bible']),
   commentary(label: 'Comentarios', sourceTypes: <String>['commentary']),
   books(label: 'Libros', sourceTypes: <String>['pdf', 'epub']),
-  notes(label: 'Notas', sourceTypes: <String>['note']);
+  notes(label: 'Notas', sourceTypes: <String>['note']),
+  sabbathSchool(
+    label: 'Esc. Sabática',
+    sourceTypes: <String>['sabbath_school'],
+  );
 
   /// Etiqueta visible en el chip de filtro.
   final String label;
@@ -233,6 +238,31 @@ class SearchPaletteNotifier extends AutoDisposeNotifier<SearchPaletteState> {
       }
       final uri = 'doc://$sourceId#$locator';
       unawaited(_openDocumentSearchHit(uri));
+      return true;
+    }
+
+    if (hit.sourceType == 'sabbath_school') {
+      final parsed = parseSabbathSchoolLocationKey(hit.locationKey);
+      if (parsed == null) {
+        return false;
+      }
+      ref
+          .read(sabbathSchoolLanguageProvider.notifier)
+          .setLanguage(parsed.language);
+      final panel = ref
+          .read(workspacePanelsProvider.notifier)
+          .openOrFocusSabbathSchoolPanel(
+            quarterlyId: parsed.quarterlyId,
+            lessonIndex: parsed.lessonIndex,
+            dayIndex: parsed.dayIndex,
+          );
+      ref
+          .read(panelSabbathSchoolStateProvider(panel.id).notifier)
+          .openLocation(
+            parsed.quarterlyId,
+            parsed.lessonIndex,
+            parsed.dayIndex,
+          );
       return true;
     }
 

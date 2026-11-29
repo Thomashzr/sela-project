@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.7.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -781143464;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1952695855;
 
 // Section: executor
 
@@ -102,6 +102,32 @@ fn wire__crate__api__registry__download_and_install_module_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::registry::download_and_install_module(api_remote, api_sink)
+                                .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__sabbath_school__download_quarterly_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    quarterly_id: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "download_quarterly",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_quarterly_id = quarterly_id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::sabbath_school::download_quarterly(api_quarterly_id)
                                 .await?;
                         Ok(output_ok)
                     })()
@@ -317,6 +343,39 @@ fn wire__crate__api__library__get_epub_chapter_html_impl(
         },
     )
 }
+fn wire__crate__api__sabbath_school__get_sabbath_school_day_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    quarterly_id: impl CstDecode<String>,
+    lesson_index: impl CstDecode<u32>,
+    day_index: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_sabbath_school_day",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_quarterly_id = quarterly_id.cst_decode();
+            let api_lesson_index = lesson_index.cst_decode();
+            let api_day_index = day_index.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::sabbath_school::get_sabbath_school_day(
+                            api_quarterly_id,
+                            api_lesson_index,
+                            api_day_index,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__bible__import_module_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     source_file_path: impl CstDecode<String>,
@@ -434,6 +493,37 @@ fn wire__crate__api__notes__list_notes_impl(
                 transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
                     (move || async move {
                         let output_ok = crate::api::notes::list_notes(api_note_type).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__sabbath_school__list_sabbath_school_quarterlies_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    language: impl CstDecode<String>,
+    refresh_remote: impl CstDecode<bool>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_sabbath_school_quarterlies",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_language = language.cst_decode();
+            let api_refresh_remote = refresh_remote.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::sabbath_school::list_sabbath_school_quarterlies(
+                                api_language,
+                                api_refresh_remote,
+                            )
+                            .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -911,6 +1001,24 @@ impl SseDecode for i32 {
     }
 }
 
+impl SseDecode for crate::api::sabbath_school::LessonDayDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_lessonId = <String>::sse_decode(deserializer);
+        let mut var_dayIndex = <u32>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_dateLabel = <String>::sse_decode(deserializer);
+        let mut var_htmlContent = <String>::sse_decode(deserializer);
+        return crate::api::sabbath_school::LessonDayDto {
+            lesson_id: var_lessonId,
+            day_index: var_dayIndex,
+            title: var_title,
+            date_label: var_dateLabel,
+            html_content: var_htmlContent,
+        };
+    }
+}
+
 impl SseDecode for Vec<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1008,6 +1116,18 @@ impl SseDecode for Vec<u8> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<u8>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::sabbath_school::QuarterlySummaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::sabbath_school::QuarterlySummaryDto>::sse_decode(deserializer));
         }
         return ans_;
     }
@@ -1170,6 +1290,24 @@ impl SseDecode for crate::api::bible::ParsedReferenceDto {
             verse_start: var_verseStart,
             verse_end: var_verseEnd,
             normalized_label: var_normalizedLabel,
+        };
+    }
+}
+
+impl SseDecode for crate::api::sabbath_school::QuarterlySummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_humanDate = <String>::sse_decode(deserializer);
+        let mut var_coverUrl = <Option<String>>::sse_decode(deserializer);
+        let mut var_isDownloaded = <bool>::sse_decode(deserializer);
+        return crate::api::sabbath_school::QuarterlySummaryDto {
+            id: var_id,
+            title: var_title,
+            human_date: var_humanDate,
+            cover_url: var_coverUrl,
+            is_downloaded: var_isDownloaded,
         };
     }
 }
@@ -1471,6 +1609,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::registry::DownloadProgressDto
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::sabbath_school::LessonDayDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.lesson_id.into_into_dart().into_dart(),
+            self.day_index.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.date_label.into_into_dart().into_dart(),
+            self.html_content.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::sabbath_school::LessonDayDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sabbath_school::LessonDayDto>
+    for crate::api::sabbath_school::LessonDayDto
+{
+    fn into_into_dart(self) -> crate::api::sabbath_school::LessonDayDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::registry::ModuleSourceDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1587,6 +1749,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::bible::ParsedReferenceDto>
     for crate::api::bible::ParsedReferenceDto
 {
     fn into_into_dart(self) -> crate::api::bible::ParsedReferenceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::sabbath_school::QuarterlySummaryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.human_date.into_into_dart().into_dart(),
+            self.cover_url.into_into_dart().into_dart(),
+            self.is_downloaded.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::sabbath_school::QuarterlySummaryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::sabbath_school::QuarterlySummaryDto>
+    for crate::api::sabbath_school::QuarterlySummaryDto
+{
+    fn into_into_dart(self) -> crate::api::sabbath_school::QuarterlySummaryDto {
         self
     }
 }
@@ -1811,6 +1997,17 @@ impl SseEncode for i32 {
     }
 }
 
+impl SseEncode for crate::api::sabbath_school::LessonDayDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.lesson_id, serializer);
+        <u32>::sse_encode(self.day_index, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.date_label, serializer);
+        <String>::sse_encode(self.html_content, serializer);
+    }
+}
+
 impl SseEncode for Vec<String> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1887,6 +2084,16 @@ impl SseEncode for Vec<u8> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <u8>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::sabbath_school::QuarterlySummaryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::sabbath_school::QuarterlySummaryDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -2003,6 +2210,17 @@ impl SseEncode for crate::api::bible::ParsedReferenceDto {
         <Option<i32>>::sse_encode(self.verse_start, serializer);
         <Option<i32>>::sse_encode(self.verse_end, serializer);
         <String>::sse_encode(self.normalized_label, serializer);
+    }
+}
+
+impl SseEncode for crate::api::sabbath_school::QuarterlySummaryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.human_date, serializer);
+        <Option<String>>::sse_encode(self.cover_url, serializer);
+        <bool>::sse_encode(self.is_downloaded, serializer);
     }
 }
 
@@ -2243,6 +2461,18 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::sabbath_school::LessonDayDto> for wire_cst_lesson_day_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sabbath_school::LessonDayDto {
+            crate::api::sabbath_school::LessonDayDto {
+                lesson_id: self.lesson_id.cst_decode(),
+                day_index: self.day_index.cst_decode(),
+                title: self.title.cst_decode(),
+                date_label: self.date_label.cst_decode(),
+                html_content: self.html_content.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<Vec<String>> for *mut wire_cst_list_String {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<String> {
@@ -2324,6 +2554,18 @@ mod io {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
             }
+        }
+    }
+    impl CstDecode<Vec<crate::api::sabbath_school::QuarterlySummaryDto>>
+        for *mut wire_cst_list_quarterly_summary_dto
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::sabbath_school::QuarterlySummaryDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
     impl CstDecode<Vec<crate::api::registry::RemoteModuleDto>>
@@ -2415,6 +2657,18 @@ mod io {
                 verse_start: self.verse_start.cst_decode(),
                 verse_end: self.verse_end.cst_decode(),
                 normalized_label: self.normalized_label.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::sabbath_school::QuarterlySummaryDto> for wire_cst_quarterly_summary_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sabbath_school::QuarterlySummaryDto {
+            crate::api::sabbath_school::QuarterlySummaryDto {
+                id: self.id.cst_decode(),
+                title: self.title.cst_decode(),
+                human_date: self.human_date.cst_decode(),
+                cover_url: self.cover_url.cst_decode(),
+                is_downloaded: self.is_downloaded.cst_decode(),
             }
         }
     }
@@ -2581,6 +2835,22 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_lesson_day_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                lesson_id: core::ptr::null_mut(),
+                day_index: Default::default(),
+                title: core::ptr::null_mut(),
+                date_label: core::ptr::null_mut(),
+                html_content: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_lesson_day_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_module_source_dto {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -2657,6 +2927,22 @@ mod io {
         }
     }
     impl Default for wire_cst_parsed_reference_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_quarterly_summary_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                id: core::ptr::null_mut(),
+                title: core::ptr::null_mut(),
+                human_date: core::ptr::null_mut(),
+                cover_url: core::ptr::null_mut(),
+                is_downloaded: Default::default(),
+            }
+        }
+    }
+    impl Default for wire_cst_quarterly_summary_dto {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -2754,6 +3040,14 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__sabbath_school__download_quarterly(
+        port_: i64,
+        quarterly_id: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__sabbath_school__download_quarterly_impl(port_, quarterly_id)
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__registry__fetch_remote_catalog(
         port_: i64,
         source_id: *mut wire_cst_list_prim_u_8_strict,
@@ -2824,6 +3118,21 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__sabbath_school__get_sabbath_school_day(
+        port_: i64,
+        quarterly_id: *mut wire_cst_list_prim_u_8_strict,
+        lesson_index: u32,
+        day_index: u32,
+    ) {
+        wire__crate__api__sabbath_school__get_sabbath_school_day_impl(
+            port_,
+            quarterly_id,
+            lesson_index,
+            day_index,
+        )
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__bible__import_module(
         port_: i64,
         source_file_path: *mut wire_cst_list_prim_u_8_strict,
@@ -2860,6 +3169,19 @@ mod io {
         note_type: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__notes__list_notes_impl(port_, note_type)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+        port_: i64,
+        language: *mut wire_cst_list_prim_u_8_strict,
+        refresh_remote: bool,
+    ) {
+        wire__crate__api__sabbath_school__list_sabbath_school_quarterlies_impl(
+            port_,
+            language,
+            refresh_remote,
+        )
     }
 
     #[no_mangle]
@@ -3093,6 +3415,20 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_list_quarterly_summary_dto(
+        len: i32,
+    ) -> *mut wire_cst_list_quarterly_summary_dto {
+        let wrap = wire_cst_list_quarterly_summary_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_quarterly_summary_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_cst_new_list_remote_module_dto(
         len: i32,
     ) -> *mut wire_cst_list_remote_module_dto {
@@ -3192,6 +3528,15 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_lesson_day_dto {
+        lesson_id: *mut wire_cst_list_prim_u_8_strict,
+        day_index: u32,
+        title: *mut wire_cst_list_prim_u_8_strict,
+        date_label: *mut wire_cst_list_prim_u_8_strict,
+        html_content: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_list_String {
         ptr: *mut *mut wire_cst_list_prim_u_8_strict,
         len: i32,
@@ -3236,6 +3581,12 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_prim_u_8_strict {
         ptr: *mut u8,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_quarterly_summary_dto {
+        ptr: *mut wire_cst_quarterly_summary_dto,
         len: i32,
     }
     #[repr(C)]
@@ -3300,6 +3651,15 @@ mod io {
         verse_start: *mut i32,
         verse_end: *mut i32,
         normalized_label: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_quarterly_summary_dto {
+        id: *mut wire_cst_list_prim_u_8_strict,
+        title: *mut wire_cst_list_prim_u_8_strict,
+        human_date: *mut wire_cst_list_prim_u_8_strict,
+        cover_url: *mut wire_cst_list_prim_u_8_strict,
+        is_downloaded: bool,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -3558,6 +3918,29 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::sabbath_school::LessonDayDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sabbath_school::LessonDayDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                5,
+                "Expected 5 elements, got {}",
+                self_.length()
+            );
+            crate::api::sabbath_school::LessonDayDto {
+                lesson_id: self_.get(0).cst_decode(),
+                day_index: self_.get(1).cst_decode(),
+                title: self_.get(2).cst_decode(),
+                date_label: self_.get(3).cst_decode(),
+                html_content: self_.get(4).cst_decode(),
+            }
+        }
+    }
     impl CstDecode<Vec<String>> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<String> {
@@ -3644,6 +4027,18 @@ mod web {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
             self.into_vec()
+        }
+    }
+    impl CstDecode<Vec<crate::api::sabbath_school::QuarterlySummaryDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::sabbath_school::QuarterlySummaryDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
         }
     }
     impl CstDecode<Vec<crate::api::registry::RemoteModuleDto>>
@@ -3800,6 +4195,29 @@ mod web {
                 verse_start: self_.get(2).cst_decode(),
                 verse_end: self_.get(3).cst_decode(),
                 normalized_label: self_.get(4).cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::sabbath_school::QuarterlySummaryDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::sabbath_school::QuarterlySummaryDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                5,
+                "Expected 5 elements, got {}",
+                self_.length()
+            );
+            crate::api::sabbath_school::QuarterlySummaryDto {
+                id: self_.get(0).cst_decode(),
+                title: self_.get(1).cst_decode(),
+                human_date: self_.get(2).cst_decode(),
+                cover_url: self_.get(3).cst_decode(),
+                is_downloaded: self_.get(4).cst_decode(),
             }
         }
     }
@@ -4000,6 +4418,14 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__sabbath_school__download_quarterly(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        quarterly_id: String,
+    ) {
+        wire__crate__api__sabbath_school__download_quarterly_impl(port_, quarterly_id)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__registry__fetch_remote_catalog(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         source_id: Option<String>,
@@ -4070,6 +4496,21 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__sabbath_school__get_sabbath_school_day(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        quarterly_id: String,
+        lesson_index: u32,
+        day_index: u32,
+    ) {
+        wire__crate__api__sabbath_school__get_sabbath_school_day_impl(
+            port_,
+            quarterly_id,
+            lesson_index,
+            day_index,
+        )
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__bible__import_module(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         source_file_path: String,
@@ -4108,6 +4549,19 @@ mod web {
         note_type: Option<String>,
     ) {
         wire__crate__api__notes__list_notes_impl(port_, note_type)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        language: String,
+        refresh_remote: bool,
+    ) {
+        wire__crate__api__sabbath_school__list_sabbath_school_quarterlies_impl(
+            port_,
+            language,
+            refresh_remote,
+        )
     }
 
     #[wasm_bindgen]
