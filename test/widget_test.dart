@@ -8,10 +8,13 @@ import 'package:sela/app/sela_app.dart';
 import 'package:sela/app/theme/app_theme.dart';
 import 'package:sela/app/theme/theme_provider.dart';
 import 'package:sela/features/bible_reader/providers/bible_providers.dart';
-import 'package:sela/features/bible_reader/widgets/bible_reader_screen.dart';
+import 'package:sela/features/bible_reader/widgets/bible_reader_view.dart';
+import 'package:sela/features/commentary/providers/commentary_providers.dart';
 import 'package:sela/features/diagnostics/providers/app_diagnostics_provider.dart';
 import 'package:sela/features/diagnostics/widgets/diagnostics_screen.dart';
+import 'package:sela/features/workspace/widgets/workspace_shell.dart';
 import 'package:sela/src/rust/api/bible.dart';
+import 'package:sela/src/rust/api/study.dart';
 
 void main() {
   group('AppColors y AppTheme', () {
@@ -185,9 +188,13 @@ void main() {
   });
 
   group('SelaApp', () {
-    testWidgets('renderiza BibleReaderScreen como pantalla inicial', (
+    testWidgets('renderiza WorkspaceShell como pantalla inicial', (
       WidgetTester tester,
     ) async {
+      tester.view.physicalSize = const Size(1280, 800);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.reset);
+
       await tester.pumpWidget(
         ProviderScope(
           overrides: [
@@ -198,6 +205,33 @@ void main() {
                 fts5Enabled: true,
                 dataDir: '/tmp/sela-test',
                 notesDir: '/tmp/sela-test/notes',
+              ),
+            ),
+            studyBridgeProvider.overrideWithValue(
+              StudyBridgeClient(
+                getCommentariesForVerse: ({
+                  required List<String> moduleIds,
+                  required int bookNumber,
+                  required int chapter,
+                  required int verse,
+                }) async => const [],
+                upsertHighlight: ({
+                  required int bookNumber,
+                  required int chapter,
+                  required int verse,
+                  required String category,
+                  required String colorHex,
+                  String? shortNote,
+                }) async {},
+                removeHighlight: ({
+                  required int bookNumber,
+                  required int chapter,
+                  required int verse,
+                }) async {},
+                searchGlobal: ({
+                  required String query,
+                  required SearchFiltersDto filters,
+                }) async => const [],
               ),
             ),
             bibleBridgeProvider.overrideWithValue(
@@ -228,7 +262,8 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      expect(find.byType(BibleReaderScreen), findsOneWidget);
+      expect(find.byType(WorkspaceShell), findsOneWidget);
+      expect(find.byType(BibleReaderView), findsOneWidget);
       expect(find.byType(DiagnosticsScreen), findsNothing);
     });
   });

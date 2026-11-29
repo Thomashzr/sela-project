@@ -236,6 +236,19 @@ class ActiveBiblePositionNotifier extends Notifier<BiblePosition> {
     );
   }
 
+  /// Selecciona un versículo específico (o rango) dentro del capítulo actual.
+  void selectVerse(int verse, {int? verseEnd, String? normalizedLabel}) {
+    final safeVerse = verse < 1 ? 1 : verse;
+    final safeEnd = verseEnd != null && verseEnd >= safeVerse
+        ? verseEnd
+        : safeVerse;
+    state = state.copyWith(
+      verseStart: safeVerse,
+      verseEnd: safeEnd,
+      normalizedLabel: normalizedLabel,
+    );
+  }
+
   /// Navega directamente a una referencia específica.
   void goToReference({
     required int bookNumber,
@@ -293,30 +306,16 @@ class ActiveBiblePositionNotifier extends Notifier<BiblePosition> {
   /// Devuelve `true` si la posición cambió y `false` si ya está al inicio o
   /// el libro actual no pertenece a [books].
   bool previousChapter(List<BookInfo> books) {
-    if (books.isEmpty) {
+    final target = computePreviousChapterTarget(
+      books: books,
+      currentBookNumber: state.bookNumber,
+      currentChapter: state.chapter,
+    );
+    if (target == null) {
       return false;
     }
-
-    final index = books.indexWhere((b) => b.bookNumber == state.bookNumber);
-    if (index == -1) {
-      return false;
-    }
-
-    if (state.chapter > 1) {
-      selectChapter(state.chapter - 1);
-      return true;
-    }
-
-    if (index > 0) {
-      final previousBook = books[index - 1];
-      final targetChapter = previousBook.chapterCount > 0
-          ? previousBook.chapterCount
-          : 1;
-      selectBook(previousBook.bookNumber, chapter: targetChapter);
-      return true;
-    }
-
-    return false;
+    selectBook(target.bookNumber, chapter: target.chapter);
+    return true;
   }
 
   /// Avanza al capítulo siguiente o al capítulo 1 del siguiente libro.
@@ -324,28 +323,16 @@ class ActiveBiblePositionNotifier extends Notifier<BiblePosition> {
   /// Devuelve `true` si la posición cambió y `false` si ya está en el último
   /// capítulo del último libro o el libro actual no pertenece a [books].
   bool nextChapter(List<BookInfo> books) {
-    if (books.isEmpty) {
+    final target = computeNextChapterTarget(
+      books: books,
+      currentBookNumber: state.bookNumber,
+      currentChapter: state.chapter,
+    );
+    if (target == null) {
       return false;
     }
-
-    final index = books.indexWhere((b) => b.bookNumber == state.bookNumber);
-    if (index == -1) {
-      return false;
-    }
-
-    final currentBook = books[index];
-    if (state.chapter < currentBook.chapterCount) {
-      selectChapter(state.chapter + 1);
-      return true;
-    }
-
-    if (index + 1 < books.length) {
-      final nextBook = books[index + 1];
-      selectBook(nextBook.bookNumber, chapter: 1);
-      return true;
-    }
-
-    return false;
+    selectBook(target.bookNumber, chapter: target.chapter);
+    return true;
   }
 }
 
@@ -390,13 +377,97 @@ Future<String?> _resolveEffectiveModuleId(Ref ref) async {
   return modules.first.id;
 }
 
+/// Clave inmutable para consultar un capítulo específico de un módulo bíblico.
+typedef BibleChapterKey = ({String moduleId, int bookNumber, int chapter});
+
+/// Destino resultante de calcular capítulo anterior o siguiente en una lista de libros.
+typedef ChapterNavigationTarget = ({int bookNumber, int chapter});
+
+/// Calcula el capítulo anterior dentro de [books], o `null` si ya está al inicio.
+ChapterNavigationTarget? computePreviousChapterTarget({
+  required List<BookInfo> books,
+  required int currentBookNumber,
+  required int currentChapter,
+}) {
+  if (books.isEmpty) {
+    return null;
+  }
+
+  final index = books.indexWhere((b) => b.bookNumber == currentBookNumber);
+  if (index == -1) {
+    return null;
+  }
+
+  if (currentChapter > 1) {
+    return (bookNumber: currentBookNumber, chapter: currentChapter - 1);
+  }
+
+  if (index > 0) {
+    final previousBook = books[index - 1];
+    final targetChapter = previousBook.chapterCount > 0
+        ? previousBook.chapterCount
+        : 1;
+    return (bookNumber: previousBook.bookNumber, chapter: targetChapter);
+  }
+
+  return null;
+}
+
+/// Calcula el capítulo siguiente dentro de [books], o `null` si ya está al final.
+ChapterNavigationTarget? computeNextChapterTarget({
+  required List<BookInfo> books,
+  required int currentBookNumber,
+  required int currentChapter,
+}) {
+  if (books.isEmpty) {
+    return null;
+  }
+
+  final index = books.indexWhere((b) => b.bookNumber == currentBookNumber);
+  if (index == -1) {
+    return null;
+  }
+
+  final currentBook = books[index];
+  if (currentChapter < currentBook.chapterCount) {
+    return (bookNumber: currentBookNumber, chapter: currentChapter + 1);
+  }
+
+  if (index + 1 < books.length) {
+    final nextBook = books[index + 1];
+    return (bookNumber: nextBook.bookNumber, chapter: 1);
+  }
+
+  return null;
+}
+
+/// Lista los libros de un módulo bíblico específico (por `moduleId`).
+final bibleBooksByModuleProvider =
+    FutureProvider.family<List<BookInfo>, String>((ref, moduleId) async {
+      await ref.watch(appDiagnosticsProvider.future);
+      return ref.watch(bibleBridgeProvider).getBooks(moduleId: moduleId);
+    });
+
+/// Carga los versículos de un capítulo específico de un módulo bíblico.
+final bibleChapterByKeyProvider =
+    FutureProvider.family<List<VerseDto>, BibleChapterKey>((ref, key) async {
+      await ref.watch(appDiagnosticsProvider.future);
+      return ref
+          .watch(bibleBridgeProvider)
+          .getChapter(
+            moduleId: key.moduleId,
+            bookNumber: key.bookNumber,
+            chapter: key.chapter,
+          );
+    });
+
 /// Lista los libros del módulo bíblico activo efectivo.
 final bibleBooksProvider = FutureProvider<List<BookInfo>>((ref) async {
   final moduleId = await _resolveEffectiveModuleId(ref);
   if (moduleId == null) {
     return const [];
   }
-  return ref.watch(bibleBridgeProvider).getBooks(moduleId: moduleId);
+  return ref.watch(bibleBooksByModuleProvider(moduleId).future);
 });
 
 /// Carga los versículos del capítulo activo para el módulo efectivo.
@@ -410,9 +481,13 @@ final currentChapterProvider = FutureProvider<List<VerseDto>>((ref) async {
     activeBiblePositionProvider.select((pos) => (pos.bookNumber, pos.chapter)),
   );
 
-  return ref
-      .watch(bibleBridgeProvider)
-      .getChapter(moduleId: moduleId, bookNumber: bookNumber, chapter: chapter);
+  return ref.watch(
+    bibleChapterByKeyProvider((
+      moduleId: moduleId,
+      bookNumber: bookNumber,
+      chapter: chapter,
+    )).future,
+  );
 });
 
 /// Administra el tamaño de fuente de lectura bíblica dentro de un rango acotado.
@@ -466,7 +541,13 @@ class BibleModuleImporter extends AsyncNotifier<ModuleSummary?> {
 
   /// Importa un módulo `.SQLite3` desde [sourceFilePath], refresca la lista de
   /// módulos y selecciona automáticamente el módulo importado.
-  Future<ModuleSummary> importBibleModule(String sourceFilePath) async {
+  ///
+  /// Si se provee [onModuleSelected], se invoca con el `id` importado en lugar
+  /// de mutar [activeBiblePositionProvider] (útil para paneles del workspace).
+  Future<ModuleSummary> importBibleModule(
+    String sourceFilePath, {
+    ValueChanged<String>? onModuleSelected,
+  }) async {
     state = const AsyncLoading();
     try {
       await ref.read(appDiagnosticsProvider.future);
@@ -474,7 +555,13 @@ class BibleModuleImporter extends AsyncNotifier<ModuleSummary?> {
           .read(bibleBridgeProvider)
           .importModule(sourceFilePath: sourceFilePath, moduleType: 'bible');
       ref.invalidate(bibleModulesProvider);
-      ref.read(activeBiblePositionProvider.notifier).selectModule(imported.id);
+      if (onModuleSelected != null) {
+        onModuleSelected(imported.id);
+      } else {
+        ref
+            .read(activeBiblePositionProvider.notifier)
+            .selectModule(imported.id);
+      }
       state = AsyncData(imported);
       return imported;
     } catch (error, stackTrace) {

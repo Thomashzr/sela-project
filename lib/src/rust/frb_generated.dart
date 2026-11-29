@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/study.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -66,7 +67,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.7.0';
 
   @override
-  int get rustContentHash => 593861433;
+  int get rustContentHash => -337937236;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -85,6 +86,13 @@ abstract class RustLibApi extends BaseApi {
     required int chapter,
   });
 
+  Future<List<CommentaryEntryDto>> crateApiStudyGetCommentariesForVerse({
+    required List<String> moduleIds,
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+  });
+
   Future<ModuleSummary> crateApiBibleImportModule({
     required String sourceFilePath,
     required String moduleType,
@@ -98,6 +106,26 @@ abstract class RustLibApi extends BaseApi {
   Future<List<ModuleSummary>> crateApiBibleListModules({String? moduleType});
 
   ParsedReferenceDto crateApiBibleParseReference({required String input});
+
+  Future<void> crateApiStudyRemoveHighlight({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+  });
+
+  Future<List<SearchHitDto>> crateApiStudySearchGlobal({
+    required String query,
+    required SearchFiltersDto filters,
+  });
+
+  Future<void> crateApiStudyUpsertHighlight({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+    required String category,
+    required String colorHex,
+    String? shortNote,
+  });
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -164,6 +192,45 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     debugName: "get_chapter",
     argNames: ["moduleId", "bookNumber", "chapter"],
   );
+
+  @override
+  Future<List<CommentaryEntryDto>> crateApiStudyGetCommentariesForVerse({
+    required List<String> moduleIds,
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_list_String(moduleIds);
+          var arg1 = cst_encode_i_32(bookNumber);
+          var arg2 = cst_encode_i_32(chapter);
+          var arg3 = cst_encode_i_32(verse);
+          return wire.wire__crate__api__study__get_commentaries_for_verse(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_commentary_entry_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStudyGetCommentariesForVerseConstMeta,
+        argValues: [moduleIds, bookNumber, chapter, verse],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudyGetCommentariesForVerseConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_commentaries_for_verse",
+        argNames: ["moduleIds", "bookNumber", "chapter", "verse"],
+      );
 
   @override
   Future<ModuleSummary> crateApiBibleImportModule({
@@ -265,6 +332,122 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiBibleParseReferenceConstMeta =>
       const TaskConstMeta(debugName: "parse_reference", argNames: ["input"]);
 
+  @override
+  Future<void> crateApiStudyRemoveHighlight({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_i_32(bookNumber);
+          var arg1 = cst_encode_i_32(chapter);
+          var arg2 = cst_encode_i_32(verse);
+          return wire.wire__crate__api__study__remove_highlight(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStudyRemoveHighlightConstMeta,
+        argValues: [bookNumber, chapter, verse],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudyRemoveHighlightConstMeta =>
+      const TaskConstMeta(
+        debugName: "remove_highlight",
+        argNames: ["bookNumber", "chapter", "verse"],
+      );
+
+  @override
+  Future<List<SearchHitDto>> crateApiStudySearchGlobal({
+    required String query,
+    required SearchFiltersDto filters,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(query);
+          var arg1 = cst_encode_box_autoadd_search_filters_dto(filters);
+          return wire.wire__crate__api__study__search_global(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_search_hit_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStudySearchGlobalConstMeta,
+        argValues: [query, filters],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudySearchGlobalConstMeta => const TaskConstMeta(
+    debugName: "search_global",
+    argNames: ["query", "filters"],
+  );
+
+  @override
+  Future<void> crateApiStudyUpsertHighlight({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+    required String category,
+    required String colorHex,
+    String? shortNote,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_i_32(bookNumber);
+          var arg1 = cst_encode_i_32(chapter);
+          var arg2 = cst_encode_i_32(verse);
+          var arg3 = cst_encode_String(category);
+          var arg4 = cst_encode_String(colorHex);
+          var arg5 = cst_encode_opt_String(shortNote);
+          return wire.wire__crate__api__study__upsert_highlight(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+            arg4,
+            arg5,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiStudyUpsertHighlightConstMeta,
+        argValues: [bookNumber, chapter, verse, category, colorHex, shortNote],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiStudyUpsertHighlightConstMeta =>
+      const TaskConstMeta(
+        debugName: "upsert_highlight",
+        argNames: [
+          "bookNumber",
+          "chapter",
+          "verse",
+          "category",
+          "colorHex",
+          "shortNote",
+        ],
+      );
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -319,15 +502,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SearchFiltersDto dco_decode_box_autoadd_search_filters_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_search_filters_dto(raw);
+  }
+
+  @protected
+  CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return CommentaryEntryDto(
+      moduleId: dco_decode_String(arr[0]),
+      moduleShortName: dco_decode_String(arr[1]),
+      rangeLabel: dco_decode_String(arr[2]),
+      htmlContent: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
   int dco_decode_i_32(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
   }
 
   @protected
+  List<String> dco_decode_list_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_String).toList();
+  }
+
+  @protected
   List<BookInfo> dco_decode_list_book_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_book_info).toList();
+  }
+
+  @protected
+  List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_commentary_entry_dto).toList();
   }
 
   @protected
@@ -340,6 +555,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as Uint8List;
+  }
+
+  @protected
+  List<SearchHitDto> dco_decode_list_search_hit_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_search_hit_dto).toList();
   }
 
   @protected
@@ -392,9 +613,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SearchFiltersDto dco_decode_search_filters_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SearchFiltersDto(
+      sourceTypes: dco_decode_list_String(arr[0]),
+      sourceIds: dco_decode_list_String(arr[1]),
+      limit: dco_decode_u_32(arr[2]),
+      offset: dco_decode_u_32(arr[3]),
+    );
+  }
+
+  @protected
+  SearchHitDto dco_decode_search_hit_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return SearchHitDto(
+      sourceType: dco_decode_String(arr[0]),
+      sourceId: dco_decode_String(arr[1]),
+      locationKey: dco_decode_String(arr[2]),
+      titleLabel: dco_decode_String(arr[3]),
+      snippetHtml: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  int dco_decode_u_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
   int dco_decode_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  void dco_decode_unit(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return;
   }
 
   @protected
@@ -473,9 +735,46 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SearchFiltersDto sse_decode_box_autoadd_search_filters_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_search_filters_dto(deserializer));
+  }
+
+  @protected
+  CommentaryEntryDto sse_decode_commentary_entry_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_moduleId = sse_decode_String(deserializer);
+    var var_moduleShortName = sse_decode_String(deserializer);
+    var var_rangeLabel = sse_decode_String(deserializer);
+    var var_htmlContent = sse_decode_String(deserializer);
+    return CommentaryEntryDto(
+      moduleId: var_moduleId,
+      moduleShortName: var_moduleShortName,
+      rangeLabel: var_rangeLabel,
+      htmlContent: var_htmlContent,
+    );
+  }
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <String>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_String(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -486,6 +785,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <BookInfo>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_book_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<CommentaryEntryDto> sse_decode_list_commentary_entry_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <CommentaryEntryDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_commentary_entry_dto(deserializer));
     }
     return ans_;
   }
@@ -509,6 +822,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<SearchHitDto> sse_decode_list_search_hit_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <SearchHitDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_search_hit_dto(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -584,9 +911,52 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  SearchFiltersDto sse_decode_search_filters_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sourceTypes = sse_decode_list_String(deserializer);
+    var var_sourceIds = sse_decode_list_String(deserializer);
+    var var_limit = sse_decode_u_32(deserializer);
+    var var_offset = sse_decode_u_32(deserializer);
+    return SearchFiltersDto(
+      sourceTypes: var_sourceTypes,
+      sourceIds: var_sourceIds,
+      limit: var_limit,
+      offset: var_offset,
+    );
+  }
+
+  @protected
+  SearchHitDto sse_decode_search_hit_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_sourceType = sse_decode_String(deserializer);
+    var var_sourceId = sse_decode_String(deserializer);
+    var var_locationKey = sse_decode_String(deserializer);
+    var var_titleLabel = sse_decode_String(deserializer);
+    var var_snippetHtml = sse_decode_String(deserializer);
+    return SearchHitDto(
+      sourceType: var_sourceType,
+      sourceId: var_sourceId,
+      locationKey: var_locationKey,
+      titleLabel: var_titleLabel,
+      snippetHtml: var_snippetHtml,
+    );
+  }
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getUint32();
+  }
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
+  }
+
+  @protected
+  void sse_decode_unit(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
   }
 
   @protected
@@ -623,7 +993,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  int cst_encode_u_32(int raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
+
+  @protected
   int cst_encode_u_8(int raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
+
+  @protected
+  void cst_encode_unit(void raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw;
   }
@@ -675,9 +1057,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_search_filters_dto(
+    SearchFiltersDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_search_filters_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_commentary_entry_dto(
+    CommentaryEntryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.moduleId, serializer);
+    sse_encode_String(self.moduleShortName, serializer);
+    sse_encode_String(self.rangeLabel, serializer);
+    sse_encode_String(self.htmlContent, serializer);
+  }
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_String(item, serializer);
+    }
   }
 
   @protected
@@ -689,6 +1101,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_book_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_commentary_entry_dto(
+    List<CommentaryEntryDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_commentary_entry_dto(item, serializer);
     }
   }
 
@@ -712,6 +1136,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_search_hit_dto(
+    List<SearchHitDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_search_hit_dto(item, serializer);
+    }
   }
 
   @protected
@@ -771,9 +1207,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_search_filters_dto(
+    SearchFiltersDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_list_String(self.sourceTypes, serializer);
+    sse_encode_list_String(self.sourceIds, serializer);
+    sse_encode_u_32(self.limit, serializer);
+    sse_encode_u_32(self.offset, serializer);
+  }
+
+  @protected
+  void sse_encode_search_hit_dto(SearchHitDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.sourceType, serializer);
+    sse_encode_String(self.sourceId, serializer);
+    sse_encode_String(self.locationKey, serializer);
+    sse_encode_String(self.titleLabel, serializer);
+    sse_encode_String(self.snippetHtml, serializer);
+  }
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putUint32(self);
+  }
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self);
+  }
+
+  @protected
+  void sse_encode_unit(void self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
   }
 
   @protected

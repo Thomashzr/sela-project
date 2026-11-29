@@ -4,15 +4,34 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../app/theme/theme_provider.dart';
 import '../../../src/rust/api/bible.dart' show BookInfo, ModuleSummary;
+import '../../workspace/providers/workspace_providers.dart';
 import '../providers/bible_providers.dart';
 import 'bible_reader_helpers.dart';
 
 /// Barra superior minimalista del lector bíblico para escritorio.
 class BibleToolbar extends ConsumerStatefulWidget {
+  /// Identificador opcional del panel en el workspace.
+  ///
+  /// Cuando es `null`, opera sobre el estado global [activeBiblePositionProvider]
+  /// manteniendo compatibilidad con [BibleReaderScreen].
+  final String? panelId;
+
   /// Callback opcional para seleccionar un archivo `.SQLite3` en tests o escritorio.
   final PickBibleFileFn? onPickBibleFile;
 
-  const BibleToolbar({super.key, this.onPickBibleFile});
+  /// Muestra el botón de alternar tema claro/oscuro.
+  final bool showThemeToggle;
+
+  /// Muestra los controles `A-` / `A+` de tamaño de fuente.
+  final bool showFontSizeControls;
+
+  const BibleToolbar({
+    super.key,
+    this.panelId,
+    this.onPickBibleFile,
+    this.showThemeToggle = true,
+    this.showFontSizeControls = true,
+  });
 
   @override
   ConsumerState<BibleToolbar> createState() => _BibleToolbarState();
@@ -29,10 +48,23 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
     super.dispose();
   }
 
+  ValueKey<String> _scopedKey(String base) {
+    final panelId = widget.panelId;
+    return panelId == null ? ValueKey(base) : ValueKey('${base}_$panelId');
+  }
+
   void _handleJumpSubmitted(String query) {
-    final result = ref
-        .read(activeBiblePositionProvider.notifier)
-        .jumpToQuery(query);
+    final panelId = widget.panelId;
+    final JumpToQueryResult result;
+    if (panelId != null) {
+      result = ref
+          .read(panelNavigationControllerProvider(panelId))
+          .jumpToQuery(query);
+    } else {
+      result = ref
+          .read(activeBiblePositionProvider.notifier)
+          .jumpToQuery(query);
+    }
     if (!result.isSuccess) {
       showSelaSnackBar(
         context,
@@ -48,11 +80,19 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
     final textTheme = Theme.of(context).textTheme;
     final themeMode = ref.watch(themeModeProvider);
     final isDark = themeMode == ThemeMode.dark;
+    final panelId = widget.panelId;
+    final isCompact = panelId != null;
 
     final modulesAsync = ref.watch(bibleModulesProvider);
-    final effectiveModuleId = ref.watch(effectiveModuleIdProvider);
-    final booksAsync = ref.watch(bibleBooksProvider);
-    final position = ref.watch(activeBiblePositionProvider);
+    final effectiveModuleId = panelId != null
+        ? ref.watch(panelEffectiveModuleIdProvider(panelId))
+        : ref.watch(effectiveModuleIdProvider);
+    final booksAsync = panelId != null
+        ? ref.watch(panelBibleBooksProvider(panelId))
+        : ref.watch(bibleBooksProvider);
+    final position = panelId != null
+        ? ref.watch(panelBiblePositionProvider(panelId))
+        : ref.watch(activeBiblePositionProvider);
     final fontSize = ref.watch(readingFontSizeProvider);
     final importerAsync = ref.watch(bibleModuleImporterProvider);
 
@@ -88,12 +128,62 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
     final bool canIncreaseFont = fontSize < ReadingFontSizeNotifier.maxSize;
     final bool isImporting = importerAsync.isLoading;
 
-    final positionNotifier = ref.read(activeBiblePositionProvider.notifier);
     final fontNotifier = ref.read(readingFontSizeProvider.notifier);
+
+    void onSelectModule(String moduleId) {
+      if (panelId != null) {
+        ref
+            .read(panelNavigationControllerProvider(panelId))
+            .selectModule(moduleId);
+      } else {
+        ref.read(activeBiblePositionProvider.notifier).selectModule(moduleId);
+      }
+    }
+
+    void onSelectBook(int bookNumber) {
+      if (panelId != null) {
+        ref
+            .read(panelNavigationControllerProvider(panelId))
+            .selectBook(bookNumber);
+      } else {
+        ref.read(activeBiblePositionProvider.notifier).selectBook(bookNumber);
+      }
+    }
+
+    void onSelectChapter(int chapter) {
+      if (panelId != null) {
+        ref
+            .read(panelNavigationControllerProvider(panelId))
+            .selectChapter(chapter);
+      } else {
+        ref.read(activeBiblePositionProvider.notifier).selectChapter(chapter);
+      }
+    }
+
+    void onPreviousChapter() {
+      if (panelId != null) {
+        ref
+            .read(panelNavigationControllerProvider(panelId))
+            .previousChapter(books);
+      } else {
+        ref.read(activeBiblePositionProvider.notifier).previousChapter(books);
+      }
+    }
+
+    void onNextChapter() {
+      if (panelId != null) {
+        ref.read(panelNavigationControllerProvider(panelId)).nextChapter(books);
+      } else {
+        ref.read(activeBiblePositionProvider.notifier).nextChapter(books);
+      }
+    }
 
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+      padding: EdgeInsets.symmetric(
+        horizontal: isCompact ? 12 : 16,
+        vertical: isCompact ? 8 : 10,
+      ),
       decoration: BoxDecoration(
         color: colors.bgSurface,
         border: Border(
@@ -101,21 +191,21 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
         ),
       ),
       child: Wrap(
-        spacing: 12,
+        spacing: isCompact ? 8 : 12,
         runSpacing: 8,
         alignment: WrapAlignment.spaceBetween,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           Wrap(
-            spacing: 8,
+            spacing: isCompact ? 6 : 8,
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
               _ToolbarDropdownBox<String>(
-                key: const ValueKey('bible_module_dropdown'),
+                key: _scopedKey('bible_module_dropdown'),
                 hint: 'Sin versión',
                 value: validModuleId,
-                width: 124,
+                width: isCompact ? 104 : 124,
                 items: modules
                     .map(
                       (module) => DropdownMenuItem<String>(
@@ -134,15 +224,15 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
                     ? null
                     : (moduleId) {
                         if (moduleId != null) {
-                          positionNotifier.selectModule(moduleId);
+                          onSelectModule(moduleId);
                         }
                       },
               ),
               _ToolbarDropdownBox<int>(
-                key: const ValueKey('bible_book_dropdown'),
+                key: _scopedKey('bible_book_dropdown'),
                 hint: 'Libro',
                 value: validBookNumber,
-                width: 172,
+                width: isCompact ? 148 : 172,
                 items: books
                     .map(
                       (book) => DropdownMenuItem<int>(
@@ -159,22 +249,20 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
                     ? null
                     : (bookNumber) {
                         if (bookNumber != null) {
-                          positionNotifier.selectBook(bookNumber);
+                          onSelectBook(bookNumber);
                         }
                       },
               ),
               _ToolbarIconButton(
                 tooltip: 'Capítulo anterior',
                 icon: Icons.chevron_left,
-                onPressed: canGoPrevious
-                    ? () => positionNotifier.previousChapter(books)
-                    : null,
+                onPressed: canGoPrevious ? onPreviousChapter : null,
               ),
               _ToolbarDropdownBox<int>(
-                key: const ValueKey('bible_chapter_dropdown'),
+                key: _scopedKey('bible_chapter_dropdown'),
                 hint: 'Cap.',
                 value: validChapter,
-                width: 82,
+                width: isCompact ? 72 : 82,
                 items: List<DropdownMenuItem<int>>.generate(chapterCount, (
                   index,
                 ) {
@@ -192,22 +280,20 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
                     ? null
                     : (chapter) {
                         if (chapter != null) {
-                          positionNotifier.selectChapter(chapter);
+                          onSelectChapter(chapter);
                         }
                       },
               ),
               _ToolbarIconButton(
                 tooltip: 'Capítulo siguiente',
                 icon: Icons.chevron_right,
-                onPressed: canGoNext
-                    ? () => positionNotifier.nextChapter(books)
-                    : null,
+                onPressed: canGoNext ? onNextChapter : null,
               ),
               SizedBox(
-                width: 152,
+                width: isCompact ? 132 : 152,
                 height: 34,
                 child: TextField(
-                  key: const ValueKey('bible_quick_jump_field'),
+                  key: _scopedKey('bible_quick_jump_field'),
                   controller: _jumpController,
                   focusNode: _jumpFocusNode,
                   textInputAction: TextInputAction.go,
@@ -265,49 +351,68 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
             runSpacing: 8,
             crossAxisAlignment: WrapCrossAlignment.center,
             children: [
-              _FontSizeControlGroup(
-                canDecrease: canDecreaseFont,
-                canIncrease: canIncreaseFont,
-                onDecrease: fontNotifier.decrease,
-                onIncrease: fontNotifier.increase,
-              ),
-              SizedBox(
-                height: 34,
-                child: OutlinedButton.icon(
+              if (widget.showFontSizeControls)
+                _FontSizeControlGroup(
+                  canDecrease: canDecreaseFont,
+                  canIncrease: canIncreaseFont,
+                  onDecrease: fontNotifier.decrease,
+                  onIncrease: fontNotifier.increase,
+                ),
+              if (isCompact)
+                _ToolbarIconButton(
+                  tooltip: isImporting
+                      ? 'Importando módulo...'
+                      : 'Importar .SQLite3',
+                  icon: Icons.file_upload_outlined,
                   onPressed: isImporting
                       ? null
                       : () => pickAndImportBibleModule(
                           context: context,
                           ref: ref,
                           onPickBibleFile: widget.onPickBibleFile,
+                          onModuleSelected: onSelectModule,
                         ),
-                  style: OutlinedButton.styleFrom(
-                    backgroundColor: colors.bgCanvas,
-                    padding: const EdgeInsets.symmetric(horizontal: 12),
-                    minimumSize: const Size(0, 34),
-                  ),
-                  icon: isImporting
-                      ? SizedBox(
-                          width: 14,
-                          height: 14,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 2,
-                            color: colors.accentNeutral,
+                )
+              else
+                SizedBox(
+                  height: 34,
+                  child: OutlinedButton.icon(
+                    onPressed: isImporting
+                        ? null
+                        : () => pickAndImportBibleModule(
+                            context: context,
+                            ref: ref,
+                            onPickBibleFile: widget.onPickBibleFile,
                           ),
-                        )
-                      : const Icon(Icons.file_upload_outlined, size: 16),
-                  label: Text(
-                    isImporting ? 'Importando...' : 'Importar .SQLite3',
+                    style: OutlinedButton.styleFrom(
+                      backgroundColor: colors.bgCanvas,
+                      padding: const EdgeInsets.symmetric(horizontal: 12),
+                      minimumSize: const Size(0, 34),
+                    ),
+                    icon: isImporting
+                        ? SizedBox(
+                            width: 14,
+                            height: 14,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 2,
+                              color: colors.accentNeutral,
+                            ),
+                          )
+                        : const Icon(Icons.file_upload_outlined, size: 16),
+                    label: Text(
+                      isImporting ? 'Importando...' : 'Importar .SQLite3',
+                    ),
                   ),
                 ),
-              ),
-              _ToolbarIconButton(
-                tooltip: isDark ? 'Modo claro' : 'Modo oscuro',
-                icon: isDark
-                    ? Icons.light_mode_outlined
-                    : Icons.dark_mode_outlined,
-                onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
-              ),
+              if (widget.showThemeToggle)
+                _ToolbarIconButton(
+                  tooltip: isDark ? 'Modo claro' : 'Modo oscuro',
+                  icon: isDark
+                      ? Icons.light_mode_outlined
+                      : Icons.dark_mode_outlined,
+                  onPressed: () =>
+                      ref.read(themeModeProvider.notifier).toggle(),
+                ),
             ],
           ),
         ],

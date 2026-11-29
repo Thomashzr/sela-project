@@ -4,9 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../providers/bible_providers.dart';
-import 'bible_chapter_view.dart';
 import 'bible_reader_helpers.dart';
-import 'bible_toolbar.dart';
+import 'bible_reader_view.dart';
 
 /// Pantalla principal del lector bíblico minimalista de escritorio.
 class BibleReaderScreen extends ConsumerWidget {
@@ -65,13 +64,10 @@ class BibleReaderScreen extends ConsumerWidget {
         autofocus: true,
         child: Scaffold(
           backgroundColor: colors.bgCanvas,
-          body: Column(
-            children: [
-              BibleToolbar(onPickBibleFile: onPickBibleFile),
-              Expanded(
-                child: BibleChapterView(onPickBibleFile: onPickBibleFile),
-              ),
-            ],
+          body: BibleReaderView(
+            onPickBibleFile: onPickBibleFile,
+            showThemeToggle: true,
+            showFontSizeControls: true,
           ),
         ),
       ),

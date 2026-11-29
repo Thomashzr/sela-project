@@ -8,6 +8,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/study.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -43,16 +44,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
+  SearchFiltersDto dco_decode_box_autoadd_search_filters_dto(dynamic raw);
+
+  @protected
+  CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  List<String> dco_decode_list_String(dynamic raw);
+
+  @protected
   List<BookInfo> dco_decode_list_book_info(dynamic raw);
+
+  @protected
+  List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw);
 
   @protected
   List<ModuleSummary> dco_decode_list_module_summary(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
+
+  @protected
+  List<SearchHitDto> dco_decode_list_search_hit_dto(dynamic raw);
 
   @protected
   List<VerseDto> dco_decode_list_verse_dto(dynamic raw);
@@ -70,7 +86,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw);
 
   @protected
+  SearchFiltersDto dco_decode_search_filters_dto(dynamic raw);
+
+  @protected
+  SearchHitDto dco_decode_search_hit_dto(dynamic raw);
+
+  @protected
+  int dco_decode_u_32(dynamic raw);
+
+  @protected
   int dco_decode_u_8(dynamic raw);
+
+  @protected
+  void dco_decode_unit(dynamic raw);
 
   @protected
   VerseDto dco_decode_verse_dto(dynamic raw);
@@ -94,10 +122,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  SearchFiltersDto sse_decode_box_autoadd_search_filters_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  CommentaryEntryDto sse_decode_commentary_entry_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  List<String> sse_decode_list_String(SseDeserializer deserializer);
+
+  @protected
   List<BookInfo> sse_decode_list_book_info(SseDeserializer deserializer);
+
+  @protected
+  List<CommentaryEntryDto> sse_decode_list_commentary_entry_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<ModuleSummary> sse_decode_list_module_summary(
@@ -106,6 +152,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
+
+  @protected
+  List<SearchHitDto> sse_decode_list_search_hit_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   List<VerseDto> sse_decode_list_verse_dto(SseDeserializer deserializer);
@@ -125,7 +176,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  SearchFiltersDto sse_decode_search_filters_dto(SseDeserializer deserializer);
+
+  @protected
+  SearchHitDto sse_decode_search_hit_dto(SseDeserializer deserializer);
+
+  @protected
+  int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer);
+
+  @protected
+  void sse_decode_unit(SseDeserializer deserializer);
 
   @protected
   VerseDto sse_decode_verse_dto(SseDeserializer deserializer);
@@ -172,9 +235,38 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_box_autoadd_search_filters_dto(SearchFiltersDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_search_filters_dto(raw);
+  }
+
+  @protected
+  JSAny cst_encode_commentary_entry_dto(CommentaryEntryDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.moduleId),
+      cst_encode_String(raw.moduleShortName),
+      cst_encode_String(raw.rangeLabel),
+      cst_encode_String(raw.htmlContent),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_String(List<String> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_String).toList().jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_list_book_info(List<BookInfo> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_book_info).toList().jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_commentary_entry_dto(List<CommentaryEntryDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_commentary_entry_dto).toList().jsify()!;
   }
 
   @protected
@@ -187,6 +279,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JSAny cst_encode_list_prim_u_8_strict(Uint8List raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_search_hit_dto(List<SearchHitDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_search_hit_dto).toList().jsify()!;
   }
 
   @protected
@@ -233,6 +331,29 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_search_filters_dto(SearchFiltersDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_list_String(raw.sourceTypes),
+      cst_encode_list_String(raw.sourceIds),
+      cst_encode_u_32(raw.limit),
+      cst_encode_u_32(raw.offset),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_search_hit_dto(SearchHitDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.sourceType),
+      cst_encode_String(raw.sourceId),
+      cst_encode_String(raw.locationKey),
+      cst_encode_String(raw.titleLabel),
+      cst_encode_String(raw.snippetHtml),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_verse_dto(VerseDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -253,7 +374,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int cst_encode_i_32(int raw);
 
   @protected
+  int cst_encode_u_32(int raw);
+
+  @protected
   int cst_encode_u_8(int raw);
+
+  @protected
+  void cst_encode_unit(void raw);
 
   @protected
   void sse_encode_AnyhowException(
@@ -277,10 +404,31 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_search_filters_dto(
+    SearchFiltersDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_commentary_entry_dto(
+    CommentaryEntryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_String(List<String> self, SseSerializer serializer);
+
+  @protected
   void sse_encode_list_book_info(List<BookInfo> self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_list_commentary_entry_dto(
+    List<CommentaryEntryDto> self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_list_module_summary(
@@ -291,6 +439,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_search_hit_dto(
+    List<SearchHitDto> self,
     SseSerializer serializer,
   );
 
@@ -313,7 +467,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_search_filters_dto(
+    SearchFiltersDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_search_hit_dto(SearchHitDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_unit(void self, SseSerializer serializer);
 
   @protected
   void sse_encode_verse_dto(VerseDto self, SseSerializer serializer);
@@ -341,6 +510,20 @@ class RustLibWire implements BaseWire {
     chapter,
   );
 
+  void wire__crate__api__study__get_commentaries_for_verse(
+    NativePortType port_,
+    JSAny module_ids,
+    int book_number,
+    int chapter,
+    int verse,
+  ) => wasmModule.wire__crate__api__study__get_commentaries_for_verse(
+    port_,
+    module_ids,
+    book_number,
+    chapter,
+    verse,
+  );
+
   void wire__crate__api__bible__import_module(
     NativePortType port_,
     String source_file_path,
@@ -365,6 +548,42 @@ class RustLibWire implements BaseWire {
   JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input) =>
       wasmModule.wire__crate__api__bible__parse_reference(input);
+
+  void wire__crate__api__study__remove_highlight(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+  ) => wasmModule.wire__crate__api__study__remove_highlight(
+    port_,
+    book_number,
+    chapter,
+    verse,
+  );
+
+  void wire__crate__api__study__search_global(
+    NativePortType port_,
+    String query,
+    JSAny filters,
+  ) => wasmModule.wire__crate__api__study__search_global(port_, query, filters);
+
+  void wire__crate__api__study__upsert_highlight(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+    String category,
+    String color_hex,
+    String? short_note,
+  ) => wasmModule.wire__crate__api__study__upsert_highlight(
+    port_,
+    book_number,
+    chapter,
+    verse,
+    category,
+    color_hex,
+    short_note,
+  );
 }
 
 @JS('wasm_bindgen')
@@ -383,6 +602,14 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String module_id,
     int book_number,
     int chapter,
+  );
+
+  external void wire__crate__api__study__get_commentaries_for_verse(
+    NativePortType port_,
+    JSAny module_ids,
+    int book_number,
+    int chapter,
+    int verse,
   );
 
   external void wire__crate__api__bible__import_module(
@@ -404,4 +631,27 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
 
   external JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input);
+
+  external void wire__crate__api__study__remove_highlight(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+  );
+
+  external void wire__crate__api__study__search_global(
+    NativePortType port_,
+    String query,
+    JSAny filters,
+  );
+
+  external void wire__crate__api__study__upsert_highlight(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+    String category,
+    String color_hex,
+    String? short_note,
+  );
 }

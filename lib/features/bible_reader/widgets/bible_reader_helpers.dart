@@ -70,6 +70,7 @@ Future<bool> pickAndImportBibleModule({
   required BuildContext context,
   required WidgetRef ref,
   PickBibleFileFn? onPickBibleFile,
+  ValueChanged<String>? onModuleSelected,
 }) async {
   try {
     final String? path;
@@ -94,7 +95,7 @@ Future<bool> pickAndImportBibleModule({
 
     final imported = await ref
         .read(bibleModuleImporterProvider.notifier)
-        .importBibleModule(path);
+        .importBibleModule(path, onModuleSelected: onModuleSelected);
 
     if (!context.mounted) {
       return false;

@@ -12,6 +12,9 @@ pub enum CoreError {
     #[error("Referencia bíblica inválida: {0}")]
     InvalidReference(String),
 
+    #[error("Entrada inválida: {0}")]
+    InvalidInput(String),
+
     #[error("Error de red al descargar módulo: {0}")]
     Network(String),
 

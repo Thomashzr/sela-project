@@ -12,8 +12,8 @@ use crate::error::{CoreError, CoreResult};
 use crate::parser::book_by_number;
 use crate::state::AppState;
 use crate::storage::{
-    get_chapter_highlights, get_module_by_hash, get_module_by_id, insert_or_update_module,
-    list_stored_modules, ModuleSummary, NewModuleRecord, StoredModule,
+    get_highlights_for_chapter_in_conn, get_module_by_hash, get_module_by_id,
+    insert_or_update_module, list_stored_modules, ModuleSummary, NewModuleRecord, StoredModule,
 };
 
 const SHA256_BUF_SIZE: usize = 64 * 1024;
@@ -472,12 +472,12 @@ pub fn get_chapter(
     let bible_conn = open_mybible_ro(&full_path)?;
 
     let mut verses = read_chapter_from_conn(&bible_conn, book_number, chapter)?;
-    let highlights = get_chapter_highlights(&user_db, book_number, chapter)?;
+    let highlights = get_highlights_for_chapter_in_conn(&user_db, book_number, chapter)?;
 
     for verse in &mut verses {
-        if let Some(badge) = highlights.get(&verse.verse) {
-            verse.highlight_category = Some(badge.category.clone());
-            verse.highlight_color = Some(badge.color_hex.clone());
+        if let Some(record) = highlights.get(&verse.verse) {
+            verse.highlight_category = Some(record.category.clone());
+            verse.highlight_color = Some(record.color_hex.clone());
         }
     }
 
@@ -680,7 +680,7 @@ pub fn clean_mybible_text(raw: &str) -> CleanedVerseText {
     }
 }
 
-fn list_sqlite_tables(conn: &Connection) -> CoreResult<HashSet<String>> {
+pub(crate) fn list_sqlite_tables(conn: &Connection) -> CoreResult<HashSet<String>> {
     let mut stmt = conn
         .prepare("SELECT lower(name) FROM sqlite_master WHERE type IN ('table', 'view')")
         .map_err(|err| {
@@ -752,7 +752,7 @@ fn read_books_table_names(conn: &Connection, tables: &HashSet<String>) -> CoreRe
     Ok(map)
 }
 
-fn resolve_module_path(state: &AppState, module: &StoredModule) -> CoreResult<PathBuf> {
+pub(crate) fn resolve_module_path(state: &AppState, module: &StoredModule) -> CoreResult<PathBuf> {
     let rel = Path::new(&module.file_path);
     if rel.is_absolute()
         || rel
@@ -913,7 +913,7 @@ fn slugify_str(input: &str) -> String {
     out
 }
 
-fn parse_tag_header(tag_inner: &str) -> (String, bool, bool, &str) {
+pub(crate) fn parse_tag_header(tag_inner: &str) -> (String, bool, bool, &str) {
     let mut s = tag_inner.trim();
     let is_closing = if let Some(rest) = s.strip_prefix('/') {
         s = rest.trim_start();
@@ -938,7 +938,11 @@ fn parse_tag_header(tag_inner: &str) -> (String, bool, bool, &str) {
     (name, is_closing, is_self_closing, attrs)
 }
 
-fn consume_until_closing_tag<'a>(raw: &'a str, start: usize, tag_name: &str) -> (&'a str, usize) {
+pub(crate) fn consume_until_closing_tag<'a>(
+    raw: &'a str,
+    start: usize,
+    tag_name: &str,
+) -> (&'a str, usize) {
     let tail = &raw[start..];
     let lower_tail = tail.to_ascii_lowercase();
     let needle = format!("</{tag_name}");
@@ -964,7 +968,11 @@ fn consume_until_closing_tag<'a>(raw: &'a str, start: usize, tag_name: &str) -> 
     (tail, raw.len())
 }
 
-fn close_matching_tag(open_tags: &mut Vec<&'static str>, target: &str, html: &mut String) {
+pub(crate) fn close_matching_tag(
+    open_tags: &mut Vec<&'static str>,
+    target: &str,
+    html: &mut String,
+) {
     if let Some(pos) = open_tags.iter().rposition(|&t| t == target) {
         while open_tags.len() > pos {
             if let Some(tag) = open_tags.pop() {
@@ -976,7 +984,7 @@ fn close_matching_tag(open_tags: &mut Vec<&'static str>, target: &str, html: &mu
     }
 }
 
-fn extract_href(attrs: &str) -> Option<String> {
+pub(crate) fn extract_href(attrs: &str) -> Option<String> {
     let lower = attrs.to_ascii_lowercase();
     let href_pos = lower.find("href")?;
     let after_key = attrs[href_pos + 4..].trim_start();
@@ -1001,7 +1009,7 @@ fn extract_href(attrs: &str) -> Option<String> {
     }
 }
 
-fn normalize_href(href: &str) -> Option<String> {
+pub(crate) fn normalize_href(href: &str) -> Option<String> {
     let trimmed = href.trim();
     if trimmed.is_empty() {
         return None;
@@ -1028,15 +1036,24 @@ fn normalize_href(href: &str) -> Option<String> {
     }
 }
 
-fn parse_mybible_b_href(raw: &str) -> Option<String> {
-    let mut tokens = raw.split_whitespace();
-    let book_str = tokens.next()?;
+pub(crate) fn parse_mybible_b_href(raw: &str) -> Option<String> {
+    let trimmed = raw.trim();
+    let mut tokens = trimmed.split_whitespace();
+    let first = tokens.next()?;
+
+    // Soportar tanto "490 3:16" / "490 3:16-18" / "490 3" como "490:3:16".
+    let (book_str, ch_v) = if let Some(second) = tokens.next() {
+        (first, second)
+    } else if let Some((book_part, rest)) = first.split_once(':') {
+        (book_part, rest)
+    } else {
+        return None;
+    };
+
     let book_num: i32 = book_str.parse().ok()?;
     if book_num <= 0 {
         return None;
     }
-
-    let ch_v = tokens.next()?;
 
     if let Some((ch_str, v_part)) = ch_v.split_once(':') {
         let chapter: i32 = ch_str.parse().ok()?;
@@ -1055,13 +1072,13 @@ fn parse_mybible_b_href(raw: &str) -> Option<String> {
     None
 }
 
-fn push_plain_space(plain: &mut String) {
+pub(crate) fn push_plain_space(plain: &mut String) {
     if !plain.is_empty() && !plain.ends_with(' ') {
         plain.push(' ');
     }
 }
 
-fn append_plain_chunk(plain: &mut String, text: &str, just_skipped_hidden: &mut bool) {
+pub(crate) fn append_plain_chunk(plain: &mut String, text: &str, just_skipped_hidden: &mut bool) {
     for ch in text.chars() {
         if ch.is_whitespace() {
             push_plain_space(plain);
@@ -1079,7 +1096,7 @@ fn append_plain_chunk(plain: &mut String, text: &str, just_skipped_hidden: &mut 
     }
 }
 
-fn decode_html_entities(input: &str) -> String {
+pub(crate) fn decode_html_entities(input: &str) -> String {
     if !input.contains('&') {
         return input.to_string();
     }
@@ -1128,7 +1145,7 @@ fn decode_numeric_entity(entity: &str) -> Option<char> {
     char::from_u32(code)
 }
 
-fn escape_html(input: &str) -> String {
+pub(crate) fn escape_html(input: &str) -> String {
     let mut out = String::with_capacity(input.len());
     for ch in input.chars() {
         match ch {

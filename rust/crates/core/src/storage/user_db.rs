@@ -8,13 +8,14 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 1;
+pub const CURRENT_SCHEMA_VERSION: i32 = 2;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 PRAGMA foreign_keys = ON;
 PRAGMA temp_store = MEMORY;
+PRAGMA busy_timeout = 5000;
 "#;
 
 const MIGRATION_V1_SQL: &str = r#"
@@ -64,6 +65,17 @@ CREATE TABLE IF NOT EXISTS highlights (
 
 CREATE INDEX IF NOT EXISTS idx_highlights_ref ON highlights(book_number, chapter, verse);
 CREATE INDEX IF NOT EXISTS idx_highlights_cat ON highlights(category);
+"#;
+
+const MIGRATION_V2_SQL: &str = r#"
+CREATE VIRTUAL TABLE IF NOT EXISTS global_fts USING fts5(
+    source_type,
+    source_id,
+    location_key,
+    title_label,
+    body_text,
+    tokenize = 'unicode61 remove_diacritics 2'
+);
 "#;
 
 /// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
@@ -159,6 +171,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         tx.execute_batch("PRAGMA user_version = 1;")?;
         tx.commit()?;
         debug!("Migración v1 aplicada en user_data.sqlite3");
+    }
+
+    if current_version < 2 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V2_SQL)?;
+        tx.execute_batch("PRAGMA user_version = 2;")?;
+        tx.commit()?;
+        debug!("Migración v2 aplicada en user_data.sqlite3 (global_fts)");
     }
 
     Ok(())
@@ -272,6 +292,21 @@ pub fn get_module_by_hash(conn: &Connection, file_hash: &str) -> CoreResult<Opti
     Ok(module)
 }
 
+/// Actualiza la marca `is_indexed` de un módulo registrado en `modules`.
+pub fn set_module_indexed(conn: &Connection, module_id: &str, is_indexed: bool) -> CoreResult<()> {
+    let flag: i32 = i32::from(is_indexed);
+    conn.execute(
+        r#"
+        UPDATE modules
+        SET is_indexed = ?1,
+            updated_at = datetime('now')
+        WHERE id = ?2
+        "#,
+        params![flag, module_id],
+    )?;
+    Ok(())
+}
+
 /// Obtiene los subrayados de un capítulo indexados por número de versículo.
 pub fn get_chapter_highlights(
     conn: &Connection,
@@ -351,12 +386,17 @@ mod tests {
             .unwrap();
         assert_eq!(foreign_keys, 1);
 
+        let busy_timeout: i32 = conn
+            .query_row("PRAGMA busy_timeout", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(busy_timeout, 5000);
+
         let user_version: i32 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap();
         assert_eq!(user_version, CURRENT_SCHEMA_VERSION);
 
-        for table in ["module_sources", "modules", "highlights"] {
+        for table in ["module_sources", "modules", "highlights", "global_fts"] {
             let exists: i64 = conn
                 .query_row(
                     "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",

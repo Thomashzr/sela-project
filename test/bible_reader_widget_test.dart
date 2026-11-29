@@ -11,8 +11,12 @@ import 'package:sela/app/theme/theme_provider.dart';
 import 'package:sela/features/bible_reader/providers/bible_providers.dart';
 import 'package:sela/features/bible_reader/widgets/bible_reader_helpers.dart';
 import 'package:sela/features/bible_reader/widgets/bible_reader_screen.dart';
+import 'package:sela/features/bible_reader/widgets/bible_reader_view.dart';
+import 'package:sela/features/commentary/providers/commentary_providers.dart';
 import 'package:sela/features/diagnostics/providers/app_diagnostics_provider.dart';
+import 'package:sela/features/workspace/widgets/workspace_shell.dart';
 import 'package:sela/src/rust/api/bible.dart';
+import 'package:sela/src/rust/api/study.dart';
 
 void main() {
   const diagnosticsStub = AppDiagnosticsSummary(
@@ -71,7 +75,12 @@ void main() {
     final modules = List<ModuleSummary>.from(initialModules ?? [rv1960, nvi]);
 
     return BibleBridgeClient(
-      listModules: ({String? moduleType}) async => List.unmodifiable(modules),
+      listModules: ({String? moduleType}) async {
+        if (moduleType == 'commentary') {
+          return const [];
+        }
+        return List.unmodifiable(modules);
+      },
       importModule:
           ({required String sourceFilePath, required String moduleType}) async {
             if (onImport != null) {
@@ -166,14 +175,46 @@ void main() {
     );
   }
 
+  StudyBridgeClient createFakeStudyBridge() {
+    return StudyBridgeClient(
+      getCommentariesForVerse: ({
+        required List<String> moduleIds,
+        required int bookNumber,
+        required int chapter,
+        required int verse,
+      }) async => const [],
+      upsertHighlight: ({
+        required int bookNumber,
+        required int chapter,
+        required int verse,
+        required String category,
+        required String colorHex,
+        String? shortNote,
+      }) async {},
+      removeHighlight: ({
+        required int bookNumber,
+        required int chapter,
+        required int verse,
+      }) async {},
+      searchGlobal: ({
+        required String query,
+        required SearchFiltersDto filters,
+      }) async => const [],
+    );
+  }
+
   Widget buildTestApp({
     required BibleBridgeClient bridge,
+    StudyBridgeClient? studyBridge,
     PickBibleFileFn? onPickBibleFile,
   }) {
     return ProviderScope(
       overrides: [
         appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
         bibleBridgeProvider.overrideWithValue(bridge),
+        studyBridgeProvider.overrideWithValue(
+          studyBridge ?? createFakeStudyBridge(),
+        ),
       ],
       child: Consumer(
         builder: (context, ref, _) {
@@ -199,7 +240,7 @@ void main() {
   }
 
   group('BibleReaderScreen', () {
-    testWidgets('SelaApp monta BibleReaderScreen como pantalla inicial', (
+    testWidgets('SelaApp monta WorkspaceShell con BibleReaderView al iniciar', (
       WidgetTester tester,
     ) async {
       setDesktopViewport(tester);
@@ -209,13 +250,15 @@ void main() {
           overrides: [
             appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
             bibleBridgeProvider.overrideWithValue(createFakeBridge()),
+            studyBridgeProvider.overrideWithValue(createFakeStudyBridge()),
           ],
           child: const SelaApp(),
         ),
       );
       await tester.pumpAndSettle();
 
-      expect(find.byType(BibleReaderScreen), findsOneWidget);
+      expect(find.byType(WorkspaceShell), findsOneWidget);
+      expect(find.byType(BibleReaderView), findsOneWidget);
       expect(find.text('Génesis 1'), findsOneWidget);
     });
 

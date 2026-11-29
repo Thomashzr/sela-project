@@ -1,13 +1,29 @@
-import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:material_ui/material_ui.dart';
 
-import '../features/bible_reader/widgets/bible_reader_screen.dart';
+import '../features/bible_reader/widgets/bible_reader_helpers.dart';
+import '../features/commentary/widgets/commentary_panel_view.dart';
+import '../features/workspace/widgets/workspace_shell.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
 /// Raíz visual de la aplicación de escritorio Sela.
 class SelaApp extends ConsumerWidget {
-  const SelaApp({super.key});
+  /// Callback opcional para seleccionar archivos `.SQLite3` en tests o escritorio.
+  final PickBibleFileFn? onPickBibleFile;
+
+  /// Callback opcional para seleccionar archivos `.SQLite3` de comentarios.
+  final PickCommentaryFileFn? onPickCommentaryFile;
+
+  /// Hook opcional para inyectar el visor de comentarios en el workspace.
+  final CommentaryPanelBuilder? commentaryPanelBuilder;
+
+  const SelaApp({
+    super.key,
+    this.onPickBibleFile,
+    this.onPickCommentaryFile,
+    this.commentaryPanelBuilder,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -19,7 +35,11 @@ class SelaApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
-      home: const BibleReaderScreen(),
+      home: WorkspaceShell(
+        onPickBibleFile: onPickBibleFile,
+        onPickCommentaryFile: onPickCommentaryFile,
+        commentaryPanelBuilder: commentaryPanelBuilder,
+      ),
     );
   }
 }

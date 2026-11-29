@@ -5,15 +5,42 @@ import '../../../app/theme/app_theme.dart';
 import '../../../src/rust/api/bible.dart'
     show BookInfo, ModuleSummary, VerseDto;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../workspace/providers/workspace_providers.dart';
 import '../providers/bible_providers.dart';
+import '../providers/highlight_providers.dart';
 import 'bible_reader_helpers.dart';
+
+/// Builder opcional para renderizar controles contextuales por versículo
+/// (ej. selector de subrayado semántico en Prompt 2.5).
+typedef BibleVerseAccessoryBuilder = Widget? Function(
+  BuildContext context,
+  VerseDto verse,
+  bool isSelected,
+);
 
 /// Vista principal de lectura bíblica por capítulo con tipografía serif.
 class BibleChapterView extends ConsumerStatefulWidget {
+  /// Identificador opcional del panel en el workspace.
+  ///
+  /// Cuando es `null`, lee y actualiza [activeBiblePositionProvider].
+  final String? panelId;
+
   /// Callback opcional para seleccionar un archivo `.SQLite3` desde el estado vacío.
   final PickBibleFileFn? onPickBibleFile;
 
-  const BibleChapterView({super.key, this.onPickBibleFile});
+  /// Callback adicional opcional invocado al hacer clic en un versículo.
+  final ValueChanged<VerseDto>? onVerseSelected;
+
+  /// Hook opcional para inyectar controles por versículo (ej. subrayado semántico).
+  final BibleVerseAccessoryBuilder? verseAccessoryBuilder;
+
+  const BibleChapterView({
+    super.key,
+    this.panelId,
+    this.onPickBibleFile,
+    this.onVerseSelected,
+    this.verseAccessoryBuilder,
+  });
 
   @override
   ConsumerState<BibleChapterView> createState() => _BibleChapterViewState();
@@ -24,12 +51,90 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
   final Map<int, GlobalKey> _verseKeys = <int, GlobalKey>{};
 
   String? _lastScrolledTargetKey;
+  String? _locallyTappedTargetKey;
   String? _lastChapterKey;
+  bool _isUpdatingHighlight = false;
 
   @override
   void dispose() {
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _handleSelectHighlightCategory(
+    VerseDto verse,
+    SemanticHighlightCategory category,
+  ) async {
+    if (_isUpdatingHighlight) {
+      return;
+    }
+    setState(() => _isUpdatingHighlight = true);
+    try {
+      final controller = ref.read(highlightControllerProvider);
+      final currentCategory = verse.highlightCategory?.trim().toLowerCase();
+      if (currentCategory == category.key) {
+        await controller.clearHighlight(
+          bookNumber: verse.bookNumber,
+          chapter: verse.chapter,
+          verse: verse.verse,
+        );
+      } else {
+        await controller.applyHighlight(
+          bookNumber: verse.bookNumber,
+          chapter: verse.chapter,
+          verse: verse.verse,
+          category: category,
+        );
+      }
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showSelaSnackBar(
+        context,
+        message: formatBridgeErrorMessage(
+          error,
+          fallback: 'No se pudo actualizar el subrayado.',
+        ),
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingHighlight = false);
+      }
+    }
+  }
+
+  Future<void> _handleClearHighlight(VerseDto verse) async {
+    if (_isUpdatingHighlight) {
+      return;
+    }
+    setState(() => _isUpdatingHighlight = true);
+    try {
+      await ref
+          .read(highlightControllerProvider)
+          .clearHighlight(
+            bookNumber: verse.bookNumber,
+            chapter: verse.chapter,
+            verse: verse.verse,
+          );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showSelaSnackBar(
+        context,
+        message: formatBridgeErrorMessage(
+          error,
+          fallback: 'No se pudo quitar el subrayado.',
+        ),
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingHighlight = false);
+      }
+    }
   }
 
   void _scheduleAutoScroll({
@@ -38,9 +143,15 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
   }) {
     if (targetVerse != null) {
       final targetKey = '$chapterKey:$targetVerse';
+      if (targetKey == _locallyTappedTargetKey) {
+        _lastChapterKey = chapterKey;
+        _lastScrolledTargetKey = targetKey;
+        return;
+      }
       if (targetKey == _lastScrolledTargetKey) {
         return;
       }
+      _locallyTappedTargetKey = null;
       _lastChapterKey = chapterKey;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
@@ -63,6 +174,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     }
 
     _lastScrolledTargetKey = null;
+    _locallyTappedTargetKey = null;
     if (_lastChapterKey != null && _lastChapterKey != chapterKey) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_scrollController.hasClients) {
@@ -74,8 +186,33 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     _lastChapterKey = chapterKey;
   }
 
+  void _handleVerseTap({
+    required String chapterKey,
+    required VerseDto verse,
+    required BookInfo? currentBook,
+  }) {
+    _locallyTappedTargetKey = '$chapterKey:${verse.verse}';
+    final normalizedLabel = currentBook != null
+        ? '${currentBook.shortName} ${verse.chapter}:${verse.verse}'
+        : null;
+
+    final panelId = widget.panelId;
+    if (panelId != null) {
+      ref
+          .read(panelNavigationControllerProvider(panelId))
+          .selectVerse(verse.verse, normalizedLabel: normalizedLabel);
+    } else {
+      ref
+          .read(activeBiblePositionProvider.notifier)
+          .selectVerse(verse.verse, normalizedLabel: normalizedLabel);
+    }
+
+    widget.onVerseSelected?.call(verse);
+  }
+
   @override
   Widget build(BuildContext context) {
+    final panelId = widget.panelId;
     final modulesAsync = ref.watch(bibleModulesProvider);
 
     if (modulesAsync.isLoading && !modulesAsync.hasValue) {
@@ -95,19 +232,35 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
 
     final modules = modulesAsync.valueOrNull ?? const <ModuleSummary>[];
     if (modules.isEmpty) {
-      return _EmptyModulesState(onPickBibleFile: widget.onPickBibleFile);
+      return _EmptyModulesState(
+        onPickBibleFile: widget.onPickBibleFile,
+        onModuleSelected: panelId != null
+            ? (moduleId) => ref
+                  .read(panelNavigationControllerProvider(panelId))
+                  .selectModule(moduleId)
+            : null,
+      );
     }
 
-    final effectiveModuleId = ref.watch(effectiveModuleIdProvider);
+    final effectiveModuleId = panelId != null
+        ? ref.watch(panelEffectiveModuleIdProvider(panelId))
+        : ref.watch(effectiveModuleIdProvider);
     final activeModule = modules.firstWhere(
       (m) => m.id == effectiveModuleId,
       orElse: () => modules.first,
     );
 
-    final booksAsync = ref.watch(bibleBooksProvider);
-    final chapterAsync = ref.watch(currentChapterProvider);
+    final booksAsync = panelId != null
+        ? ref.watch(panelBibleBooksProvider(panelId))
+        : ref.watch(bibleBooksProvider);
+    final chapterAsync = panelId != null
+        ? ref.watch(panelCurrentChapterProvider(panelId))
+        : ref.watch(currentChapterProvider);
 
-    if (chapterAsync.isLoading || booksAsync.isLoading) {
+    final currentVerses = chapterAsync.valueOrNull;
+    if ((chapterAsync.isLoading &&
+            (currentVerses == null || currentVerses.isEmpty)) ||
+        (booksAsync.isLoading && !booksAsync.hasValue)) {
       return const _LoadingState(message: 'Cargando capítulo...');
     }
 
@@ -116,8 +269,13 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
         title: 'No se pudo cargar el capítulo',
         message: formatBridgeErrorMessage(chapterAsync.error!),
         onRetry: () {
-          ref.invalidate(bibleBooksProvider);
-          ref.invalidate(currentChapterProvider);
+          if (panelId != null) {
+            ref.invalidate(panelBibleBooksProvider(panelId));
+            ref.invalidate(panelCurrentChapterProvider(panelId));
+          } else {
+            ref.invalidate(bibleBooksProvider);
+            ref.invalidate(currentChapterProvider);
+          }
         },
       );
     }
@@ -127,15 +285,22 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
         title: 'No se pudieron cargar los libros del módulo',
         message: formatBridgeErrorMessage(booksAsync.error!),
         onRetry: () {
-          ref.invalidate(bibleBooksProvider);
-          ref.invalidate(currentChapterProvider);
+          if (panelId != null) {
+            ref.invalidate(panelBibleBooksProvider(panelId));
+            ref.invalidate(panelCurrentChapterProvider(panelId));
+          } else {
+            ref.invalidate(bibleBooksProvider);
+            ref.invalidate(currentChapterProvider);
+          }
         },
       );
     }
 
     final books = booksAsync.valueOrNull ?? const <BookInfo>[];
     final verses = chapterAsync.valueOrNull ?? const <VerseDto>[];
-    final position = ref.watch(activeBiblePositionProvider);
+    final position = panelId != null
+        ? ref.watch(panelBiblePositionProvider(panelId))
+        : ref.watch(activeBiblePositionProvider);
     final versesMatchPosition = verses.every(
       (v) =>
           v.bookNumber == position.bookNumber && v.chapter == position.chapter,
@@ -175,7 +340,6 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
       targetVerse: position.verseStart,
     );
 
-    final positionNotifier = ref.read(activeBiblePositionProvider.notifier);
     final seenVerseNumbers = <int>{};
 
     return SelectionArea(
@@ -204,11 +368,32 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
                       verse.verse,
                       position,
                     );
+                    final accessory = widget.verseAccessoryBuilder?.call(
+                      context,
+                      verse,
+                      isTargeted,
+                    );
                     return _VerseTile(
                       key: isFirstOccurrence ? _verseKeys[verse.verse] : null,
+                      tapKey: isFirstOccurrence
+                          ? ValueKey(
+                              'bible_verse_${panelId ?? 'default'}_${verse.bookNumber}_${verse.chapter}_${verse.verse}',
+                            )
+                          : null,
                       verse: verse,
                       fontSize: fontSize,
                       isTargeted: isTargeted,
+                      showHighlightSelector: isFirstOccurrence && isTargeted,
+                      isHighlightBusy: _isUpdatingHighlight,
+                      accessory: accessory,
+                      onSelectHighlightCategory: (category) =>
+                          _handleSelectHighlightCategory(verse, category),
+                      onClearHighlight: () => _handleClearHighlight(verse),
+                      onTap: () => _handleVerseTap(
+                        chapterKey: chapterKey,
+                        verse: verse,
+                        currentBook: currentBook,
+                      ),
                     );
                   }),
                 const SizedBox(height: 28),
@@ -217,8 +402,28 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
                 _ChapterFooterNavigation(
                   canGoPrevious: canGoPrevious,
                   canGoNext: canGoNext,
-                  onPrevious: () => positionNotifier.previousChapter(books),
-                  onNext: () => positionNotifier.nextChapter(books),
+                  onPrevious: () {
+                    if (panelId != null) {
+                      ref
+                          .read(panelNavigationControllerProvider(panelId))
+                          .previousChapter(books);
+                    } else {
+                      ref
+                          .read(activeBiblePositionProvider.notifier)
+                          .previousChapter(books);
+                    }
+                  },
+                  onNext: () {
+                    if (panelId != null) {
+                      ref
+                          .read(panelNavigationControllerProvider(panelId))
+                          .nextChapter(books);
+                    } else {
+                      ref
+                          .read(activeBiblePositionProvider.notifier)
+                          .nextChapter(books);
+                    }
+                  },
                 ),
               ],
             ),
@@ -251,7 +456,12 @@ Color? _parseHighlightColor(String? raw) {
   } else if (cleaned.startsWith('0x') || cleaned.startsWith('0X')) {
     cleaned = cleaned.substring(2);
   }
-  if (cleaned.length == 6) {
+  if (cleaned.length == 3) {
+    final r = cleaned[0];
+    final g = cleaned[1];
+    final b = cleaned[2];
+    cleaned = 'FF$r$r$g$g$b$b';
+  } else if (cleaned.length == 6) {
     cleaned = 'FF$cleaned';
   }
   if (cleaned.length != 8) {
@@ -326,82 +536,341 @@ class _ChapterHeader extends StatelessWidget {
 }
 
 class _VerseTile extends StatelessWidget {
+  final Key? tapKey;
   final VerseDto verse;
   final double fontSize;
   final bool isTargeted;
+  final bool showHighlightSelector;
+  final bool isHighlightBusy;
+  final VoidCallback onTap;
+  final ValueChanged<SemanticHighlightCategory> onSelectHighlightCategory;
+  final VoidCallback onClearHighlight;
+  final Widget? accessory;
 
   const _VerseTile({
     super.key,
+    this.tapKey,
     required this.verse,
     required this.fontSize,
     required this.isTargeted,
+    required this.showHighlightSelector,
+    required this.isHighlightBusy,
+    required this.onTap,
+    required this.onSelectHighlightCategory,
+    required this.onClearHighlight,
+    this.accessory,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final userHighlight = _parseHighlightColor(verse.highlightColor);
+    final hasHighlightCategory =
+        verse.highlightCategory != null &&
+        verse.highlightCategory!.trim().isNotEmpty;
 
     Color? backgroundColor;
     Border? border;
 
     if (userHighlight != null && isTargeted) {
-      backgroundColor = userHighlight.withValues(alpha: 0.22);
+      backgroundColor = userHighlight.withValues(alpha: 0.24);
       border = Border.all(
         color: colors.accentNeutral.withValues(alpha: 0.45),
         width: 1,
       );
     } else if (userHighlight != null) {
-      backgroundColor = userHighlight.withValues(alpha: 0.16);
+      backgroundColor = userHighlight.withValues(alpha: 0.18);
     } else if (isTargeted) {
       backgroundColor = colors.accentNeutral.withValues(alpha: 0.08);
       border = Border.all(color: colors.borderSubtle, width: 1);
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 6),
-      padding: EdgeInsets.symmetric(
-        horizontal: (backgroundColor != null) ? 10 : 2,
-        vertical: (backgroundColor != null) ? 6 : 2,
+    return MouseRegion(
+      cursor: SystemMouseCursors.click,
+      child: GestureDetector(
+        key: tapKey,
+        behavior: HitTestBehavior.translucent,
+        onTap: onTap,
+        child: Container(
+          margin: const EdgeInsets.only(bottom: 6),
+          padding: EdgeInsets.symmetric(
+            horizontal: (backgroundColor != null) ? 10 : 2,
+            vertical: (backgroundColor != null) ? 6 : 2,
+          ),
+          decoration: backgroundColor == null
+              ? null
+              : BoxDecoration(
+                  color: backgroundColor,
+                  borderRadius: BorderRadius.circular(6),
+                  border: border,
+                ),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.stretch,
+            children: [
+              Text.rich(
+                TextSpan(
+                  children: [
+                    WidgetSpan(
+                      alignment: PlaceholderAlignment.top,
+                      child: Padding(
+                        padding: const EdgeInsets.only(right: 6, top: 2),
+                        child: Text(
+                          '${verse.verse}',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: (fontSize * 0.65).clamp(10.0, 18.0),
+                            fontWeight: FontWeight.w600,
+                            color: colors.textSecondary,
+                            height: 1.0,
+                            fontFeatures: const [FontFeature.tabularFigures()],
+                          ),
+                        ),
+                      ),
+                    ),
+                    TextSpan(
+                      text: verse.plainText,
+                      style: TextStyle(
+                        fontFamily: 'Literata',
+                        fontFamilyFallback: bibleReadingSerifFallback,
+                        fontSize: fontSize,
+                        height: 1.65,
+                        color: colors.textPrimary,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              if (hasHighlightCategory && !showHighlightSelector) ...[
+                const SizedBox(height: 4),
+                SelectionContainer.disabled(
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: _HighlightCategoryBadge(
+                      verse: verse,
+                      parsedColor: userHighlight,
+                    ),
+                  ),
+                ),
+              ],
+              if (showHighlightSelector) ...[
+                const SizedBox(height: 8),
+                SelectionContainer.disabled(
+                  child: _SemanticHighlightBar(
+                    verse: verse,
+                    isBusy: isHighlightBusy,
+                    onSelectCategory: onSelectHighlightCategory,
+                    onClearHighlight: onClearHighlight,
+                  ),
+                ),
+              ],
+              if (accessory != null) ...[const SizedBox(height: 6), accessory!],
+            ],
+          ),
+        ),
       ),
-      decoration: backgroundColor == null
-          ? null
-          : BoxDecoration(
-              color: backgroundColor,
-              borderRadius: BorderRadius.circular(6),
-              border: border,
+    );
+  }
+}
+
+class _HighlightCategoryBadge extends StatelessWidget {
+  final VerseDto verse;
+  final Color? parsedColor;
+
+  const _HighlightCategoryBadge({
+    required this.verse,
+    required this.parsedColor,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+    final matched = SemanticHighlightCategory.fromKey(verse.highlightCategory);
+    final label = matched?.label ?? verse.highlightCategory!.trim();
+    final dotColor = parsedColor ?? matched?.color ?? colors.accentNeutral;
+
+    return Container(
+      key: ValueKey('highlight_badge_${verse.verse}'),
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: colors.bgSurface.withValues(alpha: 0.85),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: colors.borderSubtle, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Container(
+            width: 7,
+            height: 7,
+            decoration: BoxDecoration(
+              color: dotColor,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: colors.accentNeutral.withValues(alpha: 0.25),
+                width: 0.5,
+              ),
             ),
-      child: Text.rich(
-        TextSpan(
-          children: [
-            WidgetSpan(
-              alignment: PlaceholderAlignment.top,
-              child: Padding(
-                padding: const EdgeInsets.only(right: 6, top: 2),
-                child: Text(
-                  '${verse.verse}',
-                  style: TextStyle(
-                    fontFamily: 'Inter',
-                    fontSize: (fontSize * 0.65).clamp(10.0, 18.0),
-                    fontWeight: FontWeight.w600,
-                    color: colors.textSecondary,
-                    height: 1.0,
-                    fontFeatures: const [FontFeature.tabularFigures()],
+          ),
+          const SizedBox(width: 5),
+          Text(
+            label,
+            style: textTheme.labelSmall?.copyWith(
+              fontSize: 10.5,
+              color: colors.textSecondary,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _SemanticHighlightBar extends StatelessWidget {
+  final VerseDto verse;
+  final bool isBusy;
+  final ValueChanged<SemanticHighlightCategory> onSelectCategory;
+  final VoidCallback onClearHighlight;
+
+  const _SemanticHighlightBar({
+    required this.verse,
+    required this.isBusy,
+    required this.onSelectCategory,
+    required this.onClearHighlight,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+    final activeKey = verse.highlightCategory?.trim().toLowerCase();
+    final hasHighlight = activeKey != null && activeKey.isNotEmpty;
+
+    return Container(
+      key: ValueKey('highlight_bar_${verse.verse}'),
+      padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 6),
+      decoration: BoxDecoration(
+        color: colors.bgSurface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: colors.borderSubtle, width: 1),
+      ),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        crossAxisAlignment: WrapCrossAlignment.center,
+        children: [
+          for (final category in SemanticHighlightCategory.values)
+            _HighlightCategoryChip(
+              key: ValueKey(
+                'highlight_category_${verse.verse}_${category.key}',
+              ),
+              category: category,
+              isActive: activeKey == category.key,
+              isBusy: isBusy,
+              onTap: () => onSelectCategory(category),
+            ),
+          if (hasHighlight)
+            Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: ValueKey('highlight_remove_${verse.verse}'),
+                borderRadius: BorderRadius.circular(5),
+                onTap: isBusy ? null : onClearHighlight,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colors.bgCanvas,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(color: colors.borderSubtle, width: 1),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.close, size: 12, color: colors.textSecondary),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Quitar',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colors.textSecondary,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
             ),
-            TextSpan(
-              text: verse.plainText,
-              style: TextStyle(
-                fontFamily: 'Literata',
-                fontFamilyFallback: bibleReadingSerifFallback,
-                fontSize: fontSize,
-                height: 1.65,
-                color: colors.textPrimary,
-              ),
+        ],
+      ),
+    );
+  }
+}
+
+class _HighlightCategoryChip extends StatelessWidget {
+  final SemanticHighlightCategory category;
+  final bool isActive;
+  final bool isBusy;
+  final VoidCallback onTap;
+
+  const _HighlightCategoryChip({
+    super.key,
+    required this.category,
+    required this.isActive,
+    required this.isBusy,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Material(
+      color: Colors.transparent,
+      child: InkWell(
+        borderRadius: BorderRadius.circular(5),
+        onTap: isBusy ? null : onTap,
+        child: Container(
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+          decoration: BoxDecoration(
+            color: isActive
+                ? category.color.withValues(alpha: 0.35)
+                : colors.bgCanvas,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(
+              color: isActive ? colors.accentNeutral : colors.borderSubtle,
+              width: 1,
             ),
-          ],
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Container(
+                width: 8,
+                height: 8,
+                decoration: BoxDecoration(
+                  color: category.color,
+                  shape: BoxShape.circle,
+                  border: Border.all(
+                    color: colors.accentNeutral.withValues(alpha: 0.25),
+                    width: 0.5,
+                  ),
+                ),
+              ),
+              const SizedBox(width: 5),
+              Text(
+                category.label,
+                style: textTheme.labelSmall?.copyWith(
+                  color: colors.textPrimary,
+                  fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,
+                ),
+              ),
+            ],
+          ),
         ),
       ),
     );
@@ -423,8 +892,10 @@ class _ChapterFooterNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+    return Wrap(
+      alignment: WrapAlignment.spaceBetween,
+      spacing: 12,
+      runSpacing: 8,
       children: [
         OutlinedButton.icon(
           onPressed: canGoPrevious ? onPrevious : null,
@@ -449,8 +920,9 @@ class _ChapterFooterNavigation extends StatelessWidget {
 
 class _EmptyModulesState extends ConsumerWidget {
   final PickBibleFileFn? onPickBibleFile;
+  final ValueChanged<String>? onModuleSelected;
 
-  const _EmptyModulesState({this.onPickBibleFile});
+  const _EmptyModulesState({this.onPickBibleFile, this.onModuleSelected});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -505,6 +977,7 @@ class _EmptyModulesState extends ConsumerWidget {
                             context: context,
                             ref: ref,
                             onPickBibleFile: onPickBibleFile,
+                            onModuleSelected: onModuleSelected,
                           ),
                     icon: isImporting
                         ? SizedBox(
