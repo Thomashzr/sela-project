@@ -238,12 +238,16 @@ enum WorkspacePanelType {
   bible,
 
   /// Visor de comentarios (CBA / EGW).
-  commentary;
+  commentary,
+
+  /// Editor de notas, sermones e ilustraciones en Markdown.
+  notes;
 
   /// Título corto por defecto para la cabecera del panel.
   String get defaultTitle => switch (this) {
     WorkspacePanelType.bible => 'Biblia',
     WorkspacePanelType.commentary => 'Comentarios',
+    WorkspacePanelType.notes => 'Notas y Sermones',
   };
 }
 
@@ -483,6 +487,18 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
     return created;
   }
 
+  /// Devuelve el panel de Notas y Sermones existente o crea uno nuevo si no hay ninguno abierto.
+  WorkspacePanelConfig openOrFocusNotesPanel({
+    LinkSetId linkSetId = LinkSetId.a,
+  }) {
+    for (final panel in state) {
+      if (panel.type == WorkspacePanelType.notes) {
+        return panel;
+      }
+    }
+    return addPanel(WorkspacePanelType.notes, linkSetId: linkSetId);
+  }
+
   /// Cierra un panel por su [panelId], garantizando que siempre quede al menos 1 panel.
   ///
   /// Devuelve `true` si el panel fue removido, o `false` si no existía o era el último.
@@ -535,6 +551,7 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
     final prefix = switch (type) {
       WorkspacePanelType.bible => 'panel_bible',
       WorkspacePanelType.commentary => 'panel_commentary',
+      WorkspacePanelType.notes => 'panel_notes',
     };
     while (true) {
       final candidate = '${prefix}_$_nextPanelSeq';

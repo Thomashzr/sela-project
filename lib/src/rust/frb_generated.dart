@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/notes.dart';
 import 'api/registry.dart';
 import 'api/study.dart';
 
@@ -68,7 +69,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.7.0';
 
   @override
-  int get rustContentHash => -2023749587;
+  int get rustContentHash => -1178421668;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -91,6 +92,12 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<RemoteModuleDto>> crateApiRegistryFetchRemoteCatalog({
     String? sourceId,
+  });
+
+  Future<List<BacklinkDto>> crateApiNotesGetBacklinksForVerse({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
   });
 
   Future<List<BookInfo>> crateApiBibleGetBooks({required String moduleId});
@@ -122,7 +129,11 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<ModuleSummary>> crateApiBibleListModules({String? moduleType});
 
+  Future<List<NoteSummaryDto>> crateApiNotesListNotes({String? noteType});
+
   ParsedReferenceDto crateApiBibleParseReference({required String input});
+
+  Future<NoteDetailDto> crateApiNotesReadNote({required String noteId});
 
   Future<void> crateApiStudyRemoveHighlight({
     required int bookNumber,
@@ -131,6 +142,19 @@ abstract class RustLibApi extends BaseApi {
   });
 
   Future<void> crateApiRegistryRemoveModuleSource({required String sourceId});
+
+  Future<CitationResolutionDto> crateApiNotesResolveCitationCommand({
+    required String command,
+    required String defaultBibleId,
+  });
+
+  Future<NoteSummaryDto> crateApiNotesSaveNote({
+    String? noteId,
+    required String title,
+    required String noteType,
+    required List<String> tags,
+    required String markdownBody,
+  });
 
   Future<List<SearchHitDto>> crateApiStudySearchGlobal({
     required String query,
@@ -255,6 +279,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "fetch_remote_catalog",
         argNames: ["sourceId"],
+      );
+
+  @override
+  Future<List<BacklinkDto>> crateApiNotesGetBacklinksForVerse({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_i_32(bookNumber);
+          var arg1 = cst_encode_i_32(chapter);
+          var arg2 = cst_encode_i_32(verse);
+          return wire.wire__crate__api__notes__get_backlinks_for_verse(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_backlink_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiNotesGetBacklinksForVerseConstMeta,
+        argValues: [bookNumber, chapter, verse],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNotesGetBacklinksForVerseConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_backlinks_for_verse",
+        argNames: ["bookNumber", "chapter", "verse"],
       );
 
   @override
@@ -453,6 +513,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "list_modules", argNames: ["moduleType"]);
 
   @override
+  Future<List<NoteSummaryDto>> crateApiNotesListNotes({String? noteType}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(noteType);
+          return wire.wire__crate__api__notes__list_notes(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_note_summary_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiNotesListNotesConstMeta,
+        argValues: [noteType],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNotesListNotesConstMeta =>
+      const TaskConstMeta(debugName: "list_notes", argNames: ["noteType"]);
+
+  @override
   ParsedReferenceDto crateApiBibleParseReference({required String input}) {
     return handler.executeSync(
       SyncTask(
@@ -473,6 +555,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
 
   TaskConstMeta get kCrateApiBibleParseReferenceConstMeta =>
       const TaskConstMeta(debugName: "parse_reference", argNames: ["input"]);
+
+  @override
+  Future<NoteDetailDto> crateApiNotesReadNote({required String noteId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(noteId);
+          return wire.wire__crate__api__notes__read_note(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_note_detail_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiNotesReadNoteConstMeta,
+        argValues: [noteId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNotesReadNoteConstMeta =>
+      const TaskConstMeta(debugName: "read_note", argNames: ["noteId"]);
 
   @override
   Future<void> crateApiStudyRemoveHighlight({
@@ -537,6 +641,80 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "remove_module_source",
         argNames: ["sourceId"],
       );
+
+  @override
+  Future<CitationResolutionDto> crateApiNotesResolveCitationCommand({
+    required String command,
+    required String defaultBibleId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(command);
+          var arg1 = cst_encode_String(defaultBibleId);
+          return wire.wire__crate__api__notes__resolve_citation_command(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_citation_resolution_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiNotesResolveCitationCommandConstMeta,
+        argValues: [command, defaultBibleId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNotesResolveCitationCommandConstMeta =>
+      const TaskConstMeta(
+        debugName: "resolve_citation_command",
+        argNames: ["command", "defaultBibleId"],
+      );
+
+  @override
+  Future<NoteSummaryDto> crateApiNotesSaveNote({
+    String? noteId,
+    required String title,
+    required String noteType,
+    required List<String> tags,
+    required String markdownBody,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(noteId);
+          var arg1 = cst_encode_String(title);
+          var arg2 = cst_encode_String(noteType);
+          var arg3 = cst_encode_list_String(tags);
+          var arg4 = cst_encode_String(markdownBody);
+          return wire.wire__crate__api__notes__save_note(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+            arg4,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_note_summary_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiNotesSaveNoteConstMeta,
+        argValues: [noteId, title, noteType, tags, markdownBody],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiNotesSaveNoteConstMeta => const TaskConstMeta(
+    debugName: "save_note",
+    argNames: ["noteId", "title", "noteType", "tags", "markdownBody"],
+  );
 
   @override
   Future<List<SearchHitDto>> crateApiStudySearchGlobal({
@@ -653,6 +831,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BacklinkDto dco_decode_backlink_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return BacklinkDto(
+      noteId: dco_decode_String(arr[0]),
+      noteTitle: dco_decode_String(arr[1]),
+      noteType: dco_decode_String(arr[2]),
+      excerpt: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
   BookInfo dco_decode_book_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -694,6 +886,19 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_u_64(raw);
+  }
+
+  @protected
+  CitationResolutionDto dco_decode_citation_resolution_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 3)
+      throw Exception('unexpected arr length: expect 3 but see ${arr.length}');
+    return CitationResolutionDto(
+      headerLabel: dco_decode_String(arr[0]),
+      contentMarkdown: dco_decode_String(arr[1]),
+      sourceUri: dco_decode_String(arr[2]),
+    );
   }
 
   @protected
@@ -743,6 +948,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<BacklinkDto> dco_decode_list_backlink_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_backlink_dto).toList();
+  }
+
+  @protected
   List<BookInfo> dco_decode_list_book_info(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_book_info).toList();
@@ -764,6 +975,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<ModuleSummary> dco_decode_list_module_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_module_summary).toList();
+  }
+
+  @protected
+  List<NoteSummaryDto> dco_decode_list_note_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_note_summary_dto).toList();
   }
 
   @protected
@@ -819,6 +1036,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       shortName: dco_decode_String(arr[3]),
       language: dco_decode_String(arr[4]),
       isIndexed: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  NoteDetailDto dco_decode_note_detail_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 2)
+      throw Exception('unexpected arr length: expect 2 but see ${arr.length}');
+    return NoteDetailDto(
+      summary: dco_decode_note_summary_dto(arr[0]),
+      markdownBody: dco_decode_String(arr[1]),
+    );
+  }
+
+  @protected
+  NoteSummaryDto dco_decode_note_summary_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return NoteSummaryDto(
+      id: dco_decode_String(arr[0]),
+      title: dco_decode_String(arr[1]),
+      noteType: dco_decode_String(arr[2]),
+      filePath: dco_decode_String(arr[3]),
+      tags: dco_decode_list_String(arr[4]),
+      updatedAt: dco_decode_String(arr[5]),
     );
   }
 
@@ -988,6 +1233,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BacklinkDto sse_decode_backlink_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_noteId = sse_decode_String(deserializer);
+    var var_noteTitle = sse_decode_String(deserializer);
+    var var_noteType = sse_decode_String(deserializer);
+    var var_excerpt = sse_decode_String(deserializer);
+    return BacklinkDto(
+      noteId: var_noteId,
+      noteTitle: var_noteTitle,
+      noteType: var_noteType,
+      excerpt: var_excerpt,
+    );
+  }
+
+  @protected
   BookInfo sse_decode_book_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_bookNumber = sse_decode_i_32(deserializer);
@@ -1034,6 +1294,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_u_64(deserializer));
+  }
+
+  @protected
+  CitationResolutionDto sse_decode_citation_resolution_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_headerLabel = sse_decode_String(deserializer);
+    var var_contentMarkdown = sse_decode_String(deserializer);
+    var var_sourceUri = sse_decode_String(deserializer);
+    return CitationResolutionDto(
+      headerLabel: var_headerLabel,
+      contentMarkdown: var_contentMarkdown,
+      sourceUri: var_sourceUri,
+    );
   }
 
   @protected
@@ -1095,6 +1370,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<BacklinkDto> sse_decode_list_backlink_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <BacklinkDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_backlink_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<BookInfo> sse_decode_list_book_info(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
 
@@ -1144,6 +1431,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <ModuleSummary>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_module_summary(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<NoteSummaryDto> sse_decode_list_note_summary_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <NoteSummaryDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_note_summary_dto(deserializer));
     }
     return ans_;
   }
@@ -1230,6 +1531,33 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       shortName: var_shortName,
       language: var_language,
       isIndexed: var_isIndexed,
+    );
+  }
+
+  @protected
+  NoteDetailDto sse_decode_note_detail_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_summary = sse_decode_note_summary_dto(deserializer);
+    var var_markdownBody = sse_decode_String(deserializer);
+    return NoteDetailDto(summary: var_summary, markdownBody: var_markdownBody);
+  }
+
+  @protected
+  NoteSummaryDto sse_decode_note_summary_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_noteType = sse_decode_String(deserializer);
+    var var_filePath = sse_decode_String(deserializer);
+    var var_tags = sse_decode_list_String(deserializer);
+    var var_updatedAt = sse_decode_String(deserializer);
+    return NoteSummaryDto(
+      id: var_id,
+      title: var_title,
+      noteType: var_noteType,
+      filePath: var_filePath,
+      tags: var_tags,
+      updatedAt: var_updatedAt,
     );
   }
 
@@ -1471,6 +1799,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_backlink_dto(BacklinkDto self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.noteId, serializer);
+    sse_encode_String(self.noteTitle, serializer);
+    sse_encode_String(self.noteType, serializer);
+    sse_encode_String(self.excerpt, serializer);
+  }
+
+  @protected
   void sse_encode_book_info(BookInfo self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.bookNumber, serializer);
@@ -1513,6 +1850,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_u_64(self, serializer);
+  }
+
+  @protected
+  void sse_encode_citation_resolution_dto(
+    CitationResolutionDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.headerLabel, serializer);
+    sse_encode_String(self.contentMarkdown, serializer);
+    sse_encode_String(self.sourceUri, serializer);
   }
 
   @protected
@@ -1561,6 +1909,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_backlink_dto(
+    List<BacklinkDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_backlink_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_book_info(
     List<BookInfo> self,
     SseSerializer serializer,
@@ -1605,6 +1965,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_module_summary(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_note_summary_dto(
+    List<NoteSummaryDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_note_summary_dto(item, serializer);
     }
   }
 
@@ -1677,6 +2049,30 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.shortName, serializer);
     sse_encode_String(self.language, serializer);
     sse_encode_bool(self.isIndexed, serializer);
+  }
+
+  @protected
+  void sse_encode_note_detail_dto(
+    NoteDetailDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_note_summary_dto(self.summary, serializer);
+    sse_encode_String(self.markdownBody, serializer);
+  }
+
+  @protected
+  void sse_encode_note_summary_dto(
+    NoteSummaryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.noteType, serializer);
+    sse_encode_String(self.filePath, serializer);
+    sse_encode_list_String(self.tags, serializer);
+    sse_encode_String(self.updatedAt, serializer);
   }
 
   @protected

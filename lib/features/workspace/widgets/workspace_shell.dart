@@ -13,6 +13,7 @@ import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../bible_reader/widgets/bible_reader_view.dart';
 import '../../commentary/widgets/commentary_panel_view.dart';
 import '../../module_store/widgets/module_store_dialog.dart';
+import '../../notes_sermons/widgets/sermon_editor_panel.dart';
 import '../../search/widgets/command_palette_dialog.dart';
 import '../providers/workspace_providers.dart';
 
@@ -345,6 +346,14 @@ class _WorkspaceTopBar extends ConsumerWidget {
                         WorkspacePanelType.commentary,
                       ),
                     ),
+                    const SizedBox(width: 6),
+                    _TopBarActionButton(
+                      key: const ValueKey('workspace_add_notes_button'),
+                      tooltip: 'Abrir panel de Notas y Sermones',
+                      icon: Icons.add,
+                      label: 'Notas',
+                      onPressed: () => panelsNotifier.openOrFocusNotesPanel(),
+                    ),
                     const SizedBox(width: 10),
                     _WorkspaceFontSizeGroup(
                       canDecrease: canDecreaseFont,
@@ -617,6 +626,10 @@ class _WorkspacePanelContainer extends ConsumerWidget {
                         linkSetId: panel.linkSetId,
                         onPickCommentaryFile: onPickCommentaryFile,
                       ),
+              WorkspacePanelType.notes => SermonEditorPanel(
+                panelId: panel.id,
+                linkSetId: panel.linkSetId,
+              ),
             },
           ),
         ],
@@ -659,6 +672,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
     final icon = switch (panel.type) {
       WorkspacePanelType.bible => Icons.menu_book_outlined,
       WorkspacePanelType.commentary => Icons.comment_outlined,
+      WorkspacePanelType.notes => Icons.edit_note_outlined,
     };
 
     return Container(

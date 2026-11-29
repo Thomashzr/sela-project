@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 3;
+pub const CURRENT_SCHEMA_VERSION: i32 = 4;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -76,6 +76,34 @@ CREATE VIRTUAL TABLE IF NOT EXISTS global_fts USING fts5(
     body_text,
     tokenize = 'unicode61 remove_diacritics 2'
 );
+"#;
+
+const MIGRATION_V4_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS notes_index (
+    id              TEXT PRIMARY KEY,
+    file_path       TEXT NOT NULL UNIQUE,
+    title           TEXT NOT NULL,
+    note_type       TEXT NOT NULL DEFAULT 'note' CHECK (note_type IN ('note', 'sermon', 'illustration')),
+    tags_json       TEXT NOT NULL DEFAULT '[]',
+    file_mtime      INTEGER NOT NULL,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS note_backlinks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id         TEXT NOT NULL REFERENCES notes_index(id) ON DELETE CASCADE,
+    book_number     INTEGER NOT NULL,
+    chapter         INTEGER NOT NULL,
+    verse_start     INTEGER NOT NULL,
+    verse_end       INTEGER NOT NULL,
+    excerpt         TEXT NOT NULL,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE INDEX IF NOT EXISTS idx_backlinks_ref
+    ON note_backlinks(book_number, chapter, verse_start, verse_end);
+CREATE INDEX IF NOT EXISTS idx_backlinks_note ON note_backlinks(note_id);
 "#;
 
 /// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
@@ -187,6 +215,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         tx.execute_batch("PRAGMA user_version = 3;")?;
         tx.commit()?;
         debug!("Migración v3 aplicada en user_data.sqlite3 (repositorio público por defecto)");
+    }
+
+    if current_version < 4 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V4_SQL)?;
+        tx.execute_batch("PRAGMA user_version = 4;")?;
+        tx.commit()?;
+        debug!("Migración v4 aplicada en user_data.sqlite3 (notes_index y note_backlinks)");
     }
 
     Ok(())
@@ -404,7 +440,14 @@ mod tests {
             .unwrap();
         assert_eq!(user_version, CURRENT_SCHEMA_VERSION);
 
-        for table in ["module_sources", "modules", "highlights", "global_fts"] {
+        for table in [
+            "module_sources",
+            "modules",
+            "highlights",
+            "global_fts",
+            "notes_index",
+            "note_backlinks",
+        ] {
             let exists: i64 = conn
                 .query_row(
                     "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
@@ -415,7 +458,12 @@ mod tests {
             assert_eq!(exists, 1, "falta tabla esperada: {table}");
         }
 
-        for index in ["idx_highlights_ref", "idx_highlights_cat"] {
+        for index in [
+            "idx_highlights_ref",
+            "idx_highlights_cat",
+            "idx_backlinks_ref",
+            "idx_backlinks_note",
+        ] {
             let exists: i64 = conn
                 .query_row(
                     "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = ?1",
@@ -551,5 +599,68 @@ mod tests {
             },
         );
         assert!(matches!(err, Err(CoreError::Database(_))));
+    }
+
+    #[test]
+    fn migration_v4_enforces_note_backlinks_cascade_and_note_type_check() {
+        let mut conn = open_in_memory_user_db().unwrap();
+
+        // Ejecutar migrate_user_db nuevamente debe ser idempotente en v4.
+        migrate_user_db(&mut conn).unwrap();
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 4);
+
+        // Validar CHECK en note_type.
+        let bad_type = conn.execute(
+            r#"
+            INSERT INTO notes_index (id, file_path, title, note_type, tags_json, file_mtime)
+            VALUES ('n_bad', 'bad.md', 'Mal tipo', 'invalid', '[]', 100)
+            "#,
+            [],
+        );
+        assert!(bad_type.is_err());
+
+        // Insertar nota válida y backlinks asociados.
+        conn.execute(
+            r#"
+            INSERT INTO notes_index (id, file_path, title, note_type, tags_json, file_mtime)
+            VALUES ('n1', 'sermon_gracia.md', 'Sermón de Gracia', 'sermon', '["gracia"]', 1700000000)
+            "#,
+            [],
+        )
+        .unwrap();
+
+        conn.execute(
+            r#"
+            INSERT INTO note_backlinks (note_id, book_number, chapter, verse_start, verse_end, excerpt)
+            VALUES ('n1', 500, 3, 16, 18, 'Porque de tal manera amó Dios al mundo...')
+            "#,
+            [],
+        )
+        .unwrap();
+
+        let count_before: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM note_backlinks WHERE note_id = 'n1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count_before, 1);
+
+        // Borrar la nota debe eliminar en cascada sus note_backlinks.
+        conn.execute("DELETE FROM notes_index WHERE id = 'n1'", [])
+            .unwrap();
+
+        let count_after: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM note_backlinks WHERE note_id = 'n1'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count_after, 0);
     }
 }

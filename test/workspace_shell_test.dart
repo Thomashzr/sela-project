@@ -11,6 +11,7 @@ import 'package:sela/features/bible_reader/providers/bible_providers.dart';
 import 'package:sela/features/bible_reader/widgets/bible_reader_view.dart';
 import 'package:sela/features/commentary/providers/commentary_providers.dart';
 import 'package:sela/features/diagnostics/providers/app_diagnostics_provider.dart';
+import 'package:sela/features/notes_sermons/providers/notes_providers.dart';
 import 'package:sela/features/workspace/providers/workspace_providers.dart';
 import 'package:sela/features/workspace/widgets/workspace_shell.dart';
 import 'package:sela/src/rust/api/bible.dart';
@@ -188,9 +189,33 @@ void main() {
     );
   }
 
+  NotesBridgeClient createFakeNotesBridge() {
+    return NotesBridgeClient(
+      listNotes: ({String? noteType}) async => const [],
+      readNote: ({required String noteId}) async => throw UnimplementedError(),
+      saveNote: ({
+        String? noteId,
+        required String title,
+        required String noteType,
+        required List<String> tags,
+        required String markdownBody,
+      }) async => throw UnimplementedError(),
+      getBacklinksForVerse: ({
+        required int bookNumber,
+        required int chapter,
+        required int verse,
+      }) async => const [],
+      resolveCitationCommand: ({
+        required String command,
+        required String defaultBibleId,
+      }) async => throw UnimplementedError(),
+    );
+  }
+
   Widget buildWorkspaceHost({
     BibleBridgeClient? bridge,
     StudyBridgeClient? studyBridge,
+    NotesBridgeClient? notesBridge,
     CommentaryPanelBuilder? commentaryPanelBuilder,
   }) {
     return ProviderScope(
@@ -199,6 +224,9 @@ void main() {
         bibleBridgeProvider.overrideWithValue(bridge ?? createFakeBridge()),
         studyBridgeProvider.overrideWithValue(
           studyBridge ?? createFakeStudyBridge(),
+        ),
+        notesBridgeProvider.overrideWithValue(
+          notesBridge ?? createFakeNotesBridge(),
         ),
       ],
       child: SelaApp(commentaryPanelBuilder: commentaryPanelBuilder),

@@ -1,3 +1,4 @@
+import 'package:appflowy_editor/appflowy_editor.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -32,6 +33,7 @@ class SelaApp extends ConsumerWidget {
     return MaterialApp(
       title: 'Sela',
       debugShowCheckedModeBanner: false,
+      localizationsDelegates: const [AppFlowyEditorLocalizations.delegate],
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,

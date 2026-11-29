@@ -1,5 +1,6 @@
 pub mod error;
 pub mod modules;
+pub mod notes;
 pub mod parser;
 pub mod registry;
 pub mod search;
@@ -10,6 +11,12 @@ pub use error::{CoreError, CoreResult};
 pub use modules::{
     get_books, get_chapter, get_commentaries_for_verse, import_module, list_modules, BookInfo,
     CommentaryEntry, MyBibleModuleType, Verse,
+};
+pub use notes::{
+    extract_citations_from_markdown, get_backlinks_for_verse, list_notes, read_note,
+    reindex_note_file, remove_note_by_path, resolve_citation_command, save_note, sync_notes_dir,
+    validate_note_type, Backlink, CitationResolution, ExtractedCitation, NoteDetail, NoteSummary,
+    NotesWatcher, DEFAULT_WATCHER_DEBOUNCE, VALID_NOTE_TYPES,
 };
 pub use parser::{parse_reference, CanonicalBook, ParsedReference};
 pub use registry::{

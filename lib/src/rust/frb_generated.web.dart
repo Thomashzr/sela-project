@@ -8,6 +8,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/notes.dart';
 import 'api/registry.dart';
 import 'api/study.dart';
 
@@ -40,6 +41,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo dco_decode_app_info(dynamic raw);
 
   @protected
+  BacklinkDto dco_decode_backlink_dto(dynamic raw);
+
+  @protected
   BookInfo dco_decode_book_info(dynamic raw);
 
   @protected
@@ -58,6 +62,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  CitationResolutionDto dco_decode_citation_resolution_dto(dynamic raw);
+
+  @protected
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
 
   @protected
@@ -73,6 +80,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<BacklinkDto> dco_decode_list_backlink_dto(dynamic raw);
+
+  @protected
   List<BookInfo> dco_decode_list_book_info(dynamic raw);
 
   @protected
@@ -83,6 +93,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ModuleSummary> dco_decode_list_module_summary(dynamic raw);
+
+  @protected
+  List<NoteSummaryDto> dco_decode_list_note_summary_dto(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -101,6 +114,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModuleSummary dco_decode_module_summary(dynamic raw);
+
+  @protected
+  NoteDetailDto dco_decode_note_detail_dto(dynamic raw);
+
+  @protected
+  NoteSummaryDto dco_decode_note_summary_dto(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -152,6 +171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo sse_decode_app_info(SseDeserializer deserializer);
 
   @protected
+  BacklinkDto sse_decode_backlink_dto(SseDeserializer deserializer);
+
+  @protected
   BookInfo sse_decode_book_info(SseDeserializer deserializer);
 
   @protected
@@ -174,6 +196,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  CitationResolutionDto sse_decode_citation_resolution_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CommentaryEntryDto sse_decode_commentary_entry_dto(
     SseDeserializer deserializer,
   );
@@ -193,6 +220,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<BacklinkDto> sse_decode_list_backlink_dto(SseDeserializer deserializer);
+
+  @protected
   List<BookInfo> sse_decode_list_book_info(SseDeserializer deserializer);
 
   @protected
@@ -207,6 +237,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ModuleSummary> sse_decode_list_module_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<NoteSummaryDto> sse_decode_list_note_summary_dto(
     SseDeserializer deserializer,
   );
 
@@ -231,6 +266,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModuleSummary sse_decode_module_summary(SseDeserializer deserializer);
+
+  @protected
+  NoteDetailDto sse_decode_note_detail_dto(SseDeserializer deserializer);
+
+  @protected
+  NoteSummaryDto sse_decode_note_summary_dto(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -310,6 +351,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_backlink_dto(BacklinkDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.noteId),
+      cst_encode_String(raw.noteTitle),
+      cst_encode_String(raw.noteType),
+      cst_encode_String(raw.excerpt),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_book_info(BookInfo raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -345,6 +397,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_citation_resolution_dto(CitationResolutionDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.headerLabel),
+      cst_encode_String(raw.contentMarkdown),
+      cst_encode_String(raw.sourceUri),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_commentary_entry_dto(CommentaryEntryDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -373,6 +435,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_list_backlink_dto(List<BacklinkDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_backlink_dto).toList().jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_list_book_info(List<BookInfo> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_book_info).toList().jsify()!;
@@ -394,6 +462,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JSAny cst_encode_list_module_summary(List<ModuleSummary> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_module_summary).toList().jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_note_summary_dto(List<NoteSummaryDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_note_summary_dto).toList().jsify()!;
   }
 
   @protected
@@ -443,6 +517,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_String(raw.shortName),
       cst_encode_String(raw.language),
       cst_encode_bool(raw.isIndexed),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_note_detail_dto(NoteDetailDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_note_summary_dto(raw.summary),
+      cst_encode_String(raw.markdownBody),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_note_summary_dto(NoteSummaryDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.id),
+      cst_encode_String(raw.title),
+      cst_encode_String(raw.noteType),
+      cst_encode_String(raw.filePath),
+      cst_encode_list_String(raw.tags),
+      cst_encode_String(raw.updatedAt),
     ].jsify()!;
   }
 
@@ -575,6 +671,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_app_info(AppInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_backlink_dto(BacklinkDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_book_info(BookInfo self, SseSerializer serializer);
 
   @protected
@@ -599,6 +698,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_citation_resolution_dto(
+    CitationResolutionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_commentary_entry_dto(
     CommentaryEntryDto self,
     SseSerializer serializer,
@@ -620,6 +725,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_backlink_dto(
+    List<BacklinkDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_book_info(List<BookInfo> self, SseSerializer serializer);
 
   @protected
@@ -637,6 +748,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_module_summary(
     List<ModuleSummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_note_summary_dto(
+    List<NoteSummaryDto> self,
     SseSerializer serializer,
   );
 
@@ -669,6 +786,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_module_summary(ModuleSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_note_detail_dto(NoteDetailDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_note_summary_dto(
+    NoteSummaryDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
@@ -751,6 +877,18 @@ class RustLibWire implements BaseWire {
     source_id,
   );
 
+  void wire__crate__api__notes__get_backlinks_for_verse(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+  ) => wasmModule.wire__crate__api__notes__get_backlinks_for_verse(
+    port_,
+    book_number,
+    chapter,
+    verse,
+  );
+
   void wire__crate__api__bible__get_books(
     NativePortType port_,
     String module_id,
@@ -806,9 +944,19 @@ class RustLibWire implements BaseWire {
     String? module_type,
   ) => wasmModule.wire__crate__api__bible__list_modules(port_, module_type);
 
+  void wire__crate__api__notes__list_notes(
+    NativePortType port_,
+    String? note_type,
+  ) => wasmModule.wire__crate__api__notes__list_notes(port_, note_type);
+
   JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input) =>
       wasmModule.wire__crate__api__bible__parse_reference(input);
+
+  void wire__crate__api__notes__read_note(
+    NativePortType port_,
+    String note_id,
+  ) => wasmModule.wire__crate__api__notes__read_note(port_, note_id);
 
   void wire__crate__api__study__remove_highlight(
     NativePortType port_,
@@ -828,6 +976,32 @@ class RustLibWire implements BaseWire {
   ) => wasmModule.wire__crate__api__registry__remove_module_source(
     port_,
     source_id,
+  );
+
+  void wire__crate__api__notes__resolve_citation_command(
+    NativePortType port_,
+    String command,
+    String default_bible_id,
+  ) => wasmModule.wire__crate__api__notes__resolve_citation_command(
+    port_,
+    command,
+    default_bible_id,
+  );
+
+  void wire__crate__api__notes__save_note(
+    NativePortType port_,
+    String? note_id,
+    String title,
+    String note_type,
+    JSAny tags,
+    String markdown_body,
+  ) => wasmModule.wire__crate__api__notes__save_note(
+    port_,
+    note_id,
+    title,
+    note_type,
+    tags,
+    markdown_body,
   );
 
   void wire__crate__api__study__search_global(
@@ -879,6 +1053,13 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String? source_id,
   );
 
+  external void wire__crate__api__notes__get_backlinks_for_verse(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+  );
+
   external void wire__crate__api__bible__get_books(
     NativePortType port_,
     String module_id,
@@ -920,8 +1101,18 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String? module_type,
   );
 
+  external void wire__crate__api__notes__list_notes(
+    NativePortType port_,
+    String? note_type,
+  );
+
   external JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input);
+
+  external void wire__crate__api__notes__read_note(
+    NativePortType port_,
+    String note_id,
+  );
 
   external void wire__crate__api__study__remove_highlight(
     NativePortType port_,
@@ -933,6 +1124,21 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
   external void wire__crate__api__registry__remove_module_source(
     NativePortType port_,
     String source_id,
+  );
+
+  external void wire__crate__api__notes__resolve_citation_command(
+    NativePortType port_,
+    String command,
+    String default_bible_id,
+  );
+
+  external void wire__crate__api__notes__save_note(
+    NativePortType port_,
+    String? note_id,
+    String title,
+    String note_type,
+    JSAny tags,
+    String markdown_body,
   );
 
   external void wire__crate__api__study__search_global(

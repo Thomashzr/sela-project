@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/notes.dart';
 import 'api/registry.dart';
 import 'api/study.dart';
 
@@ -38,6 +39,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo dco_decode_app_info(dynamic raw);
 
   @protected
+  BacklinkDto dco_decode_backlink_dto(dynamic raw);
+
+  @protected
   BookInfo dco_decode_book_info(dynamic raw);
 
   @protected
@@ -56,6 +60,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt dco_decode_box_autoadd_u_64(dynamic raw);
 
   @protected
+  CitationResolutionDto dco_decode_citation_resolution_dto(dynamic raw);
+
+  @protected
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
 
   @protected
@@ -71,6 +78,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> dco_decode_list_String(dynamic raw);
 
   @protected
+  List<BacklinkDto> dco_decode_list_backlink_dto(dynamic raw);
+
+  @protected
   List<BookInfo> dco_decode_list_book_info(dynamic raw);
 
   @protected
@@ -81,6 +91,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ModuleSummary> dco_decode_list_module_summary(dynamic raw);
+
+  @protected
+  List<NoteSummaryDto> dco_decode_list_note_summary_dto(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -99,6 +112,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModuleSummary dco_decode_module_summary(dynamic raw);
+
+  @protected
+  NoteDetailDto dco_decode_note_detail_dto(dynamic raw);
+
+  @protected
+  NoteSummaryDto dco_decode_note_summary_dto(dynamic raw);
 
   @protected
   String? dco_decode_opt_String(dynamic raw);
@@ -150,6 +169,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AppInfo sse_decode_app_info(SseDeserializer deserializer);
 
   @protected
+  BacklinkDto sse_decode_backlink_dto(SseDeserializer deserializer);
+
+  @protected
   BookInfo sse_decode_book_info(SseDeserializer deserializer);
 
   @protected
@@ -172,6 +194,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
 
   @protected
+  CitationResolutionDto sse_decode_citation_resolution_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   CommentaryEntryDto sse_decode_commentary_entry_dto(
     SseDeserializer deserializer,
   );
@@ -191,6 +218,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<String> sse_decode_list_String(SseDeserializer deserializer);
 
   @protected
+  List<BacklinkDto> sse_decode_list_backlink_dto(SseDeserializer deserializer);
+
+  @protected
   List<BookInfo> sse_decode_list_book_info(SseDeserializer deserializer);
 
   @protected
@@ -205,6 +235,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<ModuleSummary> sse_decode_list_module_summary(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<NoteSummaryDto> sse_decode_list_note_summary_dto(
     SseDeserializer deserializer,
   );
 
@@ -229,6 +264,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   ModuleSummary sse_decode_module_summary(SseDeserializer deserializer);
+
+  @protected
+  NoteDetailDto sse_decode_note_detail_dto(SseDeserializer deserializer);
+
+  @protected
+  NoteSummaryDto sse_decode_note_summary_dto(SseDeserializer deserializer);
 
   @protected
   String? sse_decode_opt_String(SseDeserializer deserializer);
@@ -339,6 +380,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_list_backlink_dto> cst_encode_list_backlink_dto(
+    List<BacklinkDto> raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_backlink_dto(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_backlink_dto(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
   ffi.Pointer<wire_cst_list_book_info> cst_encode_list_book_info(
     List<BookInfo> raw,
   ) {
@@ -380,6 +433,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ans = wire.cst_new_list_module_summary(raw.length);
     for (var i = 0; i < raw.length; ++i) {
       cst_api_fill_to_wire_module_summary(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_list_note_summary_dto> cst_encode_list_note_summary_dto(
+    List<NoteSummaryDto> raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_note_summary_dto(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_note_summary_dto(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -468,6 +533,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_backlink_dto(
+    BacklinkDto apiObj,
+    wire_cst_backlink_dto wireObj,
+  ) {
+    wireObj.note_id = cst_encode_String(apiObj.noteId);
+    wireObj.note_title = cst_encode_String(apiObj.noteTitle);
+    wireObj.note_type = cst_encode_String(apiObj.noteType);
+    wireObj.excerpt = cst_encode_String(apiObj.excerpt);
+  }
+
+  @protected
   void cst_api_fill_to_wire_book_info(
     BookInfo apiObj,
     wire_cst_book_info wireObj,
@@ -492,6 +568,16 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     ffi.Pointer<wire_cst_search_filters_dto> wireObj,
   ) {
     cst_api_fill_to_wire_search_filters_dto(apiObj, wireObj.ref);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_citation_resolution_dto(
+    CitationResolutionDto apiObj,
+    wire_cst_citation_resolution_dto wireObj,
+  ) {
+    wireObj.header_label = cst_encode_String(apiObj.headerLabel);
+    wireObj.content_markdown = cst_encode_String(apiObj.contentMarkdown);
+    wireObj.source_uri = cst_encode_String(apiObj.sourceUri);
   }
 
   @protected
@@ -540,6 +626,28 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.short_name = cst_encode_String(apiObj.shortName);
     wireObj.language = cst_encode_String(apiObj.language);
     wireObj.is_indexed = cst_encode_bool(apiObj.isIndexed);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_note_detail_dto(
+    NoteDetailDto apiObj,
+    wire_cst_note_detail_dto wireObj,
+  ) {
+    cst_api_fill_to_wire_note_summary_dto(apiObj.summary, wireObj.summary);
+    wireObj.markdown_body = cst_encode_String(apiObj.markdownBody);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_note_summary_dto(
+    NoteSummaryDto apiObj,
+    wire_cst_note_summary_dto wireObj,
+  ) {
+    wireObj.id = cst_encode_String(apiObj.id);
+    wireObj.title = cst_encode_String(apiObj.title);
+    wireObj.note_type = cst_encode_String(apiObj.noteType);
+    wireObj.file_path = cst_encode_String(apiObj.filePath);
+    wireObj.tags = cst_encode_list_String(apiObj.tags);
+    wireObj.updated_at = cst_encode_String(apiObj.updatedAt);
   }
 
   @protected
@@ -649,6 +757,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_app_info(AppInfo self, SseSerializer serializer);
 
   @protected
+  void sse_encode_backlink_dto(BacklinkDto self, SseSerializer serializer);
+
+  @protected
   void sse_encode_book_info(BookInfo self, SseSerializer serializer);
 
   @protected
@@ -673,6 +784,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
 
   @protected
+  void sse_encode_citation_resolution_dto(
+    CitationResolutionDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_commentary_entry_dto(
     CommentaryEntryDto self,
     SseSerializer serializer,
@@ -694,6 +811,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_String(List<String> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_list_backlink_dto(
+    List<BacklinkDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_book_info(List<BookInfo> self, SseSerializer serializer);
 
   @protected
@@ -711,6 +834,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_module_summary(
     List<ModuleSummary> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_note_summary_dto(
+    List<NoteSummaryDto> self,
     SseSerializer serializer,
   );
 
@@ -743,6 +872,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_module_summary(ModuleSummary self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_note_detail_dto(NoteDetailDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_note_summary_dto(
+    NoteSummaryDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_opt_String(String? self, SseSerializer serializer);
@@ -916,6 +1054,30 @@ class RustLibWire implements BaseWire {
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
+
+  void wire__crate__api__notes__get_backlinks_for_verse(
+    int port_,
+    int book_number,
+    int chapter,
+    int verse,
+  ) {
+    return _wire__crate__api__notes__get_backlinks_for_verse(
+      port_,
+      book_number,
+      chapter,
+      verse,
+    );
+  }
+
+  late final _wire__crate__api__notes__get_backlinks_for_versePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(ffi.Int64, ffi.Int32, ffi.Int32, ffi.Int32)
+        >
+      >('frbgen_sela_wire__crate__api__notes__get_backlinks_for_verse');
+  late final _wire__crate__api__notes__get_backlinks_for_verse =
+      _wire__crate__api__notes__get_backlinks_for_versePtr
+          .asFunction<void Function(int, int, int, int)>();
 
   void wire__crate__api__bible__get_books(
     int port_,
@@ -1103,6 +1265,28 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__notes__list_notes(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> note_type,
+  ) {
+    return _wire__crate__api__notes__list_notes(port_, note_type);
+  }
+
+  late final _wire__crate__api__notes__list_notesPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__notes__list_notes');
+  late final _wire__crate__api__notes__list_notes =
+      _wire__crate__api__notes__list_notesPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   WireSyncRust2DartDco wire__crate__api__bible__parse_reference(
     ffi.Pointer<wire_cst_list_prim_u_8_strict> input,
   ) {
@@ -1123,6 +1307,28 @@ class RustLibWire implements BaseWire {
             WireSyncRust2DartDco Function(
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
+          >();
+
+  void wire__crate__api__notes__read_note(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> note_id,
+  ) {
+    return _wire__crate__api__notes__read_note(port_, note_id);
+  }
+
+  late final _wire__crate__api__notes__read_notePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__notes__read_note');
+  late final _wire__crate__api__notes__read_note =
+      _wire__crate__api__notes__read_notePtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
   void wire__crate__api__study__remove_highlight(
@@ -1169,6 +1375,82 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__registry__remove_module_sourcePtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__notes__resolve_citation_command(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> command,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> default_bible_id,
+  ) {
+    return _wire__crate__api__notes__resolve_citation_command(
+      port_,
+      command,
+      default_bible_id,
+    );
+  }
+
+  late final _wire__crate__api__notes__resolve_citation_commandPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__notes__resolve_citation_command');
+  late final _wire__crate__api__notes__resolve_citation_command =
+      _wire__crate__api__notes__resolve_citation_commandPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__notes__save_note(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> note_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> title,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> note_type,
+    ffi.Pointer<wire_cst_list_String> tags,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> markdown_body,
+  ) {
+    return _wire__crate__api__notes__save_note(
+      port_,
+      note_id,
+      title,
+      note_type,
+      tags,
+      markdown_body,
+    );
+  }
+
+  late final _wire__crate__api__notes__save_notePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_String>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__notes__save_note');
+  late final _wire__crate__api__notes__save_note =
+      _wire__crate__api__notes__save_notePtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_String>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
           >();
 
   void wire__crate__api__study__search_global(
@@ -1308,6 +1590,19 @@ class RustLibWire implements BaseWire {
   late final _cst_new_list_String = _cst_new_list_StringPtr
       .asFunction<ffi.Pointer<wire_cst_list_String> Function(int)>();
 
+  ffi.Pointer<wire_cst_list_backlink_dto> cst_new_list_backlink_dto(int len) {
+    return _cst_new_list_backlink_dto(len);
+  }
+
+  late final _cst_new_list_backlink_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_backlink_dto> Function(ffi.Int32)
+        >
+      >('frbgen_sela_cst_new_list_backlink_dto');
+  late final _cst_new_list_backlink_dto = _cst_new_list_backlink_dtoPtr
+      .asFunction<ffi.Pointer<wire_cst_list_backlink_dto> Function(int)>();
+
   ffi.Pointer<wire_cst_list_book_info> cst_new_list_book_info(int len) {
     return _cst_new_list_book_info(len);
   }
@@ -1370,6 +1665,21 @@ class RustLibWire implements BaseWire {
       >('frbgen_sela_cst_new_list_module_summary');
   late final _cst_new_list_module_summary = _cst_new_list_module_summaryPtr
       .asFunction<ffi.Pointer<wire_cst_list_module_summary> Function(int)>();
+
+  ffi.Pointer<wire_cst_list_note_summary_dto> cst_new_list_note_summary_dto(
+    int len,
+  ) {
+    return _cst_new_list_note_summary_dto(len);
+  }
+
+  late final _cst_new_list_note_summary_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_note_summary_dto> Function(ffi.Int32)
+        >
+      >('frbgen_sela_cst_new_list_note_summary_dto');
+  late final _cst_new_list_note_summary_dto = _cst_new_list_note_summary_dtoPtr
+      .asFunction<ffi.Pointer<wire_cst_list_note_summary_dto> Function(int)>();
 
   ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_new_list_prim_u_8_strict(
     int len,
@@ -1510,6 +1820,23 @@ final class wire_cst_search_filters_dto extends ffi.Struct {
   external int offset;
 }
 
+final class wire_cst_backlink_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> note_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> note_title;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> note_type;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> excerpt;
+}
+
+final class wire_cst_list_backlink_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_backlink_dto> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_book_info extends ffi.Struct {
   @ffi.Int32()
   external int book_number;
@@ -1590,6 +1917,27 @@ final class wire_cst_list_module_summary extends ffi.Struct {
   external int len;
 }
 
+final class wire_cst_note_summary_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> title;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> note_type;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path;
+
+  external ffi.Pointer<wire_cst_list_String> tags;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> updated_at;
+}
+
+final class wire_cst_list_note_summary_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_note_summary_dto> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_list_remote_module_dto extends ffi.Struct {
   external ffi.Pointer<wire_cst_remote_module_dto> ptr;
 
@@ -1655,6 +2003,14 @@ final class wire_cst_app_info extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> notes_dir;
 }
 
+final class wire_cst_citation_resolution_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> header_label;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> content_markdown;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> source_uri;
+}
+
 final class wire_cst_download_progress_dto extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> module_id;
 
@@ -1664,6 +2020,12 @@ final class wire_cst_download_progress_dto extends ffi.Struct {
   external double progress_pct;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
+}
+
+final class wire_cst_note_detail_dto extends ffi.Struct {
+  external wire_cst_note_summary_dto summary;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> markdown_body;
 }
 
 final class wire_cst_parsed_reference_dto extends ffi.Struct {

@@ -8,6 +8,7 @@ import 'package:sela/features/bible_reader/providers/bible_providers.dart';
 import 'package:sela/features/commentary/providers/commentary_providers.dart';
 import 'package:sela/features/commentary/widgets/commentary_panel_view.dart';
 import 'package:sela/features/diagnostics/providers/app_diagnostics_provider.dart';
+import 'package:sela/features/notes_sermons/providers/notes_providers.dart';
 import 'package:sela/features/workspace/providers/workspace_providers.dart';
 import 'package:sela/src/rust/api/bible.dart';
 import 'package:sela/src/rust/api/study.dart';
@@ -101,9 +102,33 @@ void main() {
     );
   }
 
+  NotesBridgeClient createFakeNotesBridge() {
+    return NotesBridgeClient(
+      listNotes: ({String? noteType}) async => const [],
+      readNote: ({required String noteId}) async => throw UnimplementedError(),
+      saveNote: ({
+        String? noteId,
+        required String title,
+        required String noteType,
+        required List<String> tags,
+        required String markdownBody,
+      }) async => throw UnimplementedError(),
+      getBacklinksForVerse: ({
+        required int bookNumber,
+        required int chapter,
+        required int verse,
+      }) async => const [],
+      resolveCitationCommand: ({
+        required String command,
+        required String defaultBibleId,
+      }) async => throw UnimplementedError(),
+    );
+  }
+
   Widget buildCommentaryHost({
     required BibleBridgeClient bibleBridge,
     required StudyBridgeClient studyBridge,
+    NotesBridgeClient? notesBridge,
     PickCommentaryFileFn? onPickCommentaryFile,
   }) {
     return ProviderScope(
@@ -111,6 +136,9 @@ void main() {
         appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
         bibleBridgeProvider.overrideWithValue(bibleBridge),
         studyBridgeProvider.overrideWithValue(studyBridge),
+        notesBridgeProvider.overrideWithValue(
+          notesBridge ?? createFakeNotesBridge(),
+        ),
       ],
       child: MaterialApp(
         theme: AppTheme.light(),

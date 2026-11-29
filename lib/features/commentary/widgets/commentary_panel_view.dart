@@ -9,6 +9,7 @@ import '../../../src/rust/api/study.dart' show CommentaryEntryDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../notes_sermons/widgets/verse_backlinks_section.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/commentary_providers.dart';
 
@@ -122,6 +123,7 @@ class CommentaryPanelView extends ConsumerWidget {
             onPickCommentaryFile: onPickCommentaryFile,
           ),
         ),
+        VerseBacklinksSection(panelId: panelId, referenceLabel: referenceLabel),
       ],
     );
   }

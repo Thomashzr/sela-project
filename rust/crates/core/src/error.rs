@@ -6,6 +6,9 @@ pub enum CoreError {
     #[error("Módulo no encontrado: {0}")]
     ModuleNotFound(String),
 
+    #[error("Nota no encontrada: {0}")]
+    NoteNotFound(String),
+
     #[error("Módulo inválido: {0}")]
     InvalidModule(String),
 

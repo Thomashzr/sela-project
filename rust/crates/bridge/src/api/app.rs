@@ -5,6 +5,7 @@ use anyhow::{anyhow, Context};
 use sela_core::{check_sqlite_health, AppState, APP_VERSION};
 
 static APP_STATE: OnceLock<Arc<AppState>> = OnceLock::new();
+static NOTES_WATCHER: OnceLock<sela_core::NotesWatcher> = OnceLock::new();
 
 /// Información de diagnóstico y rutas iniciales del motor Sela.
 pub struct AppInfo {
@@ -43,14 +44,36 @@ pub async fn init_app(data_dir: String, notes_dir: String) -> anyhow::Result<App
                 .context("Error al inicializar AppState")?;
 
         let state = Arc::new(state);
-        let active_state = match APP_STATE.set(state) {
-            Ok(()) => APP_STATE
-                .get()
-                .ok_or_else(|| anyhow!("No se pudo recuperar AppState luego de inicializarlo"))?,
-            Err(_) => APP_STATE
-                .get()
-                .ok_or_else(|| anyhow!("No se pudo recuperar AppState ya inicializado"))?,
+        let (active_state, is_first_init) = match APP_STATE.set(state) {
+            Ok(()) => (
+                APP_STATE
+                    .get()
+                    .ok_or_else(|| anyhow!("No se pudo recuperar AppState luego de inicializarlo"))?,
+                true,
+            ),
+            Err(_) => (
+                APP_STATE
+                    .get()
+                    .ok_or_else(|| anyhow!("No se pudo recuperar AppState ya inicializado"))?,
+                false,
+            ),
         };
+
+        if is_first_init {
+            sela_core::sync_notes_dir(active_state.as_ref())
+                .context("Error al sincronizar el directorio de notas")?;
+
+            if NOTES_WATCHER.get().is_none() {
+                match sela_core::NotesWatcher::start(active_state.as_ref().clone()) {
+                    Ok(watcher) => {
+                        let _ = NOTES_WATCHER.set(watcher);
+                    }
+                    Err(err) => {
+                        return Err(err).context("Error al iniciar NotesWatcher");
+                    }
+                }
+            }
+        }
 
         Ok(AppInfo {
             app_version: APP_VERSION.to_owned(),
