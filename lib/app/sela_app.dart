@@ -4,6 +4,8 @@ import 'package:material_ui/material_ui.dart';
 
 import '../features/bible_reader/widgets/bible_reader_helpers.dart';
 import '../features/commentary/widgets/commentary_panel_view.dart';
+import '../features/library/widgets/library_reader_helpers.dart';
+import '../features/library/widgets/pdf_reader_panel.dart';
 import '../features/workspace/widgets/workspace_shell.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
@@ -19,11 +21,19 @@ class SelaApp extends ConsumerWidget {
   /// Hook opcional para inyectar el visor de comentarios en el workspace.
   final CommentaryPanelBuilder? commentaryPanelBuilder;
 
+  /// Callback opcional para seleccionar archivos `.pdf` o `.epub` en tests o escritorio.
+  final PickDocumentFileFn? onPickDocumentFile;
+
+  /// Hook opcional para inyectar el canvas PDF en tests.
+  final PdfViewerCanvasBuilder? pdfCanvasBuilder;
+
   const SelaApp({
     super.key,
     this.onPickBibleFile,
     this.onPickCommentaryFile,
     this.commentaryPanelBuilder,
+    this.onPickDocumentFile,
+    this.pdfCanvasBuilder,
   });
 
   @override
@@ -41,6 +51,8 @@ class SelaApp extends ConsumerWidget {
         onPickBibleFile: onPickBibleFile,
         onPickCommentaryFile: onPickCommentaryFile,
         commentaryPanelBuilder: commentaryPanelBuilder,
+        onPickDocumentFile: onPickDocumentFile,
+        pdfCanvasBuilder: pdfCanvasBuilder,
       ),
     );
   }

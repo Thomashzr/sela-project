@@ -310,7 +310,7 @@ pub fn list_modules(state: &AppState, module_type: Option<&str>) -> CoreResult<V
     list_stored_modules(&conn, module_type)
 }
 
-/// Importa un archivo `.SQLite3` de MyBible en `<data_dir>/modules/` y lo registra en `user_data.sqlite3`.
+/// Importa un archivo `.SQLite3` de MyBible o un libro `.pdf`/`.epub` en `<data_dir>/modules/` y lo registra en `user_data.sqlite3`.
 pub fn import_module(
     state: &AppState,
     source_file_path: &Path,
@@ -322,6 +322,19 @@ pub fn import_module(
         ));
     }
 
+    let requested = module_type.trim().to_ascii_lowercase();
+    let ext_lower = source_file_path
+        .extension()
+        .and_then(|ext| ext.to_str())
+        .map(str::to_ascii_lowercase);
+
+    if matches!(requested.as_str(), "pdf" | "epub")
+        || ((requested.is_empty() || requested == "auto")
+            && matches!(ext_lower.as_deref(), Some("pdf" | "epub")))
+    {
+        return crate::docs::import_document_module(state, source_file_path, &requested);
+    }
+
     // 1. Abrir en modo RO, autodetectar tipo y extraer metadatos `info`.
     let (detected_type, info) = {
         let conn = open_mybible_ro(source_file_path)?;
@@ -331,7 +344,6 @@ pub fn import_module(
     };
 
     // 2. Validar compatibilidad con `module_type` solicitado (permitiendo `"auto"` o vacío).
-    let requested = module_type.trim().to_ascii_lowercase();
     if !requested.is_empty() && requested != "auto" && requested != detected_type.as_str() {
         return Err(CoreError::InvalidModule(format!(
             "Tipo de módulo incompatible: se solicitó '{requested}', pero el archivo es '{}'",
@@ -767,7 +779,7 @@ pub(crate) fn resolve_module_path(state: &AppState, module: &StoredModule) -> Co
     Ok(state.modules_dir().join(rel))
 }
 
-fn copy_file_atomically(source: &Path, dest: &Path) -> CoreResult<()> {
+pub(crate) fn copy_file_atomically(source: &Path, dest: &Path) -> CoreResult<()> {
     if source == dest {
         return Ok(());
     }
@@ -786,7 +798,7 @@ fn copy_file_atomically(source: &Path, dest: &Path) -> CoreResult<()> {
     Ok(())
 }
 
-fn choose_unique_module_id(
+pub(crate) fn choose_unique_module_id(
     conn: &Connection,
     base_slug: &str,
     file_hash: &str,
@@ -842,7 +854,7 @@ fn clean_file_stem(path: &Path) -> String {
     }
 }
 
-fn derive_short_name(file_stem: &str, title: &str) -> String {
+pub(crate) fn derive_short_name(file_stem: &str, title: &str) -> String {
     let candidate = if !file_stem.is_empty() && file_stem.chars().count() <= 16 {
         file_stem
     } else {
@@ -856,14 +868,14 @@ fn derive_short_name(file_stem: &str, title: &str) -> String {
     }
 }
 
-fn normalize_language(lang: Option<&str>) -> String {
+pub(crate) fn normalize_language(lang: Option<&str>) -> String {
     let Some(raw) = lang.map(str::trim).filter(|s| !s.is_empty()) else {
         return "es".to_string();
     };
     raw.to_ascii_lowercase()
 }
 
-fn slugify_id(primary: &str, fallback: &str) -> String {
+pub(crate) fn slugify_id(primary: &str, fallback: &str) -> String {
     let attempt = slugify_str(primary);
     if !attempt.is_empty() {
         return attempt;

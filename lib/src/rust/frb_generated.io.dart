@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/registry.dart';
 import 'api/study.dart';
@@ -64,6 +65,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
+
+  @protected
+  DocLocationDto dco_decode_doc_location_dto(dynamic raw);
 
   @protected
   DownloadProgressDto dco_decode_download_progress_dto(dynamic raw);
@@ -202,6 +206,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CommentaryEntryDto sse_decode_commentary_entry_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  DocLocationDto sse_decode_doc_location_dto(SseDeserializer deserializer);
 
   @protected
   DownloadProgressDto sse_decode_download_progress_dto(
@@ -592,6 +599,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_doc_location_dto(
+    DocLocationDto apiObj,
+    wire_cst_doc_location_dto wireObj,
+  ) {
+    wireObj.module_id = cst_encode_String(apiObj.moduleId);
+    wireObj.module_title = cst_encode_String(apiObj.moduleTitle);
+    wireObj.file_path = cst_encode_String(apiObj.filePath);
+    wireObj.locator = cst_encode_String(apiObj.locator);
+    wireObj.locator_label = cst_encode_String(apiObj.locatorLabel);
+    wireObj.egw_ref_code = cst_encode_opt_String(apiObj.egwRefCode);
+  }
+
+  @protected
   void cst_api_fill_to_wire_download_progress_dto(
     DownloadProgressDto apiObj,
     wire_cst_download_progress_dto wireObj,
@@ -792,6 +812,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_commentary_entry_dto(
     CommentaryEntryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_doc_location_dto(
+    DocLocationDto self,
     SseSerializer serializer,
   );
 
@@ -1171,6 +1197,56 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_String>, int, int, int)
           >();
 
+  void wire__crate__api__library__get_document_path(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> module_id,
+  ) {
+    return _wire__crate__api__library__get_document_path(port_, module_id);
+  }
+
+  late final _wire__crate__api__library__get_document_pathPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__library__get_document_path');
+  late final _wire__crate__api__library__get_document_path =
+      _wire__crate__api__library__get_document_pathPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__library__get_epub_chapter_html(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> module_id,
+    int chapter_index,
+  ) {
+    return _wire__crate__api__library__get_epub_chapter_html(
+      port_,
+      module_id,
+      chapter_index,
+    );
+  }
+
+  late final _wire__crate__api__library__get_epub_chapter_htmlPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Uint32,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__library__get_epub_chapter_html');
+  late final _wire__crate__api__library__get_epub_chapter_html =
+      _wire__crate__api__library__get_epub_chapter_htmlPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>, int)
+          >();
+
   void wire__crate__api__bible__import_module(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> source_file_path,
@@ -1407,6 +1483,28 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
+          >();
+
+  void wire__crate__api__library__resolve_doc_uri(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> uri,
+  ) {
+    return _wire__crate__api__library__resolve_doc_uri(port_, uri);
+  }
+
+  late final _wire__crate__api__library__resolve_doc_uriPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__library__resolve_doc_uri');
+  late final _wire__crate__api__library__resolve_doc_uri =
+      _wire__crate__api__library__resolve_doc_uriPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
   void wire__crate__api__notes__save_note(
@@ -2009,6 +2107,20 @@ final class wire_cst_citation_resolution_dto extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> content_markdown;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> source_uri;
+}
+
+final class wire_cst_doc_location_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> module_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> module_title;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> file_path;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> locator;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> locator_label;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> egw_ref_code;
 }
 
 final class wire_cst_download_progress_dto extends ffi.Struct {

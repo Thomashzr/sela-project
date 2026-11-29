@@ -241,13 +241,17 @@ enum WorkspacePanelType {
   commentary,
 
   /// Editor de notas, sermones e ilustraciones en Markdown.
-  notes;
+  notes,
+
+  /// Visor de documentos de biblioteca (PDF / EPUB).
+  library;
 
   /// Título corto por defecto para la cabecera del panel.
   String get defaultTitle => switch (this) {
     WorkspacePanelType.bible => 'Biblia',
     WorkspacePanelType.commentary => 'Comentarios',
     WorkspacePanelType.notes => 'Notas y Sermones',
+    WorkspacePanelType.library => 'Biblioteca',
   };
 }
 
@@ -499,6 +503,34 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
     return addPanel(WorkspacePanelType.notes, linkSetId: linkSetId);
   }
 
+  /// Devuelve un panel de Biblioteca existente (actualizando su `moduleId` si
+  /// se especifica) o crea uno nuevo si no hay ninguno abierto.
+  WorkspacePanelConfig openOrFocusLibraryPanel({
+    String? moduleId,
+    LinkSetId linkSetId = LinkSetId.a,
+  }) {
+    for (final panel in state) {
+      if (panel.type == WorkspacePanelType.library &&
+          (moduleId == null || panel.moduleId == moduleId)) {
+        return panel;
+      }
+    }
+    for (final panel in state) {
+      if (panel.type == WorkspacePanelType.library) {
+        if (moduleId != null) {
+          setPanelModule(panel.id, moduleId);
+          return panel.copyWith(moduleId: moduleId);
+        }
+        return panel;
+      }
+    }
+    return addPanel(
+      WorkspacePanelType.library,
+      linkSetId: linkSetId,
+      moduleId: moduleId,
+    );
+  }
+
   /// Cierra un panel por su [panelId], garantizando que siempre quede al menos 1 panel.
   ///
   /// Devuelve `true` si el panel fue removido, o `false` si no existía o era el último.
@@ -552,6 +584,7 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
       WorkspacePanelType.bible => 'panel_bible',
       WorkspacePanelType.commentary => 'panel_commentary',
       WorkspacePanelType.notes => 'panel_notes',
+      WorkspacePanelType.library => 'panel_library',
     };
     while (true) {
       final candidate = '${prefix}_$_nextPanelSeq';

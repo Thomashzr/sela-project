@@ -16,6 +16,7 @@ tokio.workspace = true
 [dev-dependencies]
 rusqlite.workspace = true
 tempfile = "3"
+zip.workspace = true
 
 [lints.rust]
 unexpected_cfgs = { level = "warn", check-cfg = ['cfg(frb_expand)'] }

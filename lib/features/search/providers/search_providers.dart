@@ -8,6 +8,7 @@ import '../../../src/rust/api/study.dart' show SearchFiltersDto, SearchHitDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../commentary/providers/commentary_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../library/providers/library_providers.dart';
 import '../../workspace/providers/workspace_providers.dart';
 
 /// Categorías de filtro disponibles en la paleta global `Ctrl+K`.
@@ -214,10 +215,27 @@ class SearchPaletteNotifier extends AutoDisposeNotifier<SearchPaletteState> {
         );
   }
 
-  /// Navega a la ubicación de un resultado FTS5 bíblico o de comentario.
+  /// Navega a la ubicación de un resultado FTS5 bíblico, de comentario o documental (`pdf`/`epub`).
   ///
   /// Devuelve `true` si la ubicación correspondía a una referencia navegable.
   bool navigateToSearchHit(SearchHitDto hit) {
+    if (hit.sourceType == 'pdf' || hit.sourceType == 'epub') {
+      final sourceId = hit.sourceId.trim();
+      final rawLocation = hit.locationKey.trim();
+      if (sourceId.isEmpty || rawLocation.isEmpty) {
+        return false;
+      }
+      final locator = rawLocation.startsWith('#')
+          ? rawLocation.substring(1)
+          : rawLocation;
+      if (locator.isEmpty) {
+        return false;
+      }
+      final uri = 'doc://$sourceId#$locator';
+      unawaited(_openDocumentSearchHit(uri));
+      return true;
+    }
+
     if (hit.sourceType != 'bible' && hit.sourceType != 'commentary') {
       return false;
     }
@@ -231,6 +249,14 @@ class SearchPaletteNotifier extends AutoDisposeNotifier<SearchPaletteState> {
     final targetLinkSet = resolveTargetLinkSet();
     ref.read(linkSetProvider(targetLinkSet).notifier).setReference(parsed);
     return true;
+  }
+
+  Future<void> _openDocumentSearchHit(String uri) async {
+    try {
+      await ref.read(docNavigationControllerProvider).openDocUri(uri);
+    } catch (_) {
+      // Silencioso para evitar excepciones no capturadas tras cerrar la paleta.
+    }
   }
 
   ParsedReferenceDto? _tryParseReference(String input) {

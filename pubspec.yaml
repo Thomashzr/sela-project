@@ -47,6 +47,7 @@ dependencies:
     git:
       url: https://github.com/AppFlowy-IO/appflowy-editor.git
       ref: 01eccc6ee36bd07698bd80915289fe7070478cd2
+  pdfrx: ^3.2.0
 
 dev_dependencies:
   flutter_test:

@@ -8,6 +8,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/registry.dart';
 import 'api/study.dart';
@@ -66,6 +67,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
+
+  @protected
+  DocLocationDto dco_decode_doc_location_dto(dynamic raw);
 
   @protected
   DownloadProgressDto dco_decode_download_progress_dto(dynamic raw);
@@ -204,6 +208,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CommentaryEntryDto sse_decode_commentary_entry_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  DocLocationDto sse_decode_doc_location_dto(SseDeserializer deserializer);
 
   @protected
   DownloadProgressDto sse_decode_download_progress_dto(
@@ -414,6 +421,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_String(raw.moduleShortName),
       cst_encode_String(raw.rangeLabel),
       cst_encode_String(raw.htmlContent),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_doc_location_dto(DocLocationDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.moduleId),
+      cst_encode_String(raw.moduleTitle),
+      cst_encode_String(raw.filePath),
+      cst_encode_String(raw.locator),
+      cst_encode_String(raw.locatorLabel),
+      cst_encode_opt_String(raw.egwRefCode),
     ].jsify()!;
   }
 
@@ -710,6 +730,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_doc_location_dto(
+    DocLocationDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_download_progress_dto(
     DownloadProgressDto self,
     SseSerializer serializer,
@@ -920,6 +946,22 @@ class RustLibWire implements BaseWire {
     verse,
   );
 
+  void wire__crate__api__library__get_document_path(
+    NativePortType port_,
+    String module_id,
+  ) =>
+      wasmModule.wire__crate__api__library__get_document_path(port_, module_id);
+
+  void wire__crate__api__library__get_epub_chapter_html(
+    NativePortType port_,
+    String module_id,
+    int chapter_index,
+  ) => wasmModule.wire__crate__api__library__get_epub_chapter_html(
+    port_,
+    module_id,
+    chapter_index,
+  );
+
   void wire__crate__api__bible__import_module(
     NativePortType port_,
     String source_file_path,
@@ -987,6 +1029,11 @@ class RustLibWire implements BaseWire {
     command,
     default_bible_id,
   );
+
+  void wire__crate__api__library__resolve_doc_uri(
+    NativePortType port_,
+    String uri,
+  ) => wasmModule.wire__crate__api__library__resolve_doc_uri(port_, uri);
 
   void wire__crate__api__notes__save_note(
     NativePortType port_,
@@ -1080,6 +1127,17 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     int verse,
   );
 
+  external void wire__crate__api__library__get_document_path(
+    NativePortType port_,
+    String module_id,
+  );
+
+  external void wire__crate__api__library__get_epub_chapter_html(
+    NativePortType port_,
+    String module_id,
+    int chapter_index,
+  );
+
   external void wire__crate__api__bible__import_module(
     NativePortType port_,
     String source_file_path,
@@ -1130,6 +1188,11 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     NativePortType port_,
     String command,
     String default_bible_id,
+  );
+
+  external void wire__crate__api__library__resolve_doc_uri(
+    NativePortType port_,
+    String uri,
   );
 
   external void wire__crate__api__notes__save_note(

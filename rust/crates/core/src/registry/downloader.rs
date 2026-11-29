@@ -638,6 +638,8 @@ fn ensure_mybible_compatible_type(requested_type: &str, format: &str) -> CoreRes
 fn should_index_module_type(module_type: &str) -> bool {
     module_type == MyBibleModuleType::Bible.as_str()
         || module_type == MyBibleModuleType::Commentary.as_str()
+        || module_type == "pdf"
+        || module_type == "epub"
 }
 
 fn validate_zip_entry_safety<R: Read>(

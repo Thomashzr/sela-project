@@ -340,18 +340,25 @@ pub fn index_commentary_module(
     Ok(total_indexed)
 }
 
-/// Indexa un módulo instalado (Biblia o Comentario) en `global_fts` resolviéndolo vía `AppState`.
+/// Indexa un módulo instalado (Biblia, Comentario, PDF o EPUB) en `global_fts` resolviéndolo vía `AppState`.
 pub fn index_module(state: &AppState, module_id: &str) -> CoreResult<usize> {
     let mut user_db = state.open_user_db()?;
     let module = get_module_by_id(&user_db, module_id)?
         .ok_or_else(|| CoreError::ModuleNotFound(module_id.to_string()))?;
 
-    let full_path = resolve_module_path(state, &module)?;
-    let ro_conn = open_mybible_ro(&full_path)?;
-
     match module.module_type.as_str() {
-        "bible" => index_bible_module(&mut user_db, &ro_conn, &module.id, &module.short_name),
+        "pdf" | "epub" => {
+            drop(user_db);
+            crate::docs::ingest_document(state, &module.id)
+        }
+        "bible" => {
+            let full_path = resolve_module_path(state, &module)?;
+            let ro_conn = open_mybible_ro(&full_path)?;
+            index_bible_module(&mut user_db, &ro_conn, &module.id, &module.short_name)
+        }
         "commentary" => {
+            let full_path = resolve_module_path(state, &module)?;
+            let ro_conn = open_mybible_ro(&full_path)?;
             index_commentary_module(&mut user_db, &ro_conn, &module.id, &module.short_name)
         }
         other => Err(CoreError::InvalidModule(format!(

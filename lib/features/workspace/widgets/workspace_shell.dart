@@ -12,6 +12,10 @@ import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../bible_reader/widgets/bible_reader_view.dart';
 import '../../commentary/widgets/commentary_panel_view.dart';
+import '../../library/providers/library_providers.dart';
+import '../../library/widgets/library_panel_view.dart';
+import '../../library/widgets/library_reader_helpers.dart';
+import '../../library/widgets/pdf_reader_panel.dart';
 import '../../module_store/widgets/module_store_dialog.dart';
 import '../../notes_sermons/widgets/sermon_editor_panel.dart';
 import '../../search/widgets/command_palette_dialog.dart';
@@ -35,11 +39,19 @@ class WorkspaceShell extends ConsumerStatefulWidget {
   /// Builder opcional para reemplazar el visor por defecto del panel de comentarios.
   final CommentaryPanelBuilder? commentaryPanelBuilder;
 
+  /// Callback opcional para seleccionar un archivo `.pdf` o `.epub` en tests o escritorio.
+  final PickDocumentFileFn? onPickDocumentFile;
+
+  /// Builder opcional para reemplazar el canvas `PdfViewer.file` en tests.
+  final PdfViewerCanvasBuilder? pdfCanvasBuilder;
+
   const WorkspaceShell({
     super.key,
     this.onPickBibleFile,
     this.onPickCommentaryFile,
     this.commentaryPanelBuilder,
+    this.onPickDocumentFile,
+    this.pdfCanvasBuilder,
   });
 
   @override
@@ -237,6 +249,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                         onPickBibleFile: widget.onPickBibleFile,
                         onPickCommentaryFile: widget.onPickCommentaryFile,
                         commentaryPanelBuilder: widget.commentaryPanelBuilder,
+                        onPickDocumentFile: widget.onPickDocumentFile,
+                        pdfCanvasBuilder: widget.pdfCanvasBuilder,
                       );
                     },
                   ),
@@ -353,6 +367,14 @@ class _WorkspaceTopBar extends ConsumerWidget {
                       icon: Icons.add,
                       label: 'Notas',
                       onPressed: () => panelsNotifier.openOrFocusNotesPanel(),
+                    ),
+                    const SizedBox(width: 6),
+                    _TopBarActionButton(
+                      key: const ValueKey('workspace_add_library_button'),
+                      tooltip: 'Abrir panel de Biblioteca (PDF / EPUB)',
+                      icon: Icons.add,
+                      label: 'Biblioteca',
+                      onPressed: () => panelsNotifier.openOrFocusLibraryPanel(),
                     ),
                     const SizedBox(width: 10),
                     _WorkspaceFontSizeGroup(
@@ -584,6 +606,8 @@ class _WorkspacePanelContainer extends ConsumerWidget {
   final PickBibleFileFn? onPickBibleFile;
   final PickCommentaryFileFn? onPickCommentaryFile;
   final CommentaryPanelBuilder? commentaryPanelBuilder;
+  final PickDocumentFileFn? onPickDocumentFile;
+  final PdfViewerCanvasBuilder? pdfCanvasBuilder;
 
   const _WorkspacePanelContainer({
     super.key,
@@ -592,6 +616,8 @@ class _WorkspacePanelContainer extends ConsumerWidget {
     this.onPickBibleFile,
     this.onPickCommentaryFile,
     this.commentaryPanelBuilder,
+    this.onPickDocumentFile,
+    this.pdfCanvasBuilder,
   });
 
   @override
@@ -630,6 +656,12 @@ class _WorkspacePanelContainer extends ConsumerWidget {
                 panelId: panel.id,
                 linkSetId: panel.linkSetId,
               ),
+              WorkspacePanelType.library => LibraryPanelView(
+                panelId: panel.id,
+                linkSetId: panel.linkSetId,
+                onPickDocumentFile: onPickDocumentFile,
+                pdfCanvasBuilder: pdfCanvasBuilder,
+              ),
             },
           ),
         ],
@@ -663,6 +695,19 @@ class _WorkspacePanelHeader extends ConsumerWidget {
           break;
         }
       }
+    } else if (panel.type == WorkspacePanelType.library) {
+      final effectiveModuleId = ref.watch(
+        panelEffectiveLibraryModuleIdProvider(panel.id),
+      );
+      final modules =
+          ref.watch(libraryModulesProvider).valueOrNull ??
+          const <ModuleSummary>[];
+      for (final module in modules) {
+        if (module.id == effectiveModuleId) {
+          moduleShortName = module.shortName;
+          break;
+        }
+      }
     }
 
     final title = moduleShortName != null
@@ -673,6 +718,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       WorkspacePanelType.bible => Icons.menu_book_outlined,
       WorkspacePanelType.commentary => Icons.comment_outlined,
       WorkspacePanelType.notes => Icons.edit_note_outlined,
+      WorkspacePanelType.library => Icons.local_library_outlined,
     };
 
     return Container(

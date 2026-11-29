@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/registry.dart';
 import 'api/study.dart';
@@ -69,7 +70,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.7.0';
 
   @override
-  int get rustContentHash => -1178421668;
+  int get rustContentHash => -781143464;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -115,6 +116,13 @@ abstract class RustLibApi extends BaseApi {
     required int verse,
   });
 
+  Future<String> crateApiLibraryGetDocumentPath({required String moduleId});
+
+  Future<String> crateApiLibraryGetEpubChapterHtml({
+    required String moduleId,
+    required int chapterIndex,
+  });
+
   Future<ModuleSummary> crateApiBibleImportModule({
     required String sourceFilePath,
     required String moduleType,
@@ -147,6 +155,8 @@ abstract class RustLibApi extends BaseApi {
     required String command,
     required String defaultBibleId,
   });
+
+  Future<DocLocationDto> crateApiLibraryResolveDocUri({required String uri});
 
   Future<NoteSummaryDto> crateApiNotesSaveNote({
     String? noteId,
@@ -414,6 +424,64 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<String> crateApiLibraryGetDocumentPath({required String moduleId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(moduleId);
+          return wire.wire__crate__api__library__get_document_path(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLibraryGetDocumentPathConstMeta,
+        argValues: [moduleId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLibraryGetDocumentPathConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_document_path",
+        argNames: ["moduleId"],
+      );
+
+  @override
+  Future<String> crateApiLibraryGetEpubChapterHtml({
+    required String moduleId,
+    required int chapterIndex,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(moduleId);
+          var arg1 = cst_encode_u_32(chapterIndex);
+          return wire.wire__crate__api__library__get_epub_chapter_html(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLibraryGetEpubChapterHtmlConstMeta,
+        argValues: [moduleId, chapterIndex],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLibraryGetEpubChapterHtmlConstMeta =>
+      const TaskConstMeta(
+        debugName: "get_epub_chapter_html",
+        argNames: ["moduleId", "chapterIndex"],
+      );
+
+  @override
   Future<ModuleSummary> crateApiBibleImportModule({
     required String sourceFilePath,
     required String moduleType,
@@ -676,6 +744,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<DocLocationDto> crateApiLibraryResolveDocUri({required String uri}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(uri);
+          return wire.wire__crate__api__library__resolve_doc_uri(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_doc_location_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiLibraryResolveDocUriConstMeta,
+        argValues: [uri],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiLibraryResolveDocUriConstMeta =>
+      const TaskConstMeta(debugName: "resolve_doc_uri", argNames: ["uri"]);
+
+  @override
   Future<NoteSummaryDto> crateApiNotesSaveNote({
     String? noteId,
     required String title,
@@ -912,6 +1002,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       moduleShortName: dco_decode_String(arr[1]),
       rangeLabel: dco_decode_String(arr[2]),
       htmlContent: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
+  DocLocationDto dco_decode_doc_location_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return DocLocationDto(
+      moduleId: dco_decode_String(arr[0]),
+      moduleTitle: dco_decode_String(arr[1]),
+      filePath: dco_decode_String(arr[2]),
+      locator: dco_decode_String(arr[3]),
+      locatorLabel: dco_decode_String(arr[4]),
+      egwRefCode: dco_decode_opt_String(arr[5]),
     );
   }
 
@@ -1325,6 +1431,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       moduleShortName: var_moduleShortName,
       rangeLabel: var_rangeLabel,
       htmlContent: var_htmlContent,
+    );
+  }
+
+  @protected
+  DocLocationDto sse_decode_doc_location_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_moduleId = sse_decode_String(deserializer);
+    var var_moduleTitle = sse_decode_String(deserializer);
+    var var_filePath = sse_decode_String(deserializer);
+    var var_locator = sse_decode_String(deserializer);
+    var var_locatorLabel = sse_decode_String(deserializer);
+    var var_egwRefCode = sse_decode_opt_String(deserializer);
+    return DocLocationDto(
+      moduleId: var_moduleId,
+      moduleTitle: var_moduleTitle,
+      filePath: var_filePath,
+      locator: var_locator,
+      locatorLabel: var_locatorLabel,
+      egwRefCode: var_egwRefCode,
     );
   }
 
@@ -1873,6 +1998,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.moduleShortName, serializer);
     sse_encode_String(self.rangeLabel, serializer);
     sse_encode_String(self.htmlContent, serializer);
+  }
+
+  @protected
+  void sse_encode_doc_location_dto(
+    DocLocationDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.moduleId, serializer);
+    sse_encode_String(self.moduleTitle, serializer);
+    sse_encode_String(self.filePath, serializer);
+    sse_encode_String(self.locator, serializer);
+    sse_encode_String(self.locatorLabel, serializer);
+    sse_encode_opt_String(self.egwRefCode, serializer);
   }
 
   @protected

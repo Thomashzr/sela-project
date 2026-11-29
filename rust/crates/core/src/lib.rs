@@ -1,3 +1,4 @@
+pub mod docs;
 pub mod error;
 pub mod modules;
 pub mod notes;
@@ -7,6 +8,11 @@ pub mod search;
 pub mod state;
 pub mod storage;
 
+pub use docs::{
+    extract_egw_ref_codes, extract_epub_chunks, extract_pdf_chunks, first_egw_ref_code,
+    get_document_path, get_epub_chapter_html, import_document_module, ingest_document,
+    ingest_document_in_conn, resolve_doc_uri, sanitize_epub_html, DocLocation, DocumentChunk,
+};
 pub use error::{CoreError, CoreResult};
 pub use modules::{
     get_books, get_chapter, get_commentaries_for_verse, import_module, list_modules, BookInfo,

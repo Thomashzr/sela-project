@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 4;
+pub const CURRENT_SCHEMA_VERSION: i32 = 5;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -104,6 +104,19 @@ CREATE TABLE IF NOT EXISTS note_backlinks (
 CREATE INDEX IF NOT EXISTS idx_backlinks_ref
     ON note_backlinks(book_number, chapter, verse_start, verse_end);
 CREATE INDEX IF NOT EXISTS idx_backlinks_note ON note_backlinks(note_id);
+"#;
+
+const MIGRATION_V5_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS document_chunks (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    module_id       TEXT NOT NULL REFERENCES modules(id) ON DELETE CASCADE,
+    locator         TEXT NOT NULL,
+    locator_label   TEXT NOT NULL,
+    egw_ref_code    TEXT,
+    plain_text      TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_doc_chunks_mod ON document_chunks(module_id, locator);
+CREATE INDEX IF NOT EXISTS idx_doc_chunks_egw ON document_chunks(egw_ref_code);
 "#;
 
 /// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
@@ -223,6 +236,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         tx.execute_batch("PRAGMA user_version = 4;")?;
         tx.commit()?;
         debug!("Migración v4 aplicada en user_data.sqlite3 (notes_index y note_backlinks)");
+    }
+
+    if current_version < 5 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V5_SQL)?;
+        tx.execute_batch("PRAGMA user_version = 5;")?;
+        tx.commit()?;
+        debug!("Migración v5 aplicada en user_data.sqlite3 (document_chunks)");
     }
 
     Ok(())
@@ -447,6 +468,7 @@ mod tests {
             "global_fts",
             "notes_index",
             "note_backlinks",
+            "document_chunks",
         ] {
             let exists: i64 = conn
                 .query_row(
@@ -463,6 +485,8 @@ mod tests {
             "idx_highlights_cat",
             "idx_backlinks_ref",
             "idx_backlinks_note",
+            "idx_doc_chunks_mod",
+            "idx_doc_chunks_egw",
         ] {
             let exists: i64 = conn
                 .query_row(
@@ -605,12 +629,12 @@ mod tests {
     fn migration_v4_enforces_note_backlinks_cascade_and_note_type_check() {
         let mut conn = open_in_memory_user_db().unwrap();
 
-        // Ejecutar migrate_user_db nuevamente debe ser idempotente en v4.
+        // Ejecutar migrate_user_db nuevamente debe ser idempotente en CURRENT_SCHEMA_VERSION.
         migrate_user_db(&mut conn).unwrap();
         let version: i32 = conn
             .query_row("PRAGMA user_version", [], |r| r.get(0))
             .unwrap();
-        assert_eq!(version, 4);
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
 
         // Validar CHECK en note_type.
         let bad_type = conn.execute(
@@ -658,6 +682,71 @@ mod tests {
             .query_row(
                 "SELECT count(*) FROM note_backlinks WHERE note_id = 'n1'",
                 [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count_after, 0);
+    }
+
+    #[test]
+    fn migration_v5_creates_document_chunks_and_enforces_cascade_on_module_delete() {
+        let mut conn = open_in_memory_user_db().unwrap();
+
+        migrate_user_db(&mut conn).unwrap();
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+
+        insert_or_update_module(
+            &conn,
+            &NewModuleRecord {
+                id: "egw_cs_es",
+                module_type: "epub",
+                title: "El Conflicto de los Siglos",
+                short_name: "CS",
+                language: "es",
+                author: Some("Elena G. de White"),
+                source_id: None,
+                file_path: "books/egw_cs_es.epub",
+                file_hash: "cccc3333",
+                is_indexed: true,
+            },
+        )
+        .unwrap();
+
+        conn.execute(
+            r#"
+            INSERT INTO document_chunks (module_id, locator, locator_label, egw_ref_code, plain_text)
+            VALUES (?1, ?2, ?3, ?4, ?5)
+            "#,
+            params![
+                "egw_cs_es",
+                "chapter=24",
+                "Cap. 24",
+                "CS 423.1",
+                "Texto del santuario {CS 423.1}"
+            ],
+        )
+        .unwrap();
+
+        let count_before: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM document_chunks WHERE module_id = ?1",
+                params!["egw_cs_es"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count_before, 1);
+
+        // Eliminar el módulo debe borrar en cascada sus document_chunks.
+        conn.execute("DELETE FROM modules WHERE id = ?1", params!["egw_cs_es"])
+            .unwrap();
+
+        let count_after: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM document_chunks WHERE module_id = ?1",
+                params!["egw_cs_es"],
                 |r| r.get(0),
             )
             .unwrap();

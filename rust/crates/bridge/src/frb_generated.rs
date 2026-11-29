@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.7.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1178421668;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -781143464;
 
 // Section: executor
 
@@ -252,6 +252,61 @@ fn wire__crate__api__study__get_commentaries_for_verse_impl(
                             api_book_number,
                             api_chapter,
                             api_verse,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__library__get_document_path_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    module_id: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_document_path",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_module_id = module_id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::library::get_document_path(api_module_id).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__library__get_epub_chapter_html_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    module_id: impl CstDecode<String>,
+    chapter_index: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_epub_chapter_html",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_module_id = module_id.cst_decode();
+            let api_chapter_index = chapter_index.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::library::get_epub_chapter_html(
+                            api_module_id,
+                            api_chapter_index,
                         )
                         .await?;
                         Ok(output_ok)
@@ -519,6 +574,30 @@ fn wire__crate__api__notes__resolve_citation_command_impl(
         },
     )
 }
+fn wire__crate__api__library__resolve_doc_uri_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    uri: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "resolve_doc_uri",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_uri = uri.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::library::resolve_doc_uri(api_uri).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__notes__save_note_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     note_id: impl CstDecode<Option<String>>,
@@ -778,6 +857,26 @@ impl SseDecode for crate::api::study::CommentaryEntryDto {
             module_short_name: var_moduleShortName,
             range_label: var_rangeLabel,
             html_content: var_htmlContent,
+        };
+    }
+}
+
+impl SseDecode for crate::api::library::DocLocationDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_moduleId = <String>::sse_decode(deserializer);
+        let mut var_moduleTitle = <String>::sse_decode(deserializer);
+        let mut var_filePath = <String>::sse_decode(deserializer);
+        let mut var_locator = <String>::sse_decode(deserializer);
+        let mut var_locatorLabel = <String>::sse_decode(deserializer);
+        let mut var_egwRefCode = <Option<String>>::sse_decode(deserializer);
+        return crate::api::library::DocLocationDto {
+            module_id: var_moduleId,
+            module_title: var_moduleTitle,
+            file_path: var_filePath,
+            locator: var_locator,
+            locator_label: var_locatorLabel,
+            egw_ref_code: var_egwRefCode,
         };
     }
 }
@@ -1324,6 +1423,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::study::CommentaryEntryDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::library::DocLocationDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.module_id.into_into_dart().into_dart(),
+            self.module_title.into_into_dart().into_dart(),
+            self.file_path.into_into_dart().into_dart(),
+            self.locator.into_into_dart().into_dart(),
+            self.locator_label.into_into_dart().into_dart(),
+            self.egw_ref_code.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::library::DocLocationDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::library::DocLocationDto>
+    for crate::api::library::DocLocationDto
+{
+    fn into_into_dart(self) -> crate::api::library::DocLocationDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::registry::DownloadProgressDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1648,6 +1772,18 @@ impl SseEncode for crate::api::study::CommentaryEntryDto {
         <String>::sse_encode(self.module_short_name, serializer);
         <String>::sse_encode(self.range_label, serializer);
         <String>::sse_encode(self.html_content, serializer);
+    }
+}
+
+impl SseEncode for crate::api::library::DocLocationDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.module_id, serializer);
+        <String>::sse_encode(self.module_title, serializer);
+        <String>::sse_encode(self.file_path, serializer);
+        <String>::sse_encode(self.locator, serializer);
+        <String>::sse_encode(self.locator_label, serializer);
+        <Option<String>>::sse_encode(self.egw_ref_code, serializer);
     }
 }
 
@@ -2083,6 +2219,19 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::library::DocLocationDto> for wire_cst_doc_location_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::library::DocLocationDto {
+            crate::api::library::DocLocationDto {
+                module_id: self.module_id.cst_decode(),
+                module_title: self.module_title.cst_decode(),
+                file_path: self.file_path.cst_decode(),
+                locator: self.locator.cst_decode(),
+                locator_label: self.locator_label.cst_decode(),
+                egw_ref_code: self.egw_ref_code.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::registry::DownloadProgressDto> for wire_cst_download_progress_dto {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::registry::DownloadProgressDto {
@@ -2400,6 +2549,23 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_doc_location_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                module_id: core::ptr::null_mut(),
+                module_title: core::ptr::null_mut(),
+                file_path: core::ptr::null_mut(),
+                locator: core::ptr::null_mut(),
+                locator_label: core::ptr::null_mut(),
+                egw_ref_code: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_doc_location_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_download_progress_dto {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -2641,6 +2807,23 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__library__get_document_path(
+        port_: i64,
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__library__get_document_path_impl(port_, module_id)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__library__get_epub_chapter_html(
+        port_: i64,
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+        chapter_index: u32,
+    ) {
+        wire__crate__api__library__get_epub_chapter_html_impl(port_, module_id, chapter_index)
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__bible__import_module(
         port_: i64,
         source_file_path: *mut wire_cst_list_prim_u_8_strict,
@@ -2719,6 +2902,14 @@ mod io {
         default_bible_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__notes__resolve_citation_command_impl(port_, command, default_bible_id)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__library__resolve_doc_uri(
+        port_: i64,
+        uri: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__library__resolve_doc_uri_impl(port_, uri)
     }
 
     #[no_mangle]
@@ -2980,6 +3171,16 @@ mod io {
         module_short_name: *mut wire_cst_list_prim_u_8_strict,
         range_label: *mut wire_cst_list_prim_u_8_strict,
         html_content: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_doc_location_dto {
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+        module_title: *mut wire_cst_list_prim_u_8_strict,
+        file_path: *mut wire_cst_list_prim_u_8_strict,
+        locator: *mut wire_cst_list_prim_u_8_strict,
+        locator_label: *mut wire_cst_list_prim_u_8_strict,
+        egw_ref_code: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -3308,6 +3509,30 @@ mod web {
                 module_short_name: self_.get(1).cst_decode(),
                 range_label: self_.get(2).cst_decode(),
                 html_content: self_.get(3).cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::library::DocLocationDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::library::DocLocationDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                6,
+                "Expected 6 elements, got {}",
+                self_.length()
+            );
+            crate::api::library::DocLocationDto {
+                module_id: self_.get(0).cst_decode(),
+                module_title: self_.get(1).cst_decode(),
+                file_path: self_.get(2).cst_decode(),
+                locator: self_.get(3).cst_decode(),
+                locator_label: self_.get(4).cst_decode(),
+                egw_ref_code: self_.get(5).cst_decode(),
             }
         }
     }
@@ -3828,6 +4053,23 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__library__get_document_path(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        module_id: String,
+    ) {
+        wire__crate__api__library__get_document_path_impl(port_, module_id)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__library__get_epub_chapter_html(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        module_id: String,
+        chapter_index: u32,
+    ) {
+        wire__crate__api__library__get_epub_chapter_html_impl(port_, module_id, chapter_index)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__bible__import_module(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         source_file_path: String,
@@ -3908,6 +4150,14 @@ mod web {
         default_bible_id: String,
     ) {
         wire__crate__api__notes__resolve_citation_command_impl(port_, command, default_bible_id)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__library__resolve_doc_uri(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        uri: String,
+    ) {
+        wire__crate__api__library__resolve_doc_uri_impl(port_, uri)
     }
 
     #[wasm_bindgen]

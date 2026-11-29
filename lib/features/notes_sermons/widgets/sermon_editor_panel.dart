@@ -11,6 +11,8 @@ import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../commentary/providers/commentary_providers.dart'
     show parseBibleRefUri;
+import '../../library/providers/library_providers.dart'
+    show docNavigationControllerProvider, isDocUri;
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/notes_providers.dart';
 
@@ -502,6 +504,24 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
     _tagController.clear();
   }
 
+  Future<void> _openDocUriFromEditor(String href) async {
+    try {
+      await ref.read(docNavigationControllerProvider).openDocUri(href.trim());
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showSelaSnackBar(
+        context,
+        message: formatBridgeErrorMessage(
+          error,
+          fallback: 'No se pudo abrir la cita del documento.',
+        ),
+        isError: true,
+      );
+    }
+  }
+
   InlineSpan _decorateTextSpan(
     BuildContext context,
     Node node,
@@ -529,6 +549,22 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
                 verseStart: parsedRef.verse,
                 verseEnd: parsedRef.verse,
               );
+        };
+        return TextSpan(
+          style: before.style,
+          text: text.text,
+          mouseCursor: SystemMouseCursors.click,
+          recognizer: recognizer,
+        );
+      }
+      if (isDocUri(href)) {
+        final recognizerKey = '${node.id}:$index:$href';
+        final recognizer = _linkRecognizers.putIfAbsent(
+          recognizerKey,
+          TapGestureRecognizer.new,
+        );
+        recognizer.onTap = () {
+          unawaited(_openDocUriFromEditor(href));
         };
         return TextSpan(
           style: before.style,
@@ -884,69 +920,93 @@ class _NotesToolbarBar extends ConsumerWidget {
               ),
             ),
           ),
-          const Spacer(),
-          Tooltip(
-            message: 'Insertar cita con comando slash (/jn, /cba, /egw)',
-            child: InkWell(
-              key: const ValueKey('notes_quick_citation_button'),
-              borderRadius: BorderRadius.circular(5),
-              onTap: onToggleQuickCitation,
-              child: Container(
-                height: 26,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: isQuickCitationOpen
-                      ? colors.bgElevated
-                      : colors.bgSurface,
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: colors.borderSubtle, width: 1),
-                ),
+          const SizedBox(width: 8),
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
-                      Icons.format_quote_outlined,
-                      size: 13,
-                      color: colors.textSecondary,
-                    ),
-                    const SizedBox(width: 4),
-                    Text(
-                      '/ Cita',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: colors.textPrimary,
-                        fontSize: 12,
+                    Tooltip(
+                      message:
+                          'Insertar cita con comando slash (/jn, /cba, /egw)',
+                      child: InkWell(
+                        key: const ValueKey('notes_quick_citation_button'),
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: onToggleQuickCitation,
+                        child: Container(
+                          height: 26,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: isQuickCitationOpen
+                                ? colors.bgElevated
+                                : colors.bgSurface,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: colors.borderSubtle,
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.format_quote_outlined,
+                                size: 13,
+                                color: colors.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                '/ Cita',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: colors.textPrimary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(width: 6),
-          Tooltip(
-            message: 'Crear nueva nota o sermón',
-            child: InkWell(
-              key: const ValueKey('notes_new_button'),
-              borderRadius: BorderRadius.circular(5),
-              onTap: onCreateNew,
-              child: Container(
-                height: 26,
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                decoration: BoxDecoration(
-                  color: colors.bgSurface,
-                  borderRadius: BorderRadius.circular(5),
-                  border: Border.all(color: colors.borderSubtle, width: 1),
-                ),
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Icon(Icons.add, size: 13, color: colors.textSecondary),
-                    const SizedBox(width: 4),
-                    Text(
-                      'Nueva',
-                      style: textTheme.labelMedium?.copyWith(
-                        color: colors.textPrimary,
-                        fontSize: 12,
+                    const SizedBox(width: 6),
+                    Tooltip(
+                      message: 'Crear nueva nota o sermón',
+                      child: InkWell(
+                        key: const ValueKey('notes_new_button'),
+                        borderRadius: BorderRadius.circular(5),
+                        onTap: onCreateNew,
+                        child: Container(
+                          height: 26,
+                          padding: const EdgeInsets.symmetric(horizontal: 8),
+                          decoration: BoxDecoration(
+                            color: colors.bgSurface,
+                            borderRadius: BorderRadius.circular(5),
+                            border: Border.all(
+                              color: colors.borderSubtle,
+                              width: 1,
+                            ),
+                          ),
+                          child: Row(
+                            mainAxisSize: MainAxisSize.min,
+                            children: [
+                              Icon(
+                                Icons.add,
+                                size: 13,
+                                color: colors.textSecondary,
+                              ),
+                              const SizedBox(width: 4),
+                              Text(
+                                'Nueva',
+                                style: textTheme.labelMedium?.copyWith(
+                                  color: colors.textPrimary,
+                                  fontSize: 12,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
                       ),
                     ),
                   ],
