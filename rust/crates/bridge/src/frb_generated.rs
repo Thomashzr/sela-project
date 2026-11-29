@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.7.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -337937236;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2023749587;
 
 // Section: executor
 
@@ -45,6 +45,97 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__registry__add_module_source_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    name: impl CstDecode<String>,
+    url: impl CstDecode<String>,
+    source_format: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "add_module_source",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_name = name.cst_decode();
+            let api_url = url.cst_decode();
+            let api_source_format = source_format.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::registry::add_module_source(
+                            api_name,
+                            api_url,
+                            api_source_format,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__registry__download_and_install_module_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    remote: impl CstDecode<crate::api::registry::RemoteModuleDto>,
+    sink: impl CstDecode<
+        StreamSink<
+            crate::api::registry::DownloadProgressDto,
+            flutter_rust_bridge::for_generated::DcoCodec,
+        >,
+    >,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "download_and_install_module",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_remote = remote.cst_decode();
+            let api_sink = sink.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::registry::download_and_install_module(api_remote, api_sink)
+                                .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__registry__fetch_remote_catalog_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    source_id: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "fetch_remote_catalog",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_source_id = source_id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::registry::fetch_remote_catalog(api_source_id).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__bible__get_books_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     module_id: impl CstDecode<String>,
@@ -193,6 +284,28 @@ fn wire__crate__api__app__init_app_impl(
         },
     )
 }
+fn wire__crate__api__registry__list_module_sources_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_module_sources",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::registry::list_module_sources().await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__bible__list_modules_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     module_type: impl CstDecode<Option<String>>,
@@ -262,6 +375,31 @@ fn wire__crate__api__study__remove_highlight_impl(
                             api_verse,
                         )
                         .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__registry__remove_module_source_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    source_id: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "remove_module_source",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_source_id = source_id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::registry::remove_module_source(api_source_id).await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -348,6 +486,12 @@ impl CstDecode<bool> for bool {
         self
     }
 }
+impl CstDecode<f32> for f32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> f32 {
+        self
+    }
+}
 impl CstDecode<i32> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> i32 {
@@ -357,6 +501,12 @@ impl CstDecode<i32> for i32 {
 impl CstDecode<u32> for u32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> u32 {
+        self
+    }
+}
+impl CstDecode<u64> for u64 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> u64 {
         self
     }
 }
@@ -371,6 +521,19 @@ impl SseDecode for flutter_rust_bridge::for_generated::anyhow::Error {
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         let mut inner = <String>::sse_decode(deserializer);
         return flutter_rust_bridge::for_generated::anyhow::anyhow!("{}", inner);
+    }
+}
+
+impl SseDecode
+    for StreamSink<
+        crate::api::registry::DownloadProgressDto,
+        flutter_rust_bridge::for_generated::DcoCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut inner = <String>::sse_decode(deserializer);
+        return StreamSink::deserialize(inner);
     }
 }
 
@@ -439,6 +602,29 @@ impl SseDecode for crate::api::study::CommentaryEntryDto {
     }
 }
 
+impl SseDecode for crate::api::registry::DownloadProgressDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_moduleId = <String>::sse_decode(deserializer);
+        let mut var_stage = <String>::sse_decode(deserializer);
+        let mut var_progressPct = <f32>::sse_decode(deserializer);
+        let mut var_message = <String>::sse_decode(deserializer);
+        return crate::api::registry::DownloadProgressDto {
+            module_id: var_moduleId,
+            stage: var_stage,
+            progress_pct: var_progressPct,
+            message: var_message,
+        };
+    }
+}
+
+impl SseDecode for f32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_f32::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -484,6 +670,20 @@ impl SseDecode for Vec<crate::api::study::CommentaryEntryDto> {
     }
 }
 
+impl SseDecode for Vec<crate::api::registry::ModuleSourceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::registry::ModuleSourceDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
 impl SseDecode for Vec<crate::api::bible::ModuleSummary> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -503,6 +703,20 @@ impl SseDecode for Vec<u8> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<u8>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::registry::RemoteModuleDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::registry::RemoteModuleDto>::sse_decode(
+                deserializer,
+            ));
         }
         return ans_;
     }
@@ -529,6 +743,26 @@ impl SseDecode for Vec<crate::api::bible::VerseDto> {
             ans_.push(<crate::api::bible::VerseDto>::sse_decode(deserializer));
         }
         return ans_;
+    }
+}
+
+impl SseDecode for crate::api::registry::ModuleSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_url = <String>::sse_decode(deserializer);
+        let mut var_sourceFormat = <String>::sse_decode(deserializer);
+        let mut var_enabled = <bool>::sse_decode(deserializer);
+        let mut var_lastSyncedAt = <Option<String>>::sse_decode(deserializer);
+        return crate::api::registry::ModuleSourceDto {
+            id: var_id,
+            name: var_name,
+            url: var_url,
+            source_format: var_sourceFormat,
+            enabled: var_enabled,
+            last_synced_at: var_lastSyncedAt,
+        };
     }
 }
 
@@ -574,6 +808,17 @@ impl SseDecode for Option<i32> {
     }
 }
 
+impl SseDecode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<u64>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
 impl SseDecode for crate::api::bible::ParsedReferenceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -588,6 +833,38 @@ impl SseDecode for crate::api::bible::ParsedReferenceDto {
             verse_start: var_verseStart,
             verse_end: var_verseEnd,
             normalized_label: var_normalizedLabel,
+        };
+    }
+}
+
+impl SseDecode for crate::api::registry::RemoteModuleDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_sourceId = <String>::sse_decode(deserializer);
+        let mut var_moduleType = <String>::sse_decode(deserializer);
+        let mut var_shortName = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_author = <Option<String>>::sse_decode(deserializer);
+        let mut var_language = <String>::sse_decode(deserializer);
+        let mut var_format = <String>::sse_decode(deserializer);
+        let mut var_downloadUrl = <String>::sse_decode(deserializer);
+        let mut var_sha256 = <Option<String>>::sse_decode(deserializer);
+        let mut var_sizeBytes = <Option<u64>>::sse_decode(deserializer);
+        let mut var_isInstalled = <bool>::sse_decode(deserializer);
+        return crate::api::registry::RemoteModuleDto {
+            id: var_id,
+            source_id: var_sourceId,
+            module_type: var_moduleType,
+            short_name: var_shortName,
+            title: var_title,
+            author: var_author,
+            language: var_language,
+            format: var_format,
+            download_url: var_downloadUrl,
+            sha256: var_sha256,
+            size_bytes: var_sizeBytes,
+            is_installed: var_isInstalled,
         };
     }
 }
@@ -630,6 +907,13 @@ impl SseDecode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_u64::<NativeEndian>().unwrap()
     }
 }
 
@@ -757,6 +1041,54 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::study::CommentaryEntryDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::registry::DownloadProgressDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.module_id.into_into_dart().into_dart(),
+            self.stage.into_into_dart().into_dart(),
+            self.progress_pct.into_into_dart().into_dart(),
+            self.message.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::registry::DownloadProgressDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::registry::DownloadProgressDto>
+    for crate::api::registry::DownloadProgressDto
+{
+    fn into_into_dart(self) -> crate::api::registry::DownloadProgressDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::registry::ModuleSourceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.url.into_into_dart().into_dart(),
+            self.source_format.into_into_dart().into_dart(),
+            self.enabled.into_into_dart().into_dart(),
+            self.last_synced_at.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::registry::ModuleSourceDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::registry::ModuleSourceDto>
+    for crate::api::registry::ModuleSourceDto
+{
+    fn into_into_dart(self) -> crate::api::registry::ModuleSourceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::bible::ModuleSummary {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -802,6 +1134,37 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::bible::ParsedReferenceDto>
     for crate::api::bible::ParsedReferenceDto
 {
     fn into_into_dart(self) -> crate::api::bible::ParsedReferenceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::registry::RemoteModuleDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.source_id.into_into_dart().into_dart(),
+            self.module_type.into_into_dart().into_dart(),
+            self.short_name.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.author.into_into_dart().into_dart(),
+            self.language.into_into_dart().into_dart(),
+            self.format.into_into_dart().into_dart(),
+            self.download_url.into_into_dart().into_dart(),
+            self.sha256.into_into_dart().into_dart(),
+            self.size_bytes.into_into_dart().into_dart(),
+            self.is_installed.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::registry::RemoteModuleDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::registry::RemoteModuleDto>
+    for crate::api::registry::RemoteModuleDto
+{
+    fn into_into_dart(self) -> crate::api::registry::RemoteModuleDto {
         self
     }
 }
@@ -883,6 +1246,18 @@ impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     }
 }
 
+impl SseEncode
+    for StreamSink<
+        crate::api::registry::DownloadProgressDto,
+        flutter_rust_bridge::for_generated::DcoCodec,
+    >
+{
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        unimplemented!("")
+    }
+}
+
 impl SseEncode for String {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -928,6 +1303,23 @@ impl SseEncode for crate::api::study::CommentaryEntryDto {
     }
 }
 
+impl SseEncode for crate::api::registry::DownloadProgressDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.module_id, serializer);
+        <String>::sse_encode(self.stage, serializer);
+        <f32>::sse_encode(self.progress_pct, serializer);
+        <String>::sse_encode(self.message, serializer);
+    }
+}
+
+impl SseEncode for f32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_f32::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -965,6 +1357,16 @@ impl SseEncode for Vec<crate::api::study::CommentaryEntryDto> {
     }
 }
 
+impl SseEncode for Vec<crate::api::registry::ModuleSourceDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::registry::ModuleSourceDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
 impl SseEncode for Vec<crate::api::bible::ModuleSummary> {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -981,6 +1383,16 @@ impl SseEncode for Vec<u8> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <u8>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::registry::RemoteModuleDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::registry::RemoteModuleDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -1002,6 +1414,18 @@ impl SseEncode for Vec<crate::api::bible::VerseDto> {
         for item in self {
             <crate::api::bible::VerseDto>::sse_encode(item, serializer);
         }
+    }
+}
+
+impl SseEncode for crate::api::registry::ModuleSourceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.url, serializer);
+        <String>::sse_encode(self.source_format, serializer);
+        <bool>::sse_encode(self.enabled, serializer);
+        <Option<String>>::sse_encode(self.last_synced_at, serializer);
     }
 }
 
@@ -1037,6 +1461,16 @@ impl SseEncode for Option<i32> {
     }
 }
 
+impl SseEncode for Option<u64> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <u64>::sse_encode(value, serializer);
+        }
+    }
+}
+
 impl SseEncode for crate::api::bible::ParsedReferenceDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -1045,6 +1479,24 @@ impl SseEncode for crate::api::bible::ParsedReferenceDto {
         <Option<i32>>::sse_encode(self.verse_start, serializer);
         <Option<i32>>::sse_encode(self.verse_end, serializer);
         <String>::sse_encode(self.normalized_label, serializer);
+    }
+}
+
+impl SseEncode for crate::api::registry::RemoteModuleDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.source_id, serializer);
+        <String>::sse_encode(self.module_type, serializer);
+        <String>::sse_encode(self.short_name, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <Option<String>>::sse_encode(self.author, serializer);
+        <String>::sse_encode(self.language, serializer);
+        <String>::sse_encode(self.format, serializer);
+        <String>::sse_encode(self.download_url, serializer);
+        <Option<String>>::sse_encode(self.sha256, serializer);
+        <Option<u64>>::sse_encode(self.size_bytes, serializer);
+        <bool>::sse_encode(self.is_installed, serializer);
     }
 }
 
@@ -1073,6 +1525,13 @@ impl SseEncode for u32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for u64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_u64::<NativeEndian>(self).unwrap();
     }
 }
 
@@ -1129,6 +1588,25 @@ mod io {
             unimplemented!()
         }
     }
+    impl
+        CstDecode<
+            StreamSink<
+                crate::api::registry::DownloadProgressDto,
+                flutter_rust_bridge::for_generated::DcoCodec,
+            >,
+        > for *mut wire_cst_list_prim_u_8_strict
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(
+            self,
+        ) -> StreamSink<
+            crate::api::registry::DownloadProgressDto,
+            flutter_rust_bridge::for_generated::DcoCodec,
+        > {
+            let raw: String = self.cst_decode();
+            StreamSink::deserialize(raw)
+        }
+    }
     impl CstDecode<String> for *mut wire_cst_list_prim_u_8_strict {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> String {
@@ -1165,11 +1643,24 @@ mod io {
             unsafe { *flutter_rust_bridge::for_generated::box_from_leak_ptr(self) }
         }
     }
+    impl CstDecode<crate::api::registry::RemoteModuleDto> for *mut wire_cst_remote_module_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::registry::RemoteModuleDto {
+            let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
+            CstDecode::<crate::api::registry::RemoteModuleDto>::cst_decode(*wrap).into()
+        }
+    }
     impl CstDecode<crate::api::study::SearchFiltersDto> for *mut wire_cst_search_filters_dto {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::study::SearchFiltersDto {
             let wrap = unsafe { flutter_rust_bridge::for_generated::box_from_leak_ptr(self) };
             CstDecode::<crate::api::study::SearchFiltersDto>::cst_decode(*wrap).into()
+        }
+    }
+    impl CstDecode<u64> for *mut u64 {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> u64 {
+            unsafe { *flutter_rust_bridge::for_generated::box_from_leak_ptr(self) }
         }
     }
     impl CstDecode<crate::api::study::CommentaryEntryDto> for wire_cst_commentary_entry_dto {
@@ -1180,6 +1671,17 @@ mod io {
                 module_short_name: self.module_short_name.cst_decode(),
                 range_label: self.range_label.cst_decode(),
                 html_content: self.html_content.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::registry::DownloadProgressDto> for wire_cst_download_progress_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::registry::DownloadProgressDto {
+            crate::api::registry::DownloadProgressDto {
+                module_id: self.module_id.cst_decode(),
+                stage: self.stage.cst_decode(),
+                progress_pct: self.progress_pct.cst_decode(),
+                message: self.message.cst_decode(),
             }
         }
     }
@@ -1215,6 +1717,18 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
+    impl CstDecode<Vec<crate::api::registry::ModuleSourceDto>>
+        for *mut wire_cst_list_module_source_dto
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::registry::ModuleSourceDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
     impl CstDecode<Vec<crate::api::bible::ModuleSummary>> for *mut wire_cst_list_module_summary {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::bible::ModuleSummary> {
@@ -1232,6 +1746,18 @@ mod io {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
             }
+        }
+    }
+    impl CstDecode<Vec<crate::api::registry::RemoteModuleDto>>
+        for *mut wire_cst_list_remote_module_dto
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::registry::RemoteModuleDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
     impl CstDecode<Vec<crate::api::study::SearchHitDto>> for *mut wire_cst_list_search_hit_dto {
@@ -1252,6 +1778,19 @@ mod io {
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
             };
             vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<crate::api::registry::ModuleSourceDto> for wire_cst_module_source_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::registry::ModuleSourceDto {
+            crate::api::registry::ModuleSourceDto {
+                id: self.id.cst_decode(),
+                name: self.name.cst_decode(),
+                url: self.url.cst_decode(),
+                source_format: self.source_format.cst_decode(),
+                enabled: self.enabled.cst_decode(),
+                last_synced_at: self.last_synced_at.cst_decode(),
+            }
         }
     }
     impl CstDecode<crate::api::bible::ModuleSummary> for wire_cst_module_summary {
@@ -1276,6 +1815,25 @@ mod io {
                 verse_start: self.verse_start.cst_decode(),
                 verse_end: self.verse_end.cst_decode(),
                 normalized_label: self.normalized_label.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::registry::RemoteModuleDto> for wire_cst_remote_module_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::registry::RemoteModuleDto {
+            crate::api::registry::RemoteModuleDto {
+                id: self.id.cst_decode(),
+                source_id: self.source_id.cst_decode(),
+                module_type: self.module_type.cst_decode(),
+                short_name: self.short_name.cst_decode(),
+                title: self.title.cst_decode(),
+                author: self.author.cst_decode(),
+                language: self.language.cst_decode(),
+                format: self.format.cst_decode(),
+                download_url: self.download_url.cst_decode(),
+                sha256: self.sha256.cst_decode(),
+                size_bytes: self.size_bytes.cst_decode(),
+                is_installed: self.is_installed.cst_decode(),
             }
         }
     }
@@ -1362,6 +1920,38 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_download_progress_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                module_id: core::ptr::null_mut(),
+                stage: core::ptr::null_mut(),
+                progress_pct: Default::default(),
+                message: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_download_progress_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_module_source_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                id: core::ptr::null_mut(),
+                name: core::ptr::null_mut(),
+                url: core::ptr::null_mut(),
+                source_format: core::ptr::null_mut(),
+                enabled: Default::default(),
+                last_synced_at: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_module_source_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_module_summary {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -1391,6 +1981,29 @@ mod io {
         }
     }
     impl Default for wire_cst_parsed_reference_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_remote_module_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                id: core::ptr::null_mut(),
+                source_id: core::ptr::null_mut(),
+                module_type: core::ptr::null_mut(),
+                short_name: core::ptr::null_mut(),
+                title: core::ptr::null_mut(),
+                author: core::ptr::null_mut(),
+                language: core::ptr::null_mut(),
+                format: core::ptr::null_mut(),
+                download_url: core::ptr::null_mut(),
+                sha256: core::ptr::null_mut(),
+                size_bytes: core::ptr::null_mut(),
+                is_installed: Default::default(),
+            }
+        }
+    }
+    impl Default for wire_cst_remote_module_dto {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -1443,6 +2056,33 @@ mod io {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__registry__add_module_source(
+        port_: i64,
+        name: *mut wire_cst_list_prim_u_8_strict,
+        url: *mut wire_cst_list_prim_u_8_strict,
+        source_format: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__registry__add_module_source_impl(port_, name, url, source_format)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__registry__download_and_install_module(
+        port_: i64,
+        remote: *mut wire_cst_remote_module_dto,
+        sink: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__registry__download_and_install_module_impl(port_, remote, sink)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__registry__fetch_remote_catalog(
+        port_: i64,
+        source_id: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__registry__fetch_remote_catalog_impl(port_, source_id)
     }
 
     #[no_mangle]
@@ -1499,6 +2139,11 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__registry__list_module_sources(port_: i64) {
+        wire__crate__api__registry__list_module_sources_impl(port_)
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__bible__list_modules(
         port_: i64,
         module_type: *mut wire_cst_list_prim_u_8_strict,
@@ -1521,6 +2166,14 @@ mod io {
         verse: i32,
     ) {
         wire__crate__api__study__remove_highlight_impl(port_, book_number, chapter, verse)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__registry__remove_module_source(
+        port_: i64,
+        source_id: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__registry__remove_module_source_impl(port_, source_id)
     }
 
     #[no_mangle]
@@ -1559,11 +2212,24 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_box_autoadd_remote_module_dto(
+    ) -> *mut wire_cst_remote_module_dto {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(
+            wire_cst_remote_module_dto::new_with_null_ptr(),
+        )
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_cst_new_box_autoadd_search_filters_dto(
     ) -> *mut wire_cst_search_filters_dto {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(
             wire_cst_search_filters_dto::new_with_null_ptr(),
         )
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_box_autoadd_u_64(value: u64) -> *mut u64 {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
     }
 
     #[no_mangle]
@@ -1605,6 +2271,20 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_list_module_source_dto(
+        len: i32,
+    ) -> *mut wire_cst_list_module_source_dto {
+        let wrap = wire_cst_list_module_source_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_module_source_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_cst_new_list_module_summary(
         len: i32,
     ) -> *mut wire_cst_list_module_summary {
@@ -1627,6 +2307,20 @@ mod io {
             len,
         };
         flutter_rust_bridge::for_generated::new_leak_box_ptr(ans)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_list_remote_module_dto(
+        len: i32,
+    ) -> *mut wire_cst_list_remote_module_dto {
+        let wrap = wire_cst_list_remote_module_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_remote_module_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
     }
 
     #[no_mangle]
@@ -1682,6 +2376,14 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_download_progress_dto {
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+        stage: *mut wire_cst_list_prim_u_8_strict,
+        progress_pct: f32,
+        message: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_list_String {
         ptr: *mut *mut wire_cst_list_prim_u_8_strict,
         len: i32,
@@ -1700,6 +2402,12 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_list_module_source_dto {
+        ptr: *mut wire_cst_module_source_dto,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_list_module_summary {
         ptr: *mut wire_cst_module_summary,
         len: i32,
@@ -1708,6 +2416,12 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_prim_u_8_strict {
         ptr: *mut u8,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_remote_module_dto {
+        ptr: *mut wire_cst_remote_module_dto,
         len: i32,
     }
     #[repr(C)]
@@ -1721,6 +2435,16 @@ mod io {
     pub struct wire_cst_list_verse_dto {
         ptr: *mut wire_cst_verse_dto,
         len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_module_source_dto {
+        id: *mut wire_cst_list_prim_u_8_strict,
+        name: *mut wire_cst_list_prim_u_8_strict,
+        url: *mut wire_cst_list_prim_u_8_strict,
+        source_format: *mut wire_cst_list_prim_u_8_strict,
+        enabled: bool,
+        last_synced_at: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -1740,6 +2464,22 @@ mod io {
         verse_start: *mut i32,
         verse_end: *mut i32,
         normalized_label: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_remote_module_dto {
+        id: *mut wire_cst_list_prim_u_8_strict,
+        source_id: *mut wire_cst_list_prim_u_8_strict,
+        module_type: *mut wire_cst_list_prim_u_8_strict,
+        short_name: *mut wire_cst_list_prim_u_8_strict,
+        title: *mut wire_cst_list_prim_u_8_strict,
+        author: *mut wire_cst_list_prim_u_8_strict,
+        language: *mut wire_cst_list_prim_u_8_strict,
+        format: *mut wire_cst_list_prim_u_8_strict,
+        download_url: *mut wire_cst_list_prim_u_8_strict,
+        sha256: *mut wire_cst_list_prim_u_8_strict,
+        size_bytes: *mut u64,
+        is_installed: bool,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -1800,6 +2540,24 @@ mod web {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> flutter_rust_bridge::for_generated::anyhow::Error {
             unimplemented!()
+        }
+    }
+    impl
+        CstDecode<
+            StreamSink<
+                crate::api::registry::DownloadProgressDto,
+                flutter_rust_bridge::for_generated::DcoCodec,
+            >,
+        > for String
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(
+            self,
+        ) -> StreamSink<
+            crate::api::registry::DownloadProgressDto,
+            flutter_rust_bridge::for_generated::DcoCodec,
+        > {
+            StreamSink::deserialize(self)
         }
     }
     impl CstDecode<String> for String {
@@ -1875,6 +2633,28 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::registry::DownloadProgressDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::registry::DownloadProgressDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                4,
+                "Expected 4 elements, got {}",
+                self_.length()
+            );
+            crate::api::registry::DownloadProgressDto {
+                module_id: self_.get(0).cst_decode(),
+                stage: self_.get(1).cst_decode(),
+                progress_pct: self_.get(2).cst_decode(),
+                message: self_.get(3).cst_decode(),
+            }
+        }
+    }
     impl CstDecode<Vec<String>> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<String> {
@@ -1909,6 +2689,18 @@ mod web {
                 .collect()
         }
     }
+    impl CstDecode<Vec<crate::api::registry::ModuleSourceDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::registry::ModuleSourceDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
     impl CstDecode<Vec<crate::api::bible::ModuleSummary>>
         for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
     {
@@ -1925,6 +2717,18 @@ mod web {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
             self.into_vec()
+        }
+    }
+    impl CstDecode<Vec<crate::api::registry::RemoteModuleDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::registry::RemoteModuleDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
         }
     }
     impl CstDecode<Vec<crate::api::study::SearchHitDto>>
@@ -1949,6 +2753,30 @@ mod web {
                 .iter()
                 .map(CstDecode::cst_decode)
                 .collect()
+        }
+    }
+    impl CstDecode<crate::api::registry::ModuleSourceDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::registry::ModuleSourceDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                6,
+                "Expected 6 elements, got {}",
+                self_.length()
+            );
+            crate::api::registry::ModuleSourceDto {
+                id: self_.get(0).cst_decode(),
+                name: self_.get(1).cst_decode(),
+                url: self_.get(2).cst_decode(),
+                source_format: self_.get(3).cst_decode(),
+                enabled: self_.get(4).cst_decode(),
+                last_synced_at: self_.get(5).cst_decode(),
+            }
         }
     }
     impl CstDecode<crate::api::bible::ModuleSummary>
@@ -2001,6 +2829,36 @@ mod web {
                 verse_start: self_.get(2).cst_decode(),
                 verse_end: self_.get(3).cst_decode(),
                 normalized_label: self_.get(4).cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::registry::RemoteModuleDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::registry::RemoteModuleDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                12,
+                "Expected 12 elements, got {}",
+                self_.length()
+            );
+            crate::api::registry::RemoteModuleDto {
+                id: self_.get(0).cst_decode(),
+                source_id: self_.get(1).cst_decode(),
+                module_type: self_.get(2).cst_decode(),
+                short_name: self_.get(3).cst_decode(),
+                title: self_.get(4).cst_decode(),
+                author: self_.get(5).cst_decode(),
+                language: self_.get(6).cst_decode(),
+                format: self_.get(7).cst_decode(),
+                download_url: self_.get(8).cst_decode(),
+                sha256: self_.get(9).cst_decode(),
+                size_bytes: self_.get(10).cst_decode(),
+                is_installed: self_.get(11).cst_decode(),
             }
         }
     }
@@ -2082,6 +2940,24 @@ mod web {
             unimplemented!()
         }
     }
+    impl
+        CstDecode<
+            StreamSink<
+                crate::api::registry::DownloadProgressDto,
+                flutter_rust_bridge::for_generated::DcoCodec,
+            >,
+        > for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(
+            self,
+        ) -> StreamSink<
+            crate::api::registry::DownloadProgressDto,
+            flutter_rust_bridge::for_generated::DcoCodec,
+        > {
+            StreamSink::deserialize(self.as_string().expect("should be a string"))
+        }
+    }
     impl CstDecode<String> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> String {
@@ -2092,6 +2968,12 @@ mod web {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> bool {
             self.is_truthy()
+        }
+    }
+    impl CstDecode<f32> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> f32 {
+            self.unchecked_into_f64() as _
         }
     }
     impl CstDecode<i32> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
@@ -2114,11 +2996,44 @@ mod web {
             self.unchecked_into_f64() as _
         }
     }
+    impl CstDecode<u64> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> u64 {
+            ::std::convert::TryInto::<u64>::try_into(self).unwrap() as _
+        }
+    }
     impl CstDecode<u8> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> u8 {
             self.unchecked_into_f64() as _
         }
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__registry__add_module_source(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        name: String,
+        url: String,
+        source_format: String,
+    ) {
+        wire__crate__api__registry__add_module_source_impl(port_, name, url, source_format)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__registry__download_and_install_module(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        remote: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
+        sink: String,
+    ) {
+        wire__crate__api__registry__download_and_install_module_impl(port_, remote, sink)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__registry__fetch_remote_catalog(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        source_id: Option<String>,
+    ) {
+        wire__crate__api__registry__fetch_remote_catalog_impl(port_, source_id)
     }
 
     #[wasm_bindgen]
@@ -2175,6 +3090,13 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__registry__list_module_sources(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+    ) {
+        wire__crate__api__registry__list_module_sources_impl(port_)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__bible__list_modules(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         module_type: Option<String>,
@@ -2197,6 +3119,14 @@ mod web {
         verse: i32,
     ) {
         wire__crate__api__study__remove_highlight_impl(port_, book_number, chapter, verse)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__registry__remove_module_source(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        source_id: String,
+    ) {
+        wire__crate__api__registry__remove_module_source_impl(port_, source_id)
     }
 
     #[wasm_bindgen]

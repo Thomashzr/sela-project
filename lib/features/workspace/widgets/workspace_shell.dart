@@ -12,6 +12,8 @@ import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../bible_reader/widgets/bible_reader_view.dart';
 import '../../commentary/widgets/commentary_panel_view.dart';
+import '../../module_store/widgets/module_store_dialog.dart';
+import '../../search/widgets/command_palette_dialog.dart';
 import '../providers/workspace_providers.dart';
 
 /// Builder inyectable para el panel de comentarios.
@@ -46,6 +48,7 @@ class WorkspaceShell extends ConsumerStatefulWidget {
 class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
   late final MultiSplitViewController _splitController;
   bool _isSyncingWeightsFromDrag = false;
+  bool _isCommandPaletteOpen = false;
 
   @override
   void initState() {
@@ -119,6 +122,18 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     }
   }
 
+  Future<void> _openCommandPalette() async {
+    if (_isCommandPaletteOpen || !mounted) {
+      return;
+    }
+    _isCommandPaletteOpen = true;
+    try {
+      await showCommandPaletteDialog(context);
+    } finally {
+      _isCommandPaletteOpen = false;
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<List<WorkspacePanelConfig>>(workspacePanelsProvider, (
@@ -140,6 +155,10 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.keyK, control: true):
+            _openCommandPalette,
+        const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
+            _openCommandPalette,
         const SingleActivator(LogicalKeyboardKey.equal, control: true):
             fontNotifier.increase,
         const SingleActivator(
@@ -192,7 +211,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
           backgroundColor: colors.bgCanvas,
           body: Column(
             children: [
-              const _WorkspaceTopBar(),
+              _WorkspaceTopBar(onOpenCommandPalette: _openCommandPalette),
               Expanded(
                 child: MultiSplitViewTheme(
                   data: MultiSplitViewThemeData(
@@ -231,7 +250,9 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 }
 
 class _WorkspaceTopBar extends ConsumerWidget {
-  const _WorkspaceTopBar();
+  final VoidCallback onOpenCommandPalette;
+
+  const _WorkspaceTopBar({required this.onOpenCommandPalette});
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -285,53 +306,154 @@ class _WorkspaceTopBar extends ConsumerWidget {
               ),
             ),
           ),
-          const Spacer(),
-          _TopBarActionButton(
-            key: const ValueKey('workspace_add_bible_button'),
-            tooltip: 'Agregar panel de Biblia paralela (Ctrl+\\)',
-            icon: Icons.add,
-            label: 'Biblia',
-            onPressed: () => panelsNotifier.addPanel(WorkspacePanelType.bible),
-          ),
-          const SizedBox(width: 6),
-          _TopBarActionButton(
-            key: const ValueKey('workspace_add_commentary_button'),
-            tooltip: 'Agregar panel de Comentarios',
-            icon: Icons.add,
-            label: 'Comentarios',
-            onPressed: () =>
-                panelsNotifier.addPanel(WorkspacePanelType.commentary),
-          ),
           const SizedBox(width: 10),
-          _WorkspaceFontSizeGroup(
-            canDecrease: canDecreaseFont,
-            canIncrease: canIncreaseFont,
-            onDecrease: fontNotifier.decrease,
-            onIncrease: fontNotifier.increase,
-          ),
-          const SizedBox(width: 8),
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: colors.bgSurface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: colors.borderSubtle, width: 1),
-            ),
-            child: IconButton(
-              key: const ValueKey('workspace_theme_toggle_button'),
-              tooltip: isDark ? 'Modo claro' : 'Modo oscuro',
-              onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
-              padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-              iconSize: 16,
-              color: colors.textPrimary,
-              icon: Icon(
-                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+          Expanded(
+            child: Align(
+              alignment: Alignment.centerRight,
+              child: SingleChildScrollView(
+                scrollDirection: Axis.horizontal,
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    _TopBarCommandPaletteButton(
+                      onPressed: onOpenCommandPalette,
+                    ),
+                    const SizedBox(width: 6),
+                    _TopBarActionButton(
+                      key: const ValueKey('workspace_module_store_button'),
+                      tooltip: 'Gestor de descargas de módulos y repositorios',
+                      icon: Icons.download_outlined,
+                      label: 'Módulos',
+                      onPressed: () => showModuleStoreDialog(context),
+                    ),
+                    const SizedBox(width: 6),
+                    _TopBarActionButton(
+                      key: const ValueKey('workspace_add_bible_button'),
+                      tooltip: 'Agregar panel de Biblia paralela (Ctrl+\\)',
+                      icon: Icons.add,
+                      label: 'Biblia',
+                      onPressed: () =>
+                          panelsNotifier.addPanel(WorkspacePanelType.bible),
+                    ),
+                    const SizedBox(width: 6),
+                    _TopBarActionButton(
+                      key: const ValueKey('workspace_add_commentary_button'),
+                      tooltip: 'Agregar panel de Comentarios',
+                      icon: Icons.add,
+                      label: 'Comentarios',
+                      onPressed: () => panelsNotifier.addPanel(
+                        WorkspacePanelType.commentary,
+                      ),
+                    ),
+                    const SizedBox(width: 10),
+                    _WorkspaceFontSizeGroup(
+                      canDecrease: canDecreaseFont,
+                      canIncrease: canIncreaseFont,
+                      onDecrease: fontNotifier.decrease,
+                      onIncrease: fontNotifier.increase,
+                    ),
+                    const SizedBox(width: 8),
+                    Container(
+                      width: 30,
+                      height: 30,
+                      decoration: BoxDecoration(
+                        color: colors.bgSurface,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: colors.borderSubtle,
+                          width: 1,
+                        ),
+                      ),
+                      child: IconButton(
+                        key: const ValueKey('workspace_theme_toggle_button'),
+                        tooltip: isDark ? 'Modo claro' : 'Modo oscuro',
+                        onPressed: () =>
+                            ref.read(themeModeProvider.notifier).toggle(),
+                        padding: EdgeInsets.zero,
+                        constraints: const BoxConstraints.tightFor(
+                          width: 30,
+                          height: 30,
+                        ),
+                        iconSize: 16,
+                        color: colors.textPrimary,
+                        icon: Icon(
+                          isDark
+                              ? Icons.light_mode_outlined
+                              : Icons.dark_mode_outlined,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ),
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _TopBarCommandPaletteButton extends StatelessWidget {
+  final VoidCallback onPressed;
+
+  const _TopBarCommandPaletteButton({required this.onPressed});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Tooltip(
+      message: 'Buscar o ir a cita bíblica (Ctrl+K)',
+      child: SizedBox(
+        height: 30,
+        child: OutlinedButton(
+          key: const ValueKey('workspace_command_palette_button'),
+          onPressed: onPressed,
+          style: OutlinedButton.styleFrom(
+            elevation: 0,
+            backgroundColor: colors.bgSurface,
+            foregroundColor: colors.textPrimary,
+            side: BorderSide(color: colors.borderSubtle, width: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(0, 30),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(6),
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(Icons.search, size: 14, color: colors.textSecondary),
+              const SizedBox(width: 6),
+              Text(
+                'Buscar',
+                style: textTheme.labelMedium?.copyWith(
+                  fontSize: 12,
+                  color: colors.textPrimary,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              const SizedBox(width: 8),
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
+                decoration: BoxDecoration(
+                  color: colors.bgElevated,
+                  borderRadius: BorderRadius.circular(4),
+                  border: Border.all(color: colors.borderSubtle, width: 1),
+                ),
+                child: Text(
+                  'Ctrl+K',
+                  style: textTheme.labelSmall?.copyWith(
+                    fontSize: 10,
+                    color: colors.textSecondary,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

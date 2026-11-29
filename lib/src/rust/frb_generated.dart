@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/registry.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -67,7 +68,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.7.0';
 
   @override
-  int get rustContentHash => -337937236;
+  int get rustContentHash => -2023749587;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -78,6 +79,20 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Future<ModuleSourceDto> crateApiRegistryAddModuleSource({
+    required String name,
+    required String url,
+    required String sourceFormat,
+  });
+
+  Stream<DownloadProgressDto> crateApiRegistryDownloadAndInstallModule({
+    required RemoteModuleDto remote,
+  });
+
+  Future<List<RemoteModuleDto>> crateApiRegistryFetchRemoteCatalog({
+    String? sourceId,
+  });
+
   Future<List<BookInfo>> crateApiBibleGetBooks({required String moduleId});
 
   Future<List<VerseDto>> crateApiBibleGetChapter({
@@ -103,6 +118,8 @@ abstract class RustLibApi extends BaseApi {
     required String notesDir,
   });
 
+  Future<List<ModuleSourceDto>> crateApiRegistryListModuleSources();
+
   Future<List<ModuleSummary>> crateApiBibleListModules({String? moduleType});
 
   ParsedReferenceDto crateApiBibleParseReference({required String input});
@@ -112,6 +129,8 @@ abstract class RustLibApi extends BaseApi {
     required int chapter,
     required int verse,
   });
+
+  Future<void> crateApiRegistryRemoveModuleSource({required String sourceId});
 
   Future<List<SearchHitDto>> crateApiStudySearchGlobal({
     required String query,
@@ -135,6 +154,108 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required super.generalizedFrbRustBinding,
     required super.portManager,
   });
+
+  @override
+  Future<ModuleSourceDto> crateApiRegistryAddModuleSource({
+    required String name,
+    required String url,
+    required String sourceFormat,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(name);
+          var arg1 = cst_encode_String(url);
+          var arg2 = cst_encode_String(sourceFormat);
+          return wire.wire__crate__api__registry__add_module_source(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_module_source_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiRegistryAddModuleSourceConstMeta,
+        argValues: [name, url, sourceFormat],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRegistryAddModuleSourceConstMeta =>
+      const TaskConstMeta(
+        debugName: "add_module_source",
+        argNames: ["name", "url", "sourceFormat"],
+      );
+
+  @override
+  Stream<DownloadProgressDto> crateApiRegistryDownloadAndInstallModule({
+    required RemoteModuleDto remote,
+  }) {
+    final sink = RustStreamSink<DownloadProgressDto>();
+    unawaited(
+      handler.executeNormal(
+        NormalTask(
+          callFfi: (port_) {
+            var arg0 = cst_encode_box_autoadd_remote_module_dto(remote);
+            var arg1 = cst_encode_StreamSink_download_progress_dto_Dco(sink);
+            return wire.wire__crate__api__registry__download_and_install_module(
+              port_,
+              arg0,
+              arg1,
+            );
+          },
+          codec: DcoCodec(
+            decodeSuccessData: dco_decode_unit,
+            decodeErrorData: dco_decode_AnyhowException,
+          ),
+          constMeta: kCrateApiRegistryDownloadAndInstallModuleConstMeta,
+          argValues: [remote, sink],
+          apiImpl: this,
+        ),
+      ),
+    );
+    return sink.stream;
+  }
+
+  TaskConstMeta get kCrateApiRegistryDownloadAndInstallModuleConstMeta =>
+      const TaskConstMeta(
+        debugName: "download_and_install_module",
+        argNames: ["remote", "sink"],
+      );
+
+  @override
+  Future<List<RemoteModuleDto>> crateApiRegistryFetchRemoteCatalog({
+    String? sourceId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(sourceId);
+          return wire.wire__crate__api__registry__fetch_remote_catalog(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_remote_module_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiRegistryFetchRemoteCatalogConstMeta,
+        argValues: [sourceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRegistryFetchRemoteCatalogConstMeta =>
+      const TaskConstMeta(
+        debugName: "fetch_remote_catalog",
+        argNames: ["sourceId"],
+      );
 
   @override
   Future<List<BookInfo>> crateApiBibleGetBooks({required String moduleId}) {
@@ -289,6 +410,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<List<ModuleSourceDto>> crateApiRegistryListModuleSources() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__registry__list_module_sources(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_module_source_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiRegistryListModuleSourcesConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRegistryListModuleSourcesConstMeta =>
+      const TaskConstMeta(debugName: "list_module_sources", argNames: []);
+
+  @override
   Future<List<ModuleSummary>> crateApiBibleListModules({String? moduleType}) {
     return handler.executeNormal(
       NormalTask(
@@ -366,6 +508,34 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "remove_highlight",
         argNames: ["bookNumber", "chapter", "verse"],
+      );
+
+  @override
+  Future<void> crateApiRegistryRemoveModuleSource({required String sourceId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sourceId);
+          return wire.wire__crate__api__registry__remove_module_source(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiRegistryRemoveModuleSourceConstMeta,
+        argValues: [sourceId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiRegistryRemoveModuleSourceConstMeta =>
+      const TaskConstMeta(
+        debugName: "remove_module_source",
+        argNames: ["sourceId"],
       );
 
   @override
@@ -455,6 +625,13 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RustStreamSink<DownloadProgressDto>
+  dco_decode_StreamSink_download_progress_dto_Dco(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    throw UnimplementedError();
+  }
+
+  @protected
   String dco_decode_String(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as String;
@@ -502,9 +679,21 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RemoteModuleDto dco_decode_box_autoadd_remote_module_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_remote_module_dto(raw);
+  }
+
+  @protected
   SearchFiltersDto dco_decode_box_autoadd_search_filters_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return dco_decode_search_filters_dto(raw);
+  }
+
+  @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dco_decode_u_64(raw);
   }
 
   @protected
@@ -519,6 +708,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rangeLabel: dco_decode_String(arr[2]),
       htmlContent: dco_decode_String(arr[3]),
     );
+  }
+
+  @protected
+  DownloadProgressDto dco_decode_download_progress_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DownloadProgressDto(
+      moduleId: dco_decode_String(arr[0]),
+      stage: dco_decode_String(arr[1]),
+      progressPct: dco_decode_f_32(arr[2]),
+      message: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
+  double dco_decode_f_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as double;
   }
 
   @protected
@@ -546,6 +755,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ModuleSourceDto> dco_decode_list_module_source_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_module_source_dto).toList();
+  }
+
+  @protected
   List<ModuleSummary> dco_decode_list_module_summary(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_module_summary).toList();
@@ -558,6 +773,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<RemoteModuleDto> dco_decode_list_remote_module_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_remote_module_dto).toList();
+  }
+
+  @protected
   List<SearchHitDto> dco_decode_list_search_hit_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_search_hit_dto).toList();
@@ -567,6 +788,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<VerseDto> dco_decode_list_verse_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_verse_dto).toList();
+  }
+
+  @protected
+  ModuleSourceDto dco_decode_module_source_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ModuleSourceDto(
+      id: dco_decode_String(arr[0]),
+      name: dco_decode_String(arr[1]),
+      url: dco_decode_String(arr[2]),
+      sourceFormat: dco_decode_String(arr[3]),
+      enabled: dco_decode_bool(arr[4]),
+      lastSyncedAt: dco_decode_opt_String(arr[5]),
+    );
   }
 
   @protected
@@ -598,6 +835,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_u_64(raw);
+  }
+
+  @protected
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -609,6 +852,28 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       verseStart: dco_decode_opt_box_autoadd_i_32(arr[2]),
       verseEnd: dco_decode_opt_box_autoadd_i_32(arr[3]),
       normalizedLabel: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  RemoteModuleDto dco_decode_remote_module_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 12)
+      throw Exception('unexpected arr length: expect 12 but see ${arr.length}');
+    return RemoteModuleDto(
+      id: dco_decode_String(arr[0]),
+      sourceId: dco_decode_String(arr[1]),
+      moduleType: dco_decode_String(arr[2]),
+      shortName: dco_decode_String(arr[3]),
+      title: dco_decode_String(arr[4]),
+      author: dco_decode_opt_String(arr[5]),
+      language: dco_decode_String(arr[6]),
+      format: dco_decode_String(arr[7]),
+      downloadUrl: dco_decode_String(arr[8]),
+      sha256: dco_decode_opt_String(arr[9]),
+      sizeBytes: dco_decode_opt_box_autoadd_u_64(arr[10]),
+      isInstalled: dco_decode_bool(arr[11]),
     );
   }
 
@@ -648,6 +913,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt dco_decode_u_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeU64(raw);
+  }
+
+  @protected
   int dco_decode_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
@@ -681,6 +952,15 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var inner = sse_decode_String(deserializer);
     return AnyhowException(inner);
+  }
+
+  @protected
+  RustStreamSink<DownloadProgressDto>
+  sse_decode_StreamSink_download_progress_dto_Dco(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    throw UnimplementedError('Unreachable ()');
   }
 
   @protected
@@ -735,11 +1015,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  RemoteModuleDto sse_decode_box_autoadd_remote_module_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_remote_module_dto(deserializer));
+  }
+
+  @protected
   SearchFiltersDto sse_decode_box_autoadd_search_filters_dto(
     SseDeserializer deserializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return (sse_decode_search_filters_dto(deserializer));
+  }
+
+  @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_u_64(deserializer));
   }
 
   @protected
@@ -757,6 +1051,29 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       rangeLabel: var_rangeLabel,
       htmlContent: var_htmlContent,
     );
+  }
+
+  @protected
+  DownloadProgressDto sse_decode_download_progress_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_moduleId = sse_decode_String(deserializer);
+    var var_stage = sse_decode_String(deserializer);
+    var var_progressPct = sse_decode_f_32(deserializer);
+    var var_message = sse_decode_String(deserializer);
+    return DownloadProgressDto(
+      moduleId: var_moduleId,
+      stage: var_stage,
+      progressPct: var_progressPct,
+      message: var_message,
+    );
+  }
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getFloat32();
   }
 
   @protected
@@ -804,6 +1121,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<ModuleSourceDto> sse_decode_list_module_source_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ModuleSourceDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_module_source_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
   List<ModuleSummary> sse_decode_list_module_summary(
     SseDeserializer deserializer,
   ) {
@@ -822,6 +1153,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var len_ = sse_decode_i_32(deserializer);
     return deserializer.buffer.getUint8List(len_);
+  }
+
+  @protected
+  List<RemoteModuleDto> sse_decode_list_remote_module_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <RemoteModuleDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_remote_module_dto(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -848,6 +1193,25 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       ans_.add(sse_decode_verse_dto(deserializer));
     }
     return ans_;
+  }
+
+  @protected
+  ModuleSourceDto sse_decode_module_source_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_name = sse_decode_String(deserializer);
+    var var_url = sse_decode_String(deserializer);
+    var var_sourceFormat = sse_decode_String(deserializer);
+    var var_enabled = sse_decode_bool(deserializer);
+    var var_lastSyncedAt = sse_decode_opt_String(deserializer);
+    return ModuleSourceDto(
+      id: var_id,
+      name: var_name,
+      url: var_url,
+      sourceFormat: var_sourceFormat,
+      enabled: var_enabled,
+      lastSyncedAt: var_lastSyncedAt,
+    );
   }
 
   @protected
@@ -892,6 +1256,17 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_u_64(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
   ParsedReferenceDto sse_decode_parsed_reference_dto(
     SseDeserializer deserializer,
   ) {
@@ -907,6 +1282,37 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       verseStart: var_verseStart,
       verseEnd: var_verseEnd,
       normalizedLabel: var_normalizedLabel,
+    );
+  }
+
+  @protected
+  RemoteModuleDto sse_decode_remote_module_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_sourceId = sse_decode_String(deserializer);
+    var var_moduleType = sse_decode_String(deserializer);
+    var var_shortName = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_author = sse_decode_opt_String(deserializer);
+    var var_language = sse_decode_String(deserializer);
+    var var_format = sse_decode_String(deserializer);
+    var var_downloadUrl = sse_decode_String(deserializer);
+    var var_sha256 = sse_decode_opt_String(deserializer);
+    var var_sizeBytes = sse_decode_opt_box_autoadd_u_64(deserializer);
+    var var_isInstalled = sse_decode_bool(deserializer);
+    return RemoteModuleDto(
+      id: var_id,
+      sourceId: var_sourceId,
+      moduleType: var_moduleType,
+      shortName: var_shortName,
+      title: var_title,
+      author: var_author,
+      language: var_language,
+      format: var_format,
+      downloadUrl: var_downloadUrl,
+      sha256: var_sha256,
+      sizeBytes: var_sizeBytes,
+      isInstalled: var_isInstalled,
     );
   }
 
@@ -949,6 +1355,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getBigUint64();
+  }
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
@@ -987,6 +1399,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  double cst_encode_f_32(double raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
+
+  @protected
   int cst_encode_i_32(int raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw;
@@ -1017,6 +1435,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_StreamSink_download_progress_dto_Dco(
+    RustStreamSink<DownloadProgressDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(
+      self.setupAndSerialize(
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_download_progress_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+      ),
+      serializer,
+    );
   }
 
   @protected
@@ -1057,12 +1492,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_box_autoadd_remote_module_dto(
+    RemoteModuleDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_remote_module_dto(self, serializer);
+  }
+
+  @protected
   void sse_encode_box_autoadd_search_filters_dto(
     SearchFiltersDto self,
     SseSerializer serializer,
   ) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_search_filters_dto(self, serializer);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_u_64(self, serializer);
   }
 
   @protected
@@ -1075,6 +1525,24 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.moduleShortName, serializer);
     sse_encode_String(self.rangeLabel, serializer);
     sse_encode_String(self.htmlContent, serializer);
+  }
+
+  @protected
+  void sse_encode_download_progress_dto(
+    DownloadProgressDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.moduleId, serializer);
+    sse_encode_String(self.stage, serializer);
+    sse_encode_f_32(self.progressPct, serializer);
+    sse_encode_String(self.message, serializer);
+  }
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putFloat32(self);
   }
 
   @protected
@@ -1117,6 +1585,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_module_source_dto(
+    List<ModuleSourceDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_module_source_dto(item, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_list_module_summary(
     List<ModuleSummary> self,
     SseSerializer serializer,
@@ -1136,6 +1616,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_i_32(self.length, serializer);
     serializer.buffer.putUint8List(self);
+  }
+
+  @protected
+  void sse_encode_list_remote_module_dto(
+    List<RemoteModuleDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_remote_module_dto(item, serializer);
+    }
   }
 
   @protected
@@ -1160,6 +1652,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     for (final item in self) {
       sse_encode_verse_dto(item, serializer);
     }
+  }
+
+  @protected
+  void sse_encode_module_source_dto(
+    ModuleSourceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.name, serializer);
+    sse_encode_String(self.url, serializer);
+    sse_encode_String(self.sourceFormat, serializer);
+    sse_encode_bool(self.enabled, serializer);
+    sse_encode_opt_String(self.lastSyncedAt, serializer);
   }
 
   @protected
@@ -1194,6 +1700,16 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_u_64(self, serializer);
+    }
+  }
+
+  @protected
   void sse_encode_parsed_reference_dto(
     ParsedReferenceDto self,
     SseSerializer serializer,
@@ -1204,6 +1720,26 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_opt_box_autoadd_i_32(self.verseStart, serializer);
     sse_encode_opt_box_autoadd_i_32(self.verseEnd, serializer);
     sse_encode_String(self.normalizedLabel, serializer);
+  }
+
+  @protected
+  void sse_encode_remote_module_dto(
+    RemoteModuleDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.sourceId, serializer);
+    sse_encode_String(self.moduleType, serializer);
+    sse_encode_String(self.shortName, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_opt_String(self.author, serializer);
+    sse_encode_String(self.language, serializer);
+    sse_encode_String(self.format, serializer);
+    sse_encode_String(self.downloadUrl, serializer);
+    sse_encode_opt_String(self.sha256, serializer);
+    sse_encode_opt_box_autoadd_u_64(self.sizeBytes, serializer);
+    sse_encode_bool(self.isInstalled, serializer);
   }
 
   @protected
@@ -1232,6 +1768,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   void sse_encode_u_32(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint32(self);
+  }
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putBigUint64(self);
   }
 
   @protected

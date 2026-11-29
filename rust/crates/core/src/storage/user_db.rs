@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 2;
+pub const CURRENT_SCHEMA_VERSION: i32 = 3;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -179,6 +179,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         tx.execute_batch("PRAGMA user_version = 2;")?;
         tx.commit()?;
         debug!("Migración v2 aplicada en user_data.sqlite3 (global_fts)");
+    }
+
+    if current_version < 3 {
+        let tx = conn.transaction()?;
+        crate::registry::ensure_default_module_source(&tx)?;
+        tx.execute_batch("PRAGMA user_version = 3;")?;
+        tx.commit()?;
+        debug!("Migración v3 aplicada en user_data.sqlite3 (repositorio público por defecto)");
     }
 
     Ok(())

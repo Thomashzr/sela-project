@@ -8,6 +8,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/registry.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -29,6 +30,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
+  RustStreamSink<DownloadProgressDto>
+  dco_decode_StreamSink_download_progress_dto_Dco(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -44,10 +49,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
+  RemoteModuleDto dco_decode_box_autoadd_remote_module_dto(dynamic raw);
+
+  @protected
   SearchFiltersDto dco_decode_box_autoadd_search_filters_dto(dynamic raw);
 
   @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
+
+  @protected
+  DownloadProgressDto dco_decode_download_progress_dto(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -62,16 +79,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw);
 
   @protected
+  List<ModuleSourceDto> dco_decode_list_module_source_dto(dynamic raw);
+
+  @protected
   List<ModuleSummary> dco_decode_list_module_summary(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<RemoteModuleDto> dco_decode_list_remote_module_dto(dynamic raw);
+
+  @protected
   List<SearchHitDto> dco_decode_list_search_hit_dto(dynamic raw);
 
   @protected
   List<VerseDto> dco_decode_list_verse_dto(dynamic raw);
+
+  @protected
+  ModuleSourceDto dco_decode_module_source_dto(dynamic raw);
 
   @protected
   ModuleSummary dco_decode_module_summary(dynamic raw);
@@ -83,7 +109,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw);
+
+  @protected
+  RemoteModuleDto dco_decode_remote_module_dto(dynamic raw);
 
   @protected
   SearchFiltersDto dco_decode_search_filters_dto(dynamic raw);
@@ -93,6 +125,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -105,6 +140,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<DownloadProgressDto>
+  sse_decode_StreamSink_download_progress_dto_Dco(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -122,14 +161,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  RemoteModuleDto sse_decode_box_autoadd_remote_module_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SearchFiltersDto sse_decode_box_autoadd_search_filters_dto(
     SseDeserializer deserializer,
   );
 
   @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   CommentaryEntryDto sse_decode_commentary_entry_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  DownloadProgressDto sse_decode_download_progress_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -146,6 +201,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ModuleSourceDto> sse_decode_list_module_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ModuleSummary> sse_decode_list_module_summary(
     SseDeserializer deserializer,
   );
@@ -154,12 +214,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<RemoteModuleDto> sse_decode_list_remote_module_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SearchHitDto> sse_decode_list_search_hit_dto(
     SseDeserializer deserializer,
   );
 
   @protected
   List<VerseDto> sse_decode_list_verse_dto(SseDeserializer deserializer);
+
+  @protected
+  ModuleSourceDto sse_decode_module_source_dto(SseDeserializer deserializer);
 
   @protected
   ModuleSummary sse_decode_module_summary(SseDeserializer deserializer);
@@ -171,9 +239,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   ParsedReferenceDto sse_decode_parsed_reference_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RemoteModuleDto sse_decode_remote_module_dto(SseDeserializer deserializer);
 
   @protected
   SearchFiltersDto sse_decode_search_filters_dto(SseDeserializer deserializer);
@@ -183,6 +257,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -197,6 +274,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   String cst_encode_AnyhowException(AnyhowException raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     throw UnimplementedError();
+  }
+
+  @protected
+  String cst_encode_StreamSink_download_progress_dto_Dco(
+    RustStreamSink<DownloadProgressDto> raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_String(
+      raw.setupAndSerialize(
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_download_progress_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+      ),
+    );
   }
 
   @protected
@@ -235,9 +327,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_box_autoadd_remote_module_dto(RemoteModuleDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_remote_module_dto(raw);
+  }
+
+  @protected
   JSAny cst_encode_box_autoadd_search_filters_dto(SearchFiltersDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_search_filters_dto(raw);
+  }
+
+  @protected
+  JSAny cst_encode_box_autoadd_u_64(BigInt raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_u_64(raw);
   }
 
   @protected
@@ -248,6 +352,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_String(raw.moduleShortName),
       cst_encode_String(raw.rangeLabel),
       cst_encode_String(raw.htmlContent),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_download_progress_dto(DownloadProgressDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.moduleId),
+      cst_encode_String(raw.stage),
+      cst_encode_f_32(raw.progressPct),
+      cst_encode_String(raw.message),
     ].jsify()!;
   }
 
@@ -270,6 +385,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_list_module_source_dto(List<ModuleSourceDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_module_source_dto).toList().jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_list_module_summary(List<ModuleSummary> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_module_summary).toList().jsify()!;
@@ -282,6 +403,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_list_remote_module_dto(List<RemoteModuleDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_remote_module_dto).toList().jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_list_search_hit_dto(List<SearchHitDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_search_hit_dto).toList().jsify()!;
@@ -291,6 +418,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JSAny cst_encode_list_verse_dto(List<VerseDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_verse_dto).toList().jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_module_source_dto(ModuleSourceDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.id),
+      cst_encode_String(raw.name),
+      cst_encode_String(raw.url),
+      cst_encode_String(raw.sourceFormat),
+      cst_encode_bool(raw.enabled),
+      cst_encode_opt_String(raw.lastSyncedAt),
+    ].jsify()!;
   }
 
   @protected
@@ -319,6 +459,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny? cst_encode_opt_box_autoadd_u_64(BigInt? raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null ? null : cst_encode_box_autoadd_u_64(raw);
+  }
+
+  @protected
   JSAny cst_encode_parsed_reference_dto(ParsedReferenceDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -327,6 +473,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_opt_box_autoadd_i_32(raw.verseStart),
       cst_encode_opt_box_autoadd_i_32(raw.verseEnd),
       cst_encode_String(raw.normalizedLabel),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_remote_module_dto(RemoteModuleDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.id),
+      cst_encode_String(raw.sourceId),
+      cst_encode_String(raw.moduleType),
+      cst_encode_String(raw.shortName),
+      cst_encode_String(raw.title),
+      cst_encode_opt_String(raw.author),
+      cst_encode_String(raw.language),
+      cst_encode_String(raw.format),
+      cst_encode_String(raw.downloadUrl),
+      cst_encode_opt_String(raw.sha256),
+      cst_encode_opt_box_autoadd_u_64(raw.sizeBytes),
+      cst_encode_bool(raw.isInstalled),
     ].jsify()!;
   }
 
@@ -354,6 +519,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_u_64(BigInt raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return castNativeBigInt(raw);
+  }
+
+  @protected
   JSAny cst_encode_verse_dto(VerseDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -369,6 +540,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   bool cst_encode_bool(bool raw);
+
+  @protected
+  double cst_encode_f_32(double raw);
 
   @protected
   int cst_encode_i_32(int raw);
@@ -389,6 +563,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_StreamSink_download_progress_dto_Dco(
+    RustStreamSink<DownloadProgressDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_String(String self, SseSerializer serializer);
 
   @protected
@@ -404,16 +584,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_remote_module_dto(
+    RemoteModuleDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_search_filters_dto(
     SearchFiltersDto self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_commentary_entry_dto(
     CommentaryEntryDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_download_progress_dto(
+    DownloadProgressDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -431,6 +629,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_module_source_dto(
+    List<ModuleSourceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_module_summary(
     List<ModuleSummary> self,
     SseSerializer serializer,
@@ -439,6 +643,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_remote_module_dto(
+    List<RemoteModuleDto> self,
     SseSerializer serializer,
   );
 
@@ -452,6 +662,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_verse_dto(List<VerseDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_module_source_dto(
+    ModuleSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_module_summary(ModuleSummary self, SseSerializer serializer);
 
   @protected
@@ -461,8 +677,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_parsed_reference_dto(
     ParsedReferenceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_remote_module_dto(
+    RemoteModuleDto self,
     SseSerializer serializer,
   );
 
@@ -479,6 +704,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_u_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
 
   @protected
@@ -492,6 +720,36 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
 class RustLibWire implements BaseWire {
   RustLibWire.fromExternalLibrary(ExternalLibrary lib);
+
+  void wire__crate__api__registry__add_module_source(
+    NativePortType port_,
+    String name,
+    String url,
+    String source_format,
+  ) => wasmModule.wire__crate__api__registry__add_module_source(
+    port_,
+    name,
+    url,
+    source_format,
+  );
+
+  void wire__crate__api__registry__download_and_install_module(
+    NativePortType port_,
+    JSAny remote,
+    String sink,
+  ) => wasmModule.wire__crate__api__registry__download_and_install_module(
+    port_,
+    remote,
+    sink,
+  );
+
+  void wire__crate__api__registry__fetch_remote_catalog(
+    NativePortType port_,
+    String? source_id,
+  ) => wasmModule.wire__crate__api__registry__fetch_remote_catalog(
+    port_,
+    source_id,
+  );
 
   void wire__crate__api__bible__get_books(
     NativePortType port_,
@@ -540,6 +798,9 @@ class RustLibWire implements BaseWire {
     String notes_dir,
   ) => wasmModule.wire__crate__api__app__init_app(port_, data_dir, notes_dir);
 
+  void wire__crate__api__registry__list_module_sources(NativePortType port_) =>
+      wasmModule.wire__crate__api__registry__list_module_sources(port_);
+
   void wire__crate__api__bible__list_modules(
     NativePortType port_,
     String? module_type,
@@ -559,6 +820,14 @@ class RustLibWire implements BaseWire {
     book_number,
     chapter,
     verse,
+  );
+
+  void wire__crate__api__registry__remove_module_source(
+    NativePortType port_,
+    String source_id,
+  ) => wasmModule.wire__crate__api__registry__remove_module_source(
+    port_,
+    source_id,
   );
 
   void wire__crate__api__study__search_global(
@@ -592,6 +861,24 @@ external RustLibWasmModule get wasmModule;
 @JS()
 @anonymous
 extension type RustLibWasmModule._(JSObject _) implements JSObject {
+  external void wire__crate__api__registry__add_module_source(
+    NativePortType port_,
+    String name,
+    String url,
+    String source_format,
+  );
+
+  external void wire__crate__api__registry__download_and_install_module(
+    NativePortType port_,
+    JSAny remote,
+    String sink,
+  );
+
+  external void wire__crate__api__registry__fetch_remote_catalog(
+    NativePortType port_,
+    String? source_id,
+  );
+
   external void wire__crate__api__bible__get_books(
     NativePortType port_,
     String module_id,
@@ -624,6 +911,10 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String notes_dir,
   );
 
+  external void wire__crate__api__registry__list_module_sources(
+    NativePortType port_,
+  );
+
   external void wire__crate__api__bible__list_modules(
     NativePortType port_,
     String? module_type,
@@ -637,6 +928,11 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     int book_number,
     int chapter,
     int verse,
+  );
+
+  external void wire__crate__api__registry__remove_module_source(
+    NativePortType port_,
+    String source_id,
   );
 
   external void wire__crate__api__study__search_global(

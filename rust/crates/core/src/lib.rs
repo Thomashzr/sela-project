@@ -1,6 +1,7 @@
 pub mod error;
 pub mod modules;
 pub mod parser;
+pub mod registry;
 pub mod search;
 pub mod state;
 pub mod storage;
@@ -11,6 +12,18 @@ pub use modules::{
     CommentaryEntry, MyBibleModuleType, Verse,
 };
 pub use parser::{parse_reference, CanonicalBook, ParsedReference};
+pub use registry::{
+    add_module_source, add_module_source_in_conn, download_and_install_module,
+    ensure_default_module_source, extract_sqlite_from_zip_safely, fetch_remote_catalog,
+    hydrate_installed_flags, install_downloaded_file, list_module_sources,
+    list_module_sources_in_conn, parse_manifest, parse_mybible_registry_manifest,
+    parse_sela_v1_manifest, remove_module_source, remove_module_source_in_conn, sanitize_module_id,
+    touch_module_source_synced, validate_http_url, verify_sha256_file, DownloadProgress,
+    ModuleSource, RemoteModule, DEFAULT_PUBLIC_SOURCE_FORMAT, DEFAULT_PUBLIC_SOURCE_ID,
+    DEFAULT_PUBLIC_SOURCE_NAME, DEFAULT_PUBLIC_SOURCE_URL, STAGE_DONE, STAGE_DOWNLOADING,
+    STAGE_ERROR, STAGE_EXTRACTING, STAGE_INDEXING, STAGE_VERIFYING, VALID_MODULE_FORMATS,
+    VALID_MODULE_TYPES, VALID_SOURCE_FORMATS,
+};
 pub use search::{
     clear_fts_source, index_documents_in_batches, index_module, sanitize_fts5_query, search_global,
     FtsDocument, SearchFilters, SearchHit, FTS_BATCH_SIZE,

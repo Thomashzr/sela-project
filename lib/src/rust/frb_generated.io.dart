@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/registry.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -27,6 +28,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   AnyhowException dco_decode_AnyhowException(dynamic raw);
 
   @protected
+  RustStreamSink<DownloadProgressDto>
+  dco_decode_StreamSink_download_progress_dto_Dco(dynamic raw);
+
+  @protected
   String dco_decode_String(dynamic raw);
 
   @protected
@@ -42,10 +47,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_box_autoadd_i_32(dynamic raw);
 
   @protected
+  RemoteModuleDto dco_decode_box_autoadd_remote_module_dto(dynamic raw);
+
+  @protected
   SearchFiltersDto dco_decode_box_autoadd_search_filters_dto(dynamic raw);
 
   @protected
+  BigInt dco_decode_box_autoadd_u_64(dynamic raw);
+
+  @protected
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
+
+  @protected
+  DownloadProgressDto dco_decode_download_progress_dto(dynamic raw);
+
+  @protected
+  double dco_decode_f_32(dynamic raw);
 
   @protected
   int dco_decode_i_32(dynamic raw);
@@ -60,16 +77,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw);
 
   @protected
+  List<ModuleSourceDto> dco_decode_list_module_source_dto(dynamic raw);
+
+  @protected
   List<ModuleSummary> dco_decode_list_module_summary(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
 
   @protected
+  List<RemoteModuleDto> dco_decode_list_remote_module_dto(dynamic raw);
+
+  @protected
   List<SearchHitDto> dco_decode_list_search_hit_dto(dynamic raw);
 
   @protected
   List<VerseDto> dco_decode_list_verse_dto(dynamic raw);
+
+  @protected
+  ModuleSourceDto dco_decode_module_source_dto(dynamic raw);
 
   @protected
   ModuleSummary dco_decode_module_summary(dynamic raw);
@@ -81,7 +107,13 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? dco_decode_opt_box_autoadd_i_32(dynamic raw);
 
   @protected
+  BigInt? dco_decode_opt_box_autoadd_u_64(dynamic raw);
+
+  @protected
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw);
+
+  @protected
+  RemoteModuleDto dco_decode_remote_module_dto(dynamic raw);
 
   @protected
   SearchFiltersDto dco_decode_search_filters_dto(dynamic raw);
@@ -91,6 +123,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int dco_decode_u_32(dynamic raw);
+
+  @protected
+  BigInt dco_decode_u_64(dynamic raw);
 
   @protected
   int dco_decode_u_8(dynamic raw);
@@ -103,6 +138,10 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   AnyhowException sse_decode_AnyhowException(SseDeserializer deserializer);
+
+  @protected
+  RustStreamSink<DownloadProgressDto>
+  sse_decode_StreamSink_download_progress_dto_Dco(SseDeserializer deserializer);
 
   @protected
   String sse_decode_String(SseDeserializer deserializer);
@@ -120,14 +159,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  RemoteModuleDto sse_decode_box_autoadd_remote_module_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   SearchFiltersDto sse_decode_box_autoadd_search_filters_dto(
     SseDeserializer deserializer,
   );
 
   @protected
+  BigInt sse_decode_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   CommentaryEntryDto sse_decode_commentary_entry_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  DownloadProgressDto sse_decode_download_progress_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
   int sse_decode_i_32(SseDeserializer deserializer);
@@ -144,6 +199,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  List<ModuleSourceDto> sse_decode_list_module_source_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<ModuleSummary> sse_decode_list_module_summary(
     SseDeserializer deserializer,
   );
@@ -152,12 +212,20 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   Uint8List sse_decode_list_prim_u_8_strict(SseDeserializer deserializer);
 
   @protected
+  List<RemoteModuleDto> sse_decode_list_remote_module_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   List<SearchHitDto> sse_decode_list_search_hit_dto(
     SseDeserializer deserializer,
   );
 
   @protected
   List<VerseDto> sse_decode_list_verse_dto(SseDeserializer deserializer);
+
+  @protected
+  ModuleSourceDto sse_decode_module_source_dto(SseDeserializer deserializer);
 
   @protected
   ModuleSummary sse_decode_module_summary(SseDeserializer deserializer);
@@ -169,9 +237,15 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer);
 
   @protected
+  BigInt? sse_decode_opt_box_autoadd_u_64(SseDeserializer deserializer);
+
+  @protected
   ParsedReferenceDto sse_decode_parsed_reference_dto(
     SseDeserializer deserializer,
   );
+
+  @protected
+  RemoteModuleDto sse_decode_remote_module_dto(SseDeserializer deserializer);
 
   @protected
   SearchFiltersDto sse_decode_search_filters_dto(SseDeserializer deserializer);
@@ -181,6 +255,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
+
+  @protected
+  BigInt sse_decode_u_64(SseDeserializer deserializer);
 
   @protected
   int sse_decode_u_8(SseDeserializer deserializer);
@@ -200,6 +277,22 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_list_prim_u_8_strict>
+  cst_encode_StreamSink_download_progress_dto_Dco(
+    RustStreamSink<DownloadProgressDto> raw,
+  ) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return cst_encode_String(
+      raw.setupAndSerialize(
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_download_progress_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+      ),
+    );
+  }
+
+  @protected
   ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_encode_String(String raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return cst_encode_list_prim_u_8_strict(utf8.encoder.convert(raw));
@@ -212,12 +305,27 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_remote_module_dto>
+  cst_encode_box_autoadd_remote_module_dto(RemoteModuleDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ptr = wire.cst_new_box_autoadd_remote_module_dto();
+    cst_api_fill_to_wire_remote_module_dto(raw, ptr.ref);
+    return ptr;
+  }
+
+  @protected
   ffi.Pointer<wire_cst_search_filters_dto>
   cst_encode_box_autoadd_search_filters_dto(SearchFiltersDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     final ptr = wire.cst_new_box_autoadd_search_filters_dto();
     cst_api_fill_to_wire_search_filters_dto(raw, ptr.ref);
     return ptr;
+  }
+
+  @protected
+  ffi.Pointer<ffi.Uint64> cst_encode_box_autoadd_u_64(BigInt raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return wire.cst_new_box_autoadd_u_64(cst_encode_u_64(raw));
   }
 
   @protected
@@ -254,6 +362,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_list_module_source_dto>
+  cst_encode_list_module_source_dto(List<ModuleSourceDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_module_source_dto(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_module_source_dto(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
   ffi.Pointer<wire_cst_list_module_summary> cst_encode_list_module_summary(
     List<ModuleSummary> raw,
   ) {
@@ -272,6 +391,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     // Codec=Cst (C-struct based), see doc to use other codecs
     final ans = wire.cst_new_list_prim_u_8_strict(raw.length);
     ans.ref.ptr.asTypedList(raw.length).setAll(0, raw);
+    return ans;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_list_remote_module_dto>
+  cst_encode_list_remote_module_dto(List<RemoteModuleDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_remote_module_dto(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_remote_module_dto(raw[i], ans.ref.ptr[i]);
+    }
     return ans;
   }
 
@@ -314,6 +444,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<ffi.Uint64> cst_encode_opt_box_autoadd_u_64(BigInt? raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw == null ? ffi.nullptr : cst_encode_box_autoadd_u_64(raw);
+  }
+
+  @protected
+  int cst_encode_u_64(BigInt raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.toSigned(64).toInt();
+  }
+
+  @protected
   void cst_api_fill_to_wire_app_info(
     AppInfo apiObj,
     wire_cst_app_info wireObj,
@@ -337,6 +479,14 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_box_autoadd_remote_module_dto(
+    RemoteModuleDto apiObj,
+    ffi.Pointer<wire_cst_remote_module_dto> wireObj,
+  ) {
+    cst_api_fill_to_wire_remote_module_dto(apiObj, wireObj.ref);
+  }
+
+  @protected
   void cst_api_fill_to_wire_box_autoadd_search_filters_dto(
     SearchFiltersDto apiObj,
     ffi.Pointer<wire_cst_search_filters_dto> wireObj,
@@ -353,6 +503,30 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.module_short_name = cst_encode_String(apiObj.moduleShortName);
     wireObj.range_label = cst_encode_String(apiObj.rangeLabel);
     wireObj.html_content = cst_encode_String(apiObj.htmlContent);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_download_progress_dto(
+    DownloadProgressDto apiObj,
+    wire_cst_download_progress_dto wireObj,
+  ) {
+    wireObj.module_id = cst_encode_String(apiObj.moduleId);
+    wireObj.stage = cst_encode_String(apiObj.stage);
+    wireObj.progress_pct = cst_encode_f_32(apiObj.progressPct);
+    wireObj.message = cst_encode_String(apiObj.message);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_module_source_dto(
+    ModuleSourceDto apiObj,
+    wire_cst_module_source_dto wireObj,
+  ) {
+    wireObj.id = cst_encode_String(apiObj.id);
+    wireObj.name = cst_encode_String(apiObj.name);
+    wireObj.url = cst_encode_String(apiObj.url);
+    wireObj.source_format = cst_encode_String(apiObj.sourceFormat);
+    wireObj.enabled = cst_encode_bool(apiObj.enabled);
+    wireObj.last_synced_at = cst_encode_opt_String(apiObj.lastSyncedAt);
   }
 
   @protected
@@ -378,6 +552,25 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.verse_start = cst_encode_opt_box_autoadd_i_32(apiObj.verseStart);
     wireObj.verse_end = cst_encode_opt_box_autoadd_i_32(apiObj.verseEnd);
     wireObj.normalized_label = cst_encode_String(apiObj.normalizedLabel);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_remote_module_dto(
+    RemoteModuleDto apiObj,
+    wire_cst_remote_module_dto wireObj,
+  ) {
+    wireObj.id = cst_encode_String(apiObj.id);
+    wireObj.source_id = cst_encode_String(apiObj.sourceId);
+    wireObj.module_type = cst_encode_String(apiObj.moduleType);
+    wireObj.short_name = cst_encode_String(apiObj.shortName);
+    wireObj.title = cst_encode_String(apiObj.title);
+    wireObj.author = cst_encode_opt_String(apiObj.author);
+    wireObj.language = cst_encode_String(apiObj.language);
+    wireObj.format = cst_encode_String(apiObj.format);
+    wireObj.download_url = cst_encode_String(apiObj.downloadUrl);
+    wireObj.sha256 = cst_encode_opt_String(apiObj.sha256);
+    wireObj.size_bytes = cst_encode_opt_box_autoadd_u_64(apiObj.sizeBytes);
+    wireObj.is_installed = cst_encode_bool(apiObj.isInstalled);
   }
 
   @protected
@@ -423,6 +616,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   bool cst_encode_bool(bool raw);
 
   @protected
+  double cst_encode_f_32(double raw);
+
+  @protected
   int cst_encode_i_32(int raw);
 
   @protected
@@ -437,6 +633,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_AnyhowException(
     AnyhowException self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_StreamSink_download_progress_dto_Dco(
+    RustStreamSink<DownloadProgressDto> self,
     SseSerializer serializer,
   );
 
@@ -456,16 +658,34 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_box_autoadd_remote_module_dto(
+    RemoteModuleDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_box_autoadd_search_filters_dto(
     SearchFiltersDto self,
     SseSerializer serializer,
   );
 
   @protected
+  void sse_encode_box_autoadd_u_64(BigInt self, SseSerializer serializer);
+
+  @protected
   void sse_encode_commentary_entry_dto(
     CommentaryEntryDto self,
     SseSerializer serializer,
   );
+
+  @protected
+  void sse_encode_download_progress_dto(
+    DownloadProgressDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
@@ -483,6 +703,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_list_module_source_dto(
+    List<ModuleSourceDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_list_module_summary(
     List<ModuleSummary> self,
     SseSerializer serializer,
@@ -491,6 +717,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_prim_u_8_strict(
     Uint8List self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_remote_module_dto(
+    List<RemoteModuleDto> self,
     SseSerializer serializer,
   );
 
@@ -504,6 +736,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_list_verse_dto(List<VerseDto> self, SseSerializer serializer);
 
   @protected
+  void sse_encode_module_source_dto(
+    ModuleSourceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_module_summary(ModuleSummary self, SseSerializer serializer);
 
   @protected
@@ -513,8 +751,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer);
 
   @protected
+  void sse_encode_opt_box_autoadd_u_64(BigInt? self, SseSerializer serializer);
+
+  @protected
   void sse_encode_parsed_reference_dto(
     ParsedReferenceDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_remote_module_dto(
+    RemoteModuleDto self,
     SseSerializer serializer,
   );
 
@@ -529,6 +776,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_u_64(BigInt self, SseSerializer serializer);
 
   @protected
   void sse_encode_u_8(int self, SseSerializer serializer);
@@ -576,6 +826,96 @@ class RustLibWire implements BaseWire {
       );
   late final _store_dart_post_cobject = _store_dart_post_cobjectPtr
       .asFunction<void Function(DartPostCObjectFnType)>();
+
+  void wire__crate__api__registry__add_module_source(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> name,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> url,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> source_format,
+  ) {
+    return _wire__crate__api__registry__add_module_source(
+      port_,
+      name,
+      url,
+      source_format,
+    );
+  }
+
+  late final _wire__crate__api__registry__add_module_sourcePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__registry__add_module_source');
+  late final _wire__crate__api__registry__add_module_source =
+      _wire__crate__api__registry__add_module_sourcePtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__registry__download_and_install_module(
+    int port_,
+    ffi.Pointer<wire_cst_remote_module_dto> remote,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> sink,
+  ) {
+    return _wire__crate__api__registry__download_and_install_module(
+      port_,
+      remote,
+      sink,
+    );
+  }
+
+  late final _wire__crate__api__registry__download_and_install_modulePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_remote_module_dto>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__registry__download_and_install_module');
+  late final _wire__crate__api__registry__download_and_install_module =
+      _wire__crate__api__registry__download_and_install_modulePtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_remote_module_dto>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__registry__fetch_remote_catalog(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> source_id,
+  ) {
+    return _wire__crate__api__registry__fetch_remote_catalog(port_, source_id);
+  }
+
+  late final _wire__crate__api__registry__fetch_remote_catalogPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__registry__fetch_remote_catalog');
+  late final _wire__crate__api__registry__fetch_remote_catalog =
+      _wire__crate__api__registry__fetch_remote_catalogPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
 
   void wire__crate__api__bible__get_books(
     int port_,
@@ -729,6 +1069,18 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__registry__list_module_sources(int port_) {
+    return _wire__crate__api__registry__list_module_sources(port_);
+  }
+
+  late final _wire__crate__api__registry__list_module_sourcesPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_sela_wire__crate__api__registry__list_module_sources',
+      );
+  late final _wire__crate__api__registry__list_module_sources =
+      _wire__crate__api__registry__list_module_sourcesPtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__bible__list_modules(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> module_type,
@@ -796,6 +1148,28 @@ class RustLibWire implements BaseWire {
   late final _wire__crate__api__study__remove_highlight =
       _wire__crate__api__study__remove_highlightPtr
           .asFunction<void Function(int, int, int, int)>();
+
+  void wire__crate__api__registry__remove_module_source(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> source_id,
+  ) {
+    return _wire__crate__api__registry__remove_module_source(port_, source_id);
+  }
+
+  late final _wire__crate__api__registry__remove_module_sourcePtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__registry__remove_module_source');
+  late final _wire__crate__api__registry__remove_module_source =
+      _wire__crate__api__registry__remove_module_sourcePtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
 
   void wire__crate__api__study__search_global(
     int port_,
@@ -884,6 +1258,19 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_i_32 = _cst_new_box_autoadd_i_32Ptr
       .asFunction<ffi.Pointer<ffi.Int32> Function(int)>();
 
+  ffi.Pointer<wire_cst_remote_module_dto>
+  cst_new_box_autoadd_remote_module_dto() {
+    return _cst_new_box_autoadd_remote_module_dto();
+  }
+
+  late final _cst_new_box_autoadd_remote_module_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<ffi.Pointer<wire_cst_remote_module_dto> Function()>
+      >('frbgen_sela_cst_new_box_autoadd_remote_module_dto');
+  late final _cst_new_box_autoadd_remote_module_dto =
+      _cst_new_box_autoadd_remote_module_dtoPtr
+          .asFunction<ffi.Pointer<wire_cst_remote_module_dto> Function()>();
+
   ffi.Pointer<wire_cst_search_filters_dto>
   cst_new_box_autoadd_search_filters_dto() {
     return _cst_new_box_autoadd_search_filters_dto();
@@ -896,6 +1283,17 @@ class RustLibWire implements BaseWire {
   late final _cst_new_box_autoadd_search_filters_dto =
       _cst_new_box_autoadd_search_filters_dtoPtr
           .asFunction<ffi.Pointer<wire_cst_search_filters_dto> Function()>();
+
+  ffi.Pointer<ffi.Uint64> cst_new_box_autoadd_u_64(int value) {
+    return _cst_new_box_autoadd_u_64(value);
+  }
+
+  late final _cst_new_box_autoadd_u_64Ptr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Uint64> Function(ffi.Uint64)>>(
+        'frbgen_sela_cst_new_box_autoadd_u_64',
+      );
+  late final _cst_new_box_autoadd_u_64 = _cst_new_box_autoadd_u_64Ptr
+      .asFunction<ffi.Pointer<ffi.Uint64> Function(int)>();
 
   ffi.Pointer<wire_cst_list_String> cst_new_list_String(int len) {
     return _cst_new_list_String(len);
@@ -940,6 +1338,24 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_list_commentary_entry_dto> Function(int)
           >();
 
+  ffi.Pointer<wire_cst_list_module_source_dto> cst_new_list_module_source_dto(
+    int len,
+  ) {
+    return _cst_new_list_module_source_dto(len);
+  }
+
+  late final _cst_new_list_module_source_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_module_source_dto> Function(ffi.Int32)
+        >
+      >('frbgen_sela_cst_new_list_module_source_dto');
+  late final _cst_new_list_module_source_dto =
+      _cst_new_list_module_source_dtoPtr
+          .asFunction<
+            ffi.Pointer<wire_cst_list_module_source_dto> Function(int)
+          >();
+
   ffi.Pointer<wire_cst_list_module_summary> cst_new_list_module_summary(
     int len,
   ) {
@@ -969,6 +1385,24 @@ class RustLibWire implements BaseWire {
       >('frbgen_sela_cst_new_list_prim_u_8_strict');
   late final _cst_new_list_prim_u_8_strict = _cst_new_list_prim_u_8_strictPtr
       .asFunction<ffi.Pointer<wire_cst_list_prim_u_8_strict> Function(int)>();
+
+  ffi.Pointer<wire_cst_list_remote_module_dto> cst_new_list_remote_module_dto(
+    int len,
+  ) {
+    return _cst_new_list_remote_module_dto(len);
+  }
+
+  late final _cst_new_list_remote_module_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_remote_module_dto> Function(ffi.Int32)
+        >
+      >('frbgen_sela_cst_new_list_remote_module_dto');
+  late final _cst_new_list_remote_module_dto =
+      _cst_new_list_remote_module_dtoPtr
+          .asFunction<
+            ffi.Pointer<wire_cst_list_remote_module_dto> Function(int)
+          >();
 
   ffi.Pointer<wire_cst_list_search_hit_dto> cst_new_list_search_hit_dto(
     int len,
@@ -1030,6 +1464,33 @@ final class wire_cst_list_prim_u_8_strict extends ffi.Struct {
   external int len;
 }
 
+final class wire_cst_remote_module_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> source_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> module_type;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> short_name;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> title;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> author;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> language;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> format;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> download_url;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> sha256;
+
+  external ffi.Pointer<ffi.Uint64> size_bytes;
+
+  @ffi.Bool()
+  external bool is_installed;
+}
+
 final class wire_cst_list_String extends ffi.Struct {
   external ffi.Pointer<ffi.Pointer<wire_cst_list_prim_u_8_strict>> ptr;
 
@@ -1085,6 +1546,28 @@ final class wire_cst_list_commentary_entry_dto extends ffi.Struct {
   external int len;
 }
 
+final class wire_cst_module_source_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> name;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> url;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> source_format;
+
+  @ffi.Bool()
+  external bool enabled;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> last_synced_at;
+}
+
+final class wire_cst_list_module_source_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_module_source_dto> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_module_summary extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
 
@@ -1102,6 +1585,13 @@ final class wire_cst_module_summary extends ffi.Struct {
 
 final class wire_cst_list_module_summary extends ffi.Struct {
   external ffi.Pointer<wire_cst_module_summary> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
+final class wire_cst_list_remote_module_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_remote_module_dto> ptr;
 
   @ffi.Int32()
   external int len;
@@ -1163,6 +1653,17 @@ final class wire_cst_app_info extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> data_dir;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> notes_dir;
+}
+
+final class wire_cst_download_progress_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> module_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> stage;
+
+  @ffi.Float()
+  external double progress_pct;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> message;
 }
 
 final class wire_cst_parsed_reference_dto extends ffi.Struct {
