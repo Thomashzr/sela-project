@@ -1,0 +1,507 @@
+use std::collections::HashMap;
+use std::path::Path;
+
+use rusqlite::{params, Connection, OptionalExtension};
+use serde::{Deserialize, Serialize};
+use tracing::debug;
+
+use crate::error::CoreResult;
+
+/// Versión actual del esquema migrado en `user_data.sqlite3`.
+pub const CURRENT_SCHEMA_VERSION: i32 = 1;
+
+const PRAGMAS_SQL: &str = r#"
+PRAGMA journal_mode = WAL;
+PRAGMA synchronous = NORMAL;
+PRAGMA foreign_keys = ON;
+PRAGMA temp_store = MEMORY;
+"#;
+
+const MIGRATION_V1_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS module_sources (
+    id              TEXT PRIMARY KEY,
+    name            TEXT NOT NULL,
+    url             TEXT NOT NULL UNIQUE,
+    source_format   TEXT NOT NULL DEFAULT 'sela_v1' CHECK (source_format IN (
+                        'sela_v1', 'mybible_registry'
+                    )),
+    enabled         INTEGER NOT NULL DEFAULT 1,
+    last_synced_at  TEXT,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS modules (
+    id              TEXT PRIMARY KEY,
+    module_type     TEXT NOT NULL CHECK (module_type IN (
+                        'bible', 'commentary', 'dictionary', 'pdf', 'epub'
+                    )),
+    title           TEXT NOT NULL,
+    short_name      TEXT NOT NULL,
+    language        TEXT NOT NULL DEFAULT 'es',
+    author          TEXT,
+    source_id       TEXT REFERENCES module_sources(id) ON DELETE SET NULL,
+    file_path       TEXT NOT NULL UNIQUE,
+    file_hash       TEXT NOT NULL,
+    is_indexed      INTEGER NOT NULL DEFAULT 0,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+CREATE TABLE IF NOT EXISTS highlights (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    book_number     INTEGER NOT NULL,
+    chapter         INTEGER NOT NULL,
+    verse           INTEGER NOT NULL,
+    category        TEXT NOT NULL CHECK (category IN (
+                        'promesa', 'profecia', 'doctrina', 'aplicacion', 'investigar', 'otro'
+                    )),
+    color_hex       TEXT NOT NULL,
+    short_note      TEXT,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(book_number, chapter, verse)
+);
+
+CREATE INDEX IF NOT EXISTS idx_highlights_ref ON highlights(book_number, chapter, verse);
+CREATE INDEX IF NOT EXISTS idx_highlights_cat ON highlights(category);
+"#;
+
+/// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct ModuleSummary {
+    pub id: String,
+    pub module_type: String,
+    pub title: String,
+    pub short_name: String,
+    pub language: String,
+    pub is_indexed: bool,
+}
+
+/// Registro completo de un módulo persistido en `user_data.sqlite3`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct StoredModule {
+    pub id: String,
+    pub module_type: String,
+    pub title: String,
+    pub short_name: String,
+    pub language: String,
+    pub author: Option<String>,
+    pub source_id: Option<String>,
+    pub file_path: String,
+    pub file_hash: String,
+    pub is_indexed: bool,
+}
+
+impl StoredModule {
+    /// Convierte el registro interno al resumen público expuesto por el motor.
+    pub fn into_summary(self) -> ModuleSummary {
+        ModuleSummary {
+            id: self.id,
+            module_type: self.module_type,
+            title: self.title,
+            short_name: self.short_name,
+            language: self.language,
+            is_indexed: self.is_indexed,
+        }
+    }
+}
+
+/// Datos de entrada para registrar o actualizar un módulo en `user_data.sqlite3`.
+#[derive(Debug, Clone)]
+pub struct NewModuleRecord<'a> {
+    pub id: &'a str,
+    pub module_type: &'a str,
+    pub title: &'a str,
+    pub short_name: &'a str,
+    pub language: &'a str,
+    pub author: Option<&'a str>,
+    pub source_id: Option<&'a str>,
+    pub file_path: &'a str,
+    pub file_hash: &'a str,
+    pub is_indexed: bool,
+}
+
+/// Información mínima de un subrayado para hidratar versículos en `get_chapter`.
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct HighlightBadge {
+    pub category: String,
+    pub color_hex: String,
+}
+
+/// Abre (o crea) `user_data.sqlite3`, aplica pragmas recomendados y ejecuta migraciones pendientes.
+pub fn open_user_db(path: &Path) -> CoreResult<Connection> {
+    let mut conn = Connection::open(path)?;
+    configure_and_migrate(&mut conn)?;
+    debug!(path = %path.display(), "Base user_data.sqlite3 abierta y migrada");
+    Ok(conn)
+}
+
+/// Abre una base `user_data` en memoria con pragmas y migraciones aplicadas (útil para tests).
+pub fn open_in_memory_user_db() -> CoreResult<Connection> {
+    let mut conn = Connection::open_in_memory()?;
+    configure_and_migrate(&mut conn)?;
+    Ok(conn)
+}
+
+fn configure_and_migrate(conn: &mut Connection) -> CoreResult<()> {
+    conn.execute_batch(PRAGMAS_SQL)?;
+    migrate_user_db(conn)?;
+    Ok(())
+}
+
+/// Ejecuta migraciones versionadas idempotentes utilizando `PRAGMA user_version`.
+pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
+    let current_version: i32 = conn.query_row("PRAGMA user_version", [], |row| row.get(0))?;
+
+    if current_version < 1 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V1_SQL)?;
+        tx.execute_batch("PRAGMA user_version = 1;")?;
+        tx.commit()?;
+        debug!("Migración v1 aplicada en user_data.sqlite3");
+    }
+
+    Ok(())
+}
+
+/// Inserta o actualiza un módulo instalado en la tabla `modules`.
+pub fn insert_or_update_module(conn: &Connection, record: &NewModuleRecord<'_>) -> CoreResult<()> {
+    let is_indexed_int: i32 = i32::from(record.is_indexed);
+    conn.execute(
+        r#"
+        INSERT INTO modules (
+            id, module_type, title, short_name, language,
+            author, source_id, file_path, file_hash, is_indexed
+        ) VALUES (?1, ?2, ?3, ?4, ?5, ?6, ?7, ?8, ?9, ?10)
+        ON CONFLICT(id) DO UPDATE SET
+            module_type = excluded.module_type,
+            title       = excluded.title,
+            short_name  = excluded.short_name,
+            language    = excluded.language,
+            author      = excluded.author,
+            source_id   = excluded.source_id,
+            file_path   = excluded.file_path,
+            file_hash   = excluded.file_hash,
+            is_indexed  = excluded.is_indexed,
+            updated_at  = datetime('now')
+        "#,
+        params![
+            record.id,
+            record.module_type,
+            record.title,
+            record.short_name,
+            record.language,
+            record.author,
+            record.source_id,
+            record.file_path,
+            record.file_hash,
+            is_indexed_int,
+        ],
+    )?;
+    Ok(())
+}
+
+/// Lista los módulos registrados, filtrando opcionalmente por `module_type`.
+pub fn list_modules(
+    conn: &Connection,
+    module_type: Option<&str>,
+) -> CoreResult<Vec<ModuleSummary>> {
+    let filter = module_type.map(str::trim).filter(|s| !s.is_empty());
+
+    let mut modules = Vec::new();
+    if let Some(mtype) = filter {
+        let mut stmt = conn.prepare(
+            r#"
+            SELECT id, module_type, title, short_name, language, is_indexed
+            FROM modules
+            WHERE module_type = ?1
+            ORDER BY short_name COLLATE NOCASE ASC, title COLLATE NOCASE ASC
+            "#,
+        )?;
+        let rows = stmt.query_map(params![mtype], map_module_summary_row)?;
+        for row in rows {
+            modules.push(row?);
+        }
+    } else {
+        let mut stmt = conn.prepare(
+            r#"
+            SELECT id, module_type, title, short_name, language, is_indexed
+            FROM modules
+            ORDER BY module_type ASC, short_name COLLATE NOCASE ASC, title COLLATE NOCASE ASC
+            "#,
+        )?;
+        let rows = stmt.query_map([], map_module_summary_row)?;
+        for row in rows {
+            modules.push(row?);
+        }
+    }
+
+    Ok(modules)
+}
+
+/// Busca un módulo por su `id`.
+pub fn get_module_by_id(conn: &Connection, module_id: &str) -> CoreResult<Option<StoredModule>> {
+    let mut stmt = conn.prepare(
+        r#"
+        SELECT id, module_type, title, short_name, language,
+               author, source_id, file_path, file_hash, is_indexed
+        FROM modules
+        WHERE id = ?1
+        "#,
+    )?;
+    let module = stmt
+        .query_row(params![module_id], map_stored_module_row)
+        .optional()?;
+    Ok(module)
+}
+
+/// Busca un módulo por su hash SHA-256 (útil para evitar duplicados al reimportar).
+pub fn get_module_by_hash(conn: &Connection, file_hash: &str) -> CoreResult<Option<StoredModule>> {
+    let mut stmt = conn.prepare(
+        r#"
+        SELECT id, module_type, title, short_name, language,
+               author, source_id, file_path, file_hash, is_indexed
+        FROM modules
+        WHERE file_hash = ?1
+        LIMIT 1
+        "#,
+    )?;
+    let module = stmt
+        .query_row(params![file_hash], map_stored_module_row)
+        .optional()?;
+    Ok(module)
+}
+
+/// Obtiene los subrayados de un capítulo indexados por número de versículo.
+pub fn get_chapter_highlights(
+    conn: &Connection,
+    book_number: i32,
+    chapter: i32,
+) -> CoreResult<HashMap<i32, HighlightBadge>> {
+    let mut stmt = conn.prepare(
+        r#"
+        SELECT verse, category, color_hex
+        FROM highlights
+        WHERE book_number = ?1 AND chapter = ?2
+        "#,
+    )?;
+    let rows = stmt.query_map(params![book_number, chapter], |row| {
+        let verse: i32 = row.get(0)?;
+        let category: String = row.get(1)?;
+        let color_hex: String = row.get(2)?;
+        Ok((verse, HighlightBadge { category, color_hex }))
+    })?;
+
+    let mut highlights = HashMap::new();
+    for row in rows {
+        let (verse, badge) = row?;
+        highlights.insert(verse, badge);
+    }
+    Ok(highlights)
+}
+
+fn map_module_summary_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ModuleSummary> {
+    let is_indexed: i64 = row.get(5)?;
+    Ok(ModuleSummary {
+        id: row.get(0)?,
+        module_type: row.get(1)?,
+        title: row.get(2)?,
+        short_name: row.get(3)?,
+        language: row.get(4)?,
+        is_indexed: is_indexed != 0,
+    })
+}
+
+fn map_stored_module_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<StoredModule> {
+    let is_indexed: i64 = row.get(9)?;
+    Ok(StoredModule {
+        id: row.get(0)?,
+        module_type: row.get(1)?,
+        title: row.get(2)?,
+        short_name: row.get(3)?,
+        language: row.get(4)?,
+        author: row.get(5)?,
+        source_id: row.get(6)?,
+        file_path: row.get(7)?,
+        file_hash: row.get(8)?,
+        is_indexed: is_indexed != 0,
+    })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::error::CoreError;
+    use tempfile::tempdir;
+
+    #[test]
+    fn open_user_db_enables_wal_foreign_keys_and_migrates_v1_idempotently() {
+        let dir = tempdir().unwrap();
+        let db_path = dir.path().join("user_data.sqlite3");
+
+        let conn = open_user_db(&db_path).unwrap();
+
+        let journal_mode: String = conn
+            .query_row("PRAGMA journal_mode", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(journal_mode.to_ascii_lowercase(), "wal");
+
+        let foreign_keys: i32 = conn
+            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(foreign_keys, 1);
+
+        let user_version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(user_version, CURRENT_SCHEMA_VERSION);
+
+        for table in ["module_sources", "modules", "highlights"] {
+            let exists: i64 = conn
+                .query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = ?1",
+                    params![table],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(exists, 1, "falta tabla esperada: {table}");
+        }
+
+        for index in ["idx_highlights_ref", "idx_highlights_cat"] {
+            let exists: i64 = conn
+                .query_row(
+                    "SELECT count(*) FROM sqlite_master WHERE type = 'index' AND name = ?1",
+                    params![index],
+                    |r| r.get(0),
+                )
+                .unwrap();
+            assert_eq!(exists, 1, "falta índice esperado: {index}");
+        }
+
+        drop(conn);
+
+        // Segunda apertura debe ser completamente idempotente.
+        let conn2 = open_user_db(&db_path).unwrap();
+        let user_version_2: i32 = conn2
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(user_version_2, CURRENT_SCHEMA_VERSION);
+    }
+
+    #[test]
+    fn module_crud_and_filtering_work_with_parameterized_queries() {
+        let conn = open_in_memory_user_db().unwrap();
+
+        insert_or_update_module(
+            &conn,
+            &NewModuleRecord {
+                id: "rv1909",
+                module_type: "bible",
+                title: "Reina-Valera 1909",
+                short_name: "RV1909",
+                language: "es",
+                author: None,
+                source_id: None,
+                file_path: "bibles/rv1909.SQLite3",
+                file_hash: "aaaa1111",
+                is_indexed: false,
+            },
+        )
+        .unwrap();
+
+        insert_or_update_module(
+            &conn,
+            &NewModuleRecord {
+                id: "cba_es",
+                module_type: "commentary",
+                title: "Comentario Bíblico Adventista",
+                short_name: "CBA",
+                language: "es",
+                author: Some("Asociación General"),
+                source_id: None,
+                file_path: "commentaries/cba_es.commentaries.SQLite3",
+                file_hash: "bbbb2222",
+                is_indexed: true,
+            },
+        )
+        .unwrap();
+
+        let all = list_modules(&conn, None).unwrap();
+        assert_eq!(all.len(), 2);
+
+        let bibles = list_modules(&conn, Some("bible")).unwrap();
+        assert_eq!(bibles.len(), 1);
+        assert_eq!(bibles[0].id, "rv1909");
+        assert!(!bibles[0].is_indexed);
+
+        let comms = list_modules(&conn, Some("commentary")).unwrap();
+        assert_eq!(comms.len(), 1);
+        assert_eq!(comms[0].id, "cba_es");
+        assert!(comms[0].is_indexed);
+
+        let stored = get_module_by_id(&conn, "cba_es").unwrap().unwrap();
+        assert_eq!(stored.author.as_deref(), Some("Asociación General"));
+        assert_eq!(stored.file_hash, "bbbb2222");
+
+        let by_hash = get_module_by_hash(&conn, "aaaa1111").unwrap().unwrap();
+        assert_eq!(by_hash.id, "rv1909");
+    }
+
+    #[test]
+    fn chapter_highlights_returns_matching_verses_only() {
+        let conn = open_in_memory_user_db().unwrap();
+
+        conn.execute(
+            r#"
+            INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            "#,
+            params![500, 3, 16, "promesa", "#EAB308", "Amor de Dios"],
+        )
+        .unwrap();
+        conn.execute(
+            r#"
+            INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            "#,
+            params![500, 3, 17, "doctrina", "#3B82F6", None::<String>],
+        )
+        .unwrap();
+        conn.execute(
+            r#"
+            INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            "#,
+            params![500, 4, 1, "otro", "#9CA3AF", None::<String>],
+        )
+        .unwrap();
+
+        let map = get_chapter_highlights(&conn, 500, 3).unwrap();
+        assert_eq!(map.len(), 2);
+        assert_eq!(map.get(&16).unwrap().category, "promesa");
+        assert_eq!(map.get(&16).unwrap().color_hex, "#EAB308");
+        assert_eq!(map.get(&17).unwrap().category, "doctrina");
+        assert!(!map.contains_key(&1));
+    }
+
+    #[test]
+    fn enforces_check_constraint_on_invalid_module_type() {
+        let conn = open_in_memory_user_db().unwrap();
+        let err = insert_or_update_module(
+            &conn,
+            &NewModuleRecord {
+                id: "bad",
+                module_type: "unknown_type",
+                title: "Bad",
+                short_name: "BAD",
+                language: "es",
+                author: None,
+                source_id: None,
+                file_path: "bibles/bad.SQLite3",
+                file_hash: "0000",
+                is_indexed: false,
+            },
+        );
+        assert!(matches!(err, Err(CoreError::Database(_))));
+    }
+}

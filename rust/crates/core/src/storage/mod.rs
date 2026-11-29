@@ -1,7 +1,15 @@
+pub mod user_db;
+
 use rusqlite::{params, Connection};
 use tracing::{debug, warn};
 
 use crate::error::CoreError;
+
+pub use user_db::{
+    get_chapter_highlights, get_module_by_hash, get_module_by_id, insert_or_update_module,
+    list_modules as list_stored_modules, migrate_user_db, open_in_memory_user_db, open_user_db,
+    HighlightBadge, ModuleSummary, NewModuleRecord, StoredModule, CURRENT_SCHEMA_VERSION,
+};
 
 /// Verifica la salud del motor SQLite integrado y confirma que la extensión FTS5
 /// está compilada y operativa en una base de datos `:memory:`.

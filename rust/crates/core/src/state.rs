@@ -2,10 +2,11 @@ use std::fs;
 use std::io;
 use std::path::{Path, PathBuf};
 
+use rusqlite::Connection;
 use tracing::info;
 
-use crate::error::CoreError;
-use crate::storage::check_sqlite_health;
+use crate::error::{CoreError, CoreResult};
+use crate::storage::{check_sqlite_health, open_user_db};
 
 const MODULE_SUBDIRS: &[&str] = &[
     "bibles",
@@ -44,12 +45,14 @@ impl AppState {
         })
     }
 
-    /// Inicializa directorios de datos/notas y valida la salud de SQLite + FTS5.
+    /// Inicializa directorios de datos/notas, valida SQLite + FTS5 y ejecuta migraciones
+    /// de `user_data.sqlite3`.
     ///
     /// Retorna `(AppState, sqlite_version, fts5_enabled)`.
     pub fn init(data_dir: PathBuf, notes_dir: PathBuf) -> Result<(Self, String, bool), CoreError> {
         let state = Self::new(data_dir, notes_dir)?;
         let (sqlite_version, fts5_enabled) = check_sqlite_health()?;
+        let _user_db = open_user_db(&state.user_db_path())?;
 
         info!(
             data_dir = %state.data_dir.display(),
@@ -60,6 +63,11 @@ impl AppState {
         );
 
         Ok((state, sqlite_version, fts5_enabled))
+    }
+
+    /// Abre una conexión lista y migrada a `<data_dir>/user_data.sqlite3`.
+    pub fn open_user_db(&self) -> CoreResult<Connection> {
+        open_user_db(&self.user_db_path())
     }
 
     /// Ruta raíz de datos de la aplicación.
@@ -134,6 +142,16 @@ mod tests {
 
         assert!(!sqlite_version.trim().is_empty());
         assert!(fts5_enabled);
+        assert!(
+            state.user_db_path().is_file(),
+            "AppState::init debe crear y migrar user_data.sqlite3"
+        );
+
+        let conn = state.open_user_db().expect("abrir user_data.sqlite3");
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .expect("leer user_version");
+        assert_eq!(version, crate::storage::CURRENT_SCHEMA_VERSION);
     }
 
     #[test]
