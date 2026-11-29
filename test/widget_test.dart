@@ -7,8 +7,11 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sela/app/sela_app.dart';
 import 'package:sela/app/theme/app_theme.dart';
 import 'package:sela/app/theme/theme_provider.dart';
+import 'package:sela/features/bible_reader/providers/bible_providers.dart';
+import 'package:sela/features/bible_reader/widgets/bible_reader_screen.dart';
 import 'package:sela/features/diagnostics/providers/app_diagnostics_provider.dart';
 import 'package:sela/features/diagnostics/widgets/diagnostics_screen.dart';
+import 'package:sela/src/rust/api/bible.dart';
 
 void main() {
   group('AppColors y AppTheme', () {
@@ -90,6 +93,20 @@ void main() {
       notesDir: '/tmp/sela-test/notes',
     );
 
+    Widget buildDiagnosticsHost() {
+      return Consumer(
+        builder: (context, ref, _) {
+          final themeMode = ref.watch(themeModeProvider);
+          return MaterialApp(
+            theme: AppTheme.light(),
+            darkTheme: AppTheme.dark(),
+            themeMode: themeMode,
+            home: const DiagnosticsScreen(),
+          );
+        },
+      );
+    }
+
     testWidgets('muestra diagnóstico del motor y alterna modo claro/oscuro', (
       WidgetTester tester,
     ) async {
@@ -98,7 +115,7 @@ void main() {
           overrides: [
             appDiagnosticsProvider.overrideWith((ref) async => sampleSummary),
           ],
-          child: const SelaApp(),
+          child: buildDiagnosticsHost(),
         ),
       );
 
@@ -145,7 +162,7 @@ void main() {
               return Future.value(sampleSummary);
             }),
           ],
-          child: const SelaApp(),
+          child: buildDiagnosticsHost(),
         ),
       );
 
@@ -164,6 +181,55 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('3.47.2'), findsOneWidget);
+    });
+  });
+
+  group('SelaApp', () {
+    testWidgets('renderiza BibleReaderScreen como pantalla inicial', (
+      WidgetTester tester,
+    ) async {
+      await tester.pumpWidget(
+        ProviderScope(
+          overrides: [
+            appDiagnosticsProvider.overrideWith(
+              (ref) async => const AppDiagnosticsSummary(
+                appVersion: '0.1.0',
+                sqliteVersion: '3.47.2',
+                fts5Enabled: true,
+                dataDir: '/tmp/sela-test',
+                notesDir: '/tmp/sela-test/notes',
+              ),
+            ),
+            bibleBridgeProvider.overrideWithValue(
+              BibleBridgeClient(
+                listModules: ({String? moduleType}) async => const [],
+                importModule: ({
+                  required String sourceFilePath,
+                  required String moduleType,
+                }) async => throw UnimplementedError(),
+                getBooks: ({required String moduleId}) async => const [],
+                getChapter: ({
+                  required String moduleId,
+                  required int bookNumber,
+                  required int chapter,
+                }) async => const [],
+                parseReference: ({required String input}) =>
+                    const ParsedReferenceDto(
+                      bookNumber: 10,
+                      chapter: 1,
+                      normalizedLabel: 'Gn 1',
+                    ),
+              ),
+            ),
+          ],
+          child: const SelaApp(),
+        ),
+      );
+
+      await tester.pumpAndSettle();
+
+      expect(find.byType(BibleReaderScreen), findsOneWidget);
+      expect(find.byType(DiagnosticsScreen), findsNothing);
     });
   });
 }

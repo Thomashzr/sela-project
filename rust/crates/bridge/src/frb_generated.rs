@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.7.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -1026041210;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 593861433;
 
 // Section: executor
 
@@ -45,6 +45,91 @@ flutter_rust_bridge::frb_generated_default_handler!();
 
 // Section: wire_funcs
 
+fn wire__crate__api__bible__get_books_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    module_id: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_books",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_module_id = module_id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::bible::get_books(api_module_id).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__bible__get_chapter_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    module_id: impl CstDecode<String>,
+    book_number: impl CstDecode<i32>,
+    chapter: impl CstDecode<i32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_chapter",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_module_id = module_id.cst_decode();
+            let api_book_number = book_number.cst_decode();
+            let api_chapter = chapter.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::bible::get_chapter(
+                            api_module_id,
+                            api_book_number,
+                            api_chapter,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__bible__import_module_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    source_file_path: impl CstDecode<String>,
+    module_type: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "import_module",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_source_file_path = source_file_path.cst_decode();
+            let api_module_type = module_type.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::bible::import_module(api_source_file_path, api_module_type)
+                                .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__app__init_app_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     data_dir: impl CstDecode<String>,
@@ -72,12 +157,62 @@ fn wire__crate__api__app__init_app_impl(
         },
     )
 }
+fn wire__crate__api__bible__list_modules_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    module_type: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_modules",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_module_type = module_type.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::bible::list_modules(api_module_type).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__bible__parse_reference_impl(
+    input: impl CstDecode<String>,
+) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_sync::<flutter_rust_bridge::for_generated::DcoCodec, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "parse_reference",
+            port: None,
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Sync,
+        },
+        move || {
+            let api_input = input.cst_decode();
+            transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                (move || {
+                    let output_ok = crate::api::bible::parse_reference(api_input)?;
+                    Ok(output_ok)
+                })(),
+            )
+        },
+    )
+}
 
 // Section: dart2rust
 
 impl CstDecode<bool> for bool {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> bool {
+        self
+    }
+}
+impl CstDecode<i32> for i32 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> i32 {
         self
     }
 }
@@ -121,10 +256,57 @@ impl SseDecode for crate::api::app::AppInfo {
     }
 }
 
+impl SseDecode for crate::api::bible::BookInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_bookNumber = <i32>::sse_decode(deserializer);
+        let mut var_shortName = <String>::sse_decode(deserializer);
+        let mut var_longName = <String>::sse_decode(deserializer);
+        let mut var_chapterCount = <i32>::sse_decode(deserializer);
+        return crate::api::bible::BookInfo {
+            book_number: var_bookNumber,
+            short_name: var_shortName,
+            long_name: var_longName,
+            chapter_count: var_chapterCount,
+        };
+    }
+}
+
 impl SseDecode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
         deserializer.cursor.read_u8().unwrap() != 0
+    }
+}
+
+impl SseDecode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+    }
+}
+
+impl SseDecode for Vec<crate::api::bible::BookInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::bible::BookInfo>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::bible::ModuleSummary> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::bible::ModuleSummary>::sse_decode(deserializer));
+        }
+        return ans_;
     }
 }
 
@@ -140,6 +322,78 @@ impl SseDecode for Vec<u8> {
     }
 }
 
+impl SseDecode for Vec<crate::api::bible::VerseDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::bible::VerseDto>::sse_decode(deserializer));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for crate::api::bible::ModuleSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_moduleType = <String>::sse_decode(deserializer);
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_shortName = <String>::sse_decode(deserializer);
+        let mut var_language = <String>::sse_decode(deserializer);
+        let mut var_isIndexed = <bool>::sse_decode(deserializer);
+        return crate::api::bible::ModuleSummary {
+            id: var_id,
+            module_type: var_moduleType,
+            title: var_title,
+            short_name: var_shortName,
+            language: var_language,
+            is_indexed: var_isIndexed,
+        };
+    }
+}
+
+impl SseDecode for Option<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<String>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for Option<i32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        if (<bool>::sse_decode(deserializer)) {
+            return Some(<i32>::sse_decode(deserializer));
+        } else {
+            return None;
+        }
+    }
+}
+
+impl SseDecode for crate::api::bible::ParsedReferenceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_bookNumber = <i32>::sse_decode(deserializer);
+        let mut var_chapter = <i32>::sse_decode(deserializer);
+        let mut var_verseStart = <Option<i32>>::sse_decode(deserializer);
+        let mut var_verseEnd = <Option<i32>>::sse_decode(deserializer);
+        let mut var_normalizedLabel = <String>::sse_decode(deserializer);
+        return crate::api::bible::ParsedReferenceDto {
+            book_number: var_bookNumber,
+            chapter: var_chapter,
+            verse_start: var_verseStart,
+            verse_end: var_verseEnd,
+            normalized_label: var_normalizedLabel,
+        };
+    }
+}
+
 impl SseDecode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -147,10 +401,25 @@ impl SseDecode for u8 {
     }
 }
 
-impl SseDecode for i32 {
+impl SseDecode for crate::api::bible::VerseDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
-        deserializer.cursor.read_i32::<NativeEndian>().unwrap()
+        let mut var_bookNumber = <i32>::sse_decode(deserializer);
+        let mut var_chapter = <i32>::sse_decode(deserializer);
+        let mut var_verse = <i32>::sse_decode(deserializer);
+        let mut var_plainText = <String>::sse_decode(deserializer);
+        let mut var_richHtml = <String>::sse_decode(deserializer);
+        let mut var_highlightCategory = <Option<String>>::sse_decode(deserializer);
+        let mut var_highlightColor = <Option<String>>::sse_decode(deserializer);
+        return crate::api::bible::VerseDto {
+            book_number: var_bookNumber,
+            chapter: var_chapter,
+            verse: var_verse,
+            plain_text: var_plainText,
+            rich_html: var_richHtml,
+            highlight_category: var_highlightCategory,
+            highlight_color: var_highlightColor,
+        };
     }
 }
 
@@ -200,6 +469,98 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::app::AppInfo> for crate::api:
         self
     }
 }
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bible::BookInfo {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.book_number.into_into_dart().into_dart(),
+            self.short_name.into_into_dart().into_dart(),
+            self.long_name.into_into_dart().into_dart(),
+            self.chapter_count.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::bible::BookInfo {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bible::BookInfo>
+    for crate::api::bible::BookInfo
+{
+    fn into_into_dart(self) -> crate::api::bible::BookInfo {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bible::ModuleSummary {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.module_type.into_into_dart().into_dart(),
+            self.title.into_into_dart().into_dart(),
+            self.short_name.into_into_dart().into_dart(),
+            self.language.into_into_dart().into_dart(),
+            self.is_indexed.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::bible::ModuleSummary
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bible::ModuleSummary>
+    for crate::api::bible::ModuleSummary
+{
+    fn into_into_dart(self) -> crate::api::bible::ModuleSummary {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bible::ParsedReferenceDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.book_number.into_into_dart().into_dart(),
+            self.chapter.into_into_dart().into_dart(),
+            self.verse_start.into_into_dart().into_dart(),
+            self.verse_end.into_into_dart().into_dart(),
+            self.normalized_label.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::bible::ParsedReferenceDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bible::ParsedReferenceDto>
+    for crate::api::bible::ParsedReferenceDto
+{
+    fn into_into_dart(self) -> crate::api::bible::ParsedReferenceDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::bible::VerseDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.book_number.into_into_dart().into_dart(),
+            self.chapter.into_into_dart().into_dart(),
+            self.verse.into_into_dart().into_dart(),
+            self.plain_text.into_into_dart().into_dart(),
+            self.rich_html.into_into_dart().into_dart(),
+            self.highlight_category.into_into_dart().into_dart(),
+            self.highlight_color.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive for crate::api::bible::VerseDto {}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::bible::VerseDto>
+    for crate::api::bible::VerseDto
+{
+    fn into_into_dart(self) -> crate::api::bible::VerseDto {
+        self
+    }
+}
 
 impl SseEncode for flutter_rust_bridge::for_generated::anyhow::Error {
     // Codec=Sse (Serialization based), see doc to use other codecs
@@ -226,10 +587,47 @@ impl SseEncode for crate::api::app::AppInfo {
     }
 }
 
+impl SseEncode for crate::api::bible::BookInfo {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.book_number, serializer);
+        <String>::sse_encode(self.short_name, serializer);
+        <String>::sse_encode(self.long_name, serializer);
+        <i32>::sse_encode(self.chapter_count, serializer);
+    }
+}
+
 impl SseEncode for bool {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
         serializer.cursor.write_u8(self as _).unwrap();
+    }
+}
+
+impl SseEncode for i32 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+    }
+}
+
+impl SseEncode for Vec<crate::api::bible::BookInfo> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::bible::BookInfo>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::bible::ModuleSummary> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::bible::ModuleSummary>::sse_encode(item, serializer);
+        }
     }
 }
 
@@ -243,6 +641,59 @@ impl SseEncode for Vec<u8> {
     }
 }
 
+impl SseEncode for Vec<crate::api::bible::VerseDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::bible::VerseDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::bible::ModuleSummary {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.module_type, serializer);
+        <String>::sse_encode(self.title, serializer);
+        <String>::sse_encode(self.short_name, serializer);
+        <String>::sse_encode(self.language, serializer);
+        <bool>::sse_encode(self.is_indexed, serializer);
+    }
+}
+
+impl SseEncode for Option<String> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <String>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for Option<i32> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <bool>::sse_encode(self.is_some(), serializer);
+        if let Some(value) = self {
+            <i32>::sse_encode(value, serializer);
+        }
+    }
+}
+
+impl SseEncode for crate::api::bible::ParsedReferenceDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.book_number, serializer);
+        <i32>::sse_encode(self.chapter, serializer);
+        <Option<i32>>::sse_encode(self.verse_start, serializer);
+        <Option<i32>>::sse_encode(self.verse_end, serializer);
+        <String>::sse_encode(self.normalized_label, serializer);
+    }
+}
+
 impl SseEncode for u8 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -250,10 +701,16 @@ impl SseEncode for u8 {
     }
 }
 
-impl SseEncode for i32 {
+impl SseEncode for crate::api::bible::VerseDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
-        serializer.cursor.write_i32::<NativeEndian>(self).unwrap();
+        <i32>::sse_encode(self.book_number, serializer);
+        <i32>::sse_encode(self.chapter, serializer);
+        <i32>::sse_encode(self.verse, serializer);
+        <String>::sse_encode(self.plain_text, serializer);
+        <String>::sse_encode(self.rich_html, serializer);
+        <Option<String>>::sse_encode(self.highlight_category, serializer);
+        <Option<String>>::sse_encode(self.highlight_color, serializer);
     }
 }
 
@@ -304,12 +761,98 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::bible::BookInfo> for wire_cst_book_info {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::BookInfo {
+            crate::api::bible::BookInfo {
+                book_number: self.book_number.cst_decode(),
+                short_name: self.short_name.cst_decode(),
+                long_name: self.long_name.cst_decode(),
+                chapter_count: self.chapter_count.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<i32> for *mut i32 {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> i32 {
+            unsafe { *flutter_rust_bridge::for_generated::box_from_leak_ptr(self) }
+        }
+    }
+    impl CstDecode<Vec<crate::api::bible::BookInfo>> for *mut wire_cst_list_book_info {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::bible::BookInfo> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::bible::ModuleSummary>> for *mut wire_cst_list_module_summary {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::bible::ModuleSummary> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
     impl CstDecode<Vec<u8>> for *mut wire_cst_list_prim_u_8_strict {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
             unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            }
+        }
+    }
+    impl CstDecode<Vec<crate::api::bible::VerseDto>> for *mut wire_cst_list_verse_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::bible::VerseDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<crate::api::bible::ModuleSummary> for wire_cst_module_summary {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::ModuleSummary {
+            crate::api::bible::ModuleSummary {
+                id: self.id.cst_decode(),
+                module_type: self.module_type.cst_decode(),
+                title: self.title.cst_decode(),
+                short_name: self.short_name.cst_decode(),
+                language: self.language.cst_decode(),
+                is_indexed: self.is_indexed.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::bible::ParsedReferenceDto> for wire_cst_parsed_reference_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::ParsedReferenceDto {
+            crate::api::bible::ParsedReferenceDto {
+                book_number: self.book_number.cst_decode(),
+                chapter: self.chapter.cst_decode(),
+                verse_start: self.verse_start.cst_decode(),
+                verse_end: self.verse_end.cst_decode(),
+                normalized_label: self.normalized_label.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::bible::VerseDto> for wire_cst_verse_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::VerseDto {
+            crate::api::bible::VerseDto {
+                book_number: self.book_number.cst_decode(),
+                chapter: self.chapter.cst_decode(),
+                verse: self.verse.cst_decode(),
+                plain_text: self.plain_text.cst_decode(),
+                rich_html: self.rich_html.cst_decode(),
+                highlight_category: self.highlight_category.cst_decode(),
+                highlight_color: self.highlight_color.cst_decode(),
             }
         }
     }
@@ -329,6 +872,99 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_book_info {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                book_number: Default::default(),
+                short_name: core::ptr::null_mut(),
+                long_name: core::ptr::null_mut(),
+                chapter_count: Default::default(),
+            }
+        }
+    }
+    impl Default for wire_cst_book_info {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_module_summary {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                id: core::ptr::null_mut(),
+                module_type: core::ptr::null_mut(),
+                title: core::ptr::null_mut(),
+                short_name: core::ptr::null_mut(),
+                language: core::ptr::null_mut(),
+                is_indexed: Default::default(),
+            }
+        }
+    }
+    impl Default for wire_cst_module_summary {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_parsed_reference_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                book_number: Default::default(),
+                chapter: Default::default(),
+                verse_start: core::ptr::null_mut(),
+                verse_end: core::ptr::null_mut(),
+                normalized_label: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_parsed_reference_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_verse_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                book_number: Default::default(),
+                chapter: Default::default(),
+                verse: Default::default(),
+                plain_text: core::ptr::null_mut(),
+                rich_html: core::ptr::null_mut(),
+                highlight_category: core::ptr::null_mut(),
+                highlight_color: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_verse_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__bible__get_books(
+        port_: i64,
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__bible__get_books_impl(port_, module_id)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__bible__get_chapter(
+        port_: i64,
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+        book_number: i32,
+        chapter: i32,
+    ) {
+        wire__crate__api__bible__get_chapter_impl(port_, module_id, book_number, chapter)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__bible__import_module(
+        port_: i64,
+        source_file_path: *mut wire_cst_list_prim_u_8_strict,
+        module_type: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__bible__import_module_impl(port_, source_file_path, module_type)
+    }
 
     #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__app__init_app(
@@ -337,6 +973,52 @@ mod io {
         notes_dir: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__app__init_app_impl(port_, data_dir, notes_dir)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__bible__list_modules(
+        port_: i64,
+        module_type: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__bible__list_modules_impl(port_, module_type)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__bible__parse_reference(
+        input: *mut wire_cst_list_prim_u_8_strict,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__bible__parse_reference_impl(input)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_box_autoadd_i_32(value: i32) -> *mut i32 {
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(value)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_list_book_info(len: i32) -> *mut wire_cst_list_book_info {
+        let wrap = wire_cst_list_book_info {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_book_info>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_list_module_summary(
+        len: i32,
+    ) -> *mut wire_cst_list_module_summary {
+        let wrap = wire_cst_list_module_summary {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_module_summary>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
     }
 
     #[no_mangle]
@@ -350,6 +1032,18 @@ mod io {
         flutter_rust_bridge::for_generated::new_leak_box_ptr(ans)
     }
 
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_list_verse_dto(len: i32) -> *mut wire_cst_list_verse_dto {
+        let wrap = wire_cst_list_verse_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_verse_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
     #[repr(C)]
     #[derive(Clone, Copy)]
     pub struct wire_cst_app_info {
@@ -361,9 +1055,65 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_book_info {
+        book_number: i32,
+        short_name: *mut wire_cst_list_prim_u_8_strict,
+        long_name: *mut wire_cst_list_prim_u_8_strict,
+        chapter_count: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_book_info {
+        ptr: *mut wire_cst_book_info,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_module_summary {
+        ptr: *mut wire_cst_module_summary,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_list_prim_u_8_strict {
         ptr: *mut u8,
         len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_verse_dto {
+        ptr: *mut wire_cst_verse_dto,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_module_summary {
+        id: *mut wire_cst_list_prim_u_8_strict,
+        module_type: *mut wire_cst_list_prim_u_8_strict,
+        title: *mut wire_cst_list_prim_u_8_strict,
+        short_name: *mut wire_cst_list_prim_u_8_strict,
+        language: *mut wire_cst_list_prim_u_8_strict,
+        is_indexed: bool,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_parsed_reference_dto {
+        book_number: i32,
+        chapter: i32,
+        verse_start: *mut i32,
+        verse_end: *mut i32,
+        normalized_label: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_verse_dto {
+        book_number: i32,
+        chapter: i32,
+        verse: i32,
+        plain_text: *mut wire_cst_list_prim_u_8_strict,
+        rich_html: *mut wire_cst_list_prim_u_8_strict,
+        highlight_category: *mut wire_cst_list_prim_u_8_strict,
+        highlight_color: *mut wire_cst_list_prim_u_8_strict,
     }
 }
 #[cfg(not(target_family = "wasm"))]
@@ -427,10 +1177,146 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::bible::BookInfo>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::BookInfo {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                4,
+                "Expected 4 elements, got {}",
+                self_.length()
+            );
+            crate::api::bible::BookInfo {
+                book_number: self_.get(0).cst_decode(),
+                short_name: self_.get(1).cst_decode(),
+                long_name: self_.get(2).cst_decode(),
+                chapter_count: self_.get(3).cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<Vec<crate::api::bible::BookInfo>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::bible::BookInfo> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::bible::ModuleSummary>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::bible::ModuleSummary> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
     impl CstDecode<Vec<u8>> for Box<[u8]> {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
             self.into_vec()
+        }
+    }
+    impl CstDecode<Vec<crate::api::bible::VerseDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::bible::VerseDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
+    impl CstDecode<crate::api::bible::ModuleSummary>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::ModuleSummary {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                6,
+                "Expected 6 elements, got {}",
+                self_.length()
+            );
+            crate::api::bible::ModuleSummary {
+                id: self_.get(0).cst_decode(),
+                module_type: self_.get(1).cst_decode(),
+                title: self_.get(2).cst_decode(),
+                short_name: self_.get(3).cst_decode(),
+                language: self_.get(4).cst_decode(),
+                is_indexed: self_.get(5).cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<Option<String>> for Option<String> {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Option<String> {
+            self.map(CstDecode::cst_decode)
+        }
+    }
+    impl CstDecode<crate::api::bible::ParsedReferenceDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::ParsedReferenceDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                5,
+                "Expected 5 elements, got {}",
+                self_.length()
+            );
+            crate::api::bible::ParsedReferenceDto {
+                book_number: self_.get(0).cst_decode(),
+                chapter: self_.get(1).cst_decode(),
+                verse_start: self_.get(2).cst_decode(),
+                verse_end: self_.get(3).cst_decode(),
+                normalized_label: self_.get(4).cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::bible::VerseDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::bible::VerseDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                7,
+                "Expected 7 elements, got {}",
+                self_.length()
+            );
+            crate::api::bible::VerseDto {
+                book_number: self_.get(0).cst_decode(),
+                chapter: self_.get(1).cst_decode(),
+                verse: self_.get(2).cst_decode(),
+                plain_text: self_.get(3).cst_decode(),
+                rich_html: self_.get(4).cst_decode(),
+                highlight_category: self_.get(5).cst_decode(),
+                highlight_color: self_.get(6).cst_decode(),
+            }
         }
     }
     impl CstDecode<flutter_rust_bridge::for_generated::anyhow::Error>
@@ -453,6 +1339,12 @@ mod web {
             self.is_truthy()
         }
     }
+    impl CstDecode<i32> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> i32 {
+            self.unchecked_into_f64() as _
+        }
+    }
     impl CstDecode<Vec<u8>> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
@@ -469,12 +1361,54 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__bible__get_books(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        module_id: String,
+    ) {
+        wire__crate__api__bible__get_books_impl(port_, module_id)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__bible__get_chapter(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        module_id: String,
+        book_number: i32,
+        chapter: i32,
+    ) {
+        wire__crate__api__bible__get_chapter_impl(port_, module_id, book_number, chapter)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__bible__import_module(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        source_file_path: String,
+        module_type: String,
+    ) {
+        wire__crate__api__bible__import_module_impl(port_, source_file_path, module_type)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__app__init_app(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         data_dir: String,
         notes_dir: String,
     ) {
         wire__crate__api__app__init_app_impl(port_, data_dir, notes_dir)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__bible__list_modules(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        module_type: Option<String>,
+    ) {
+        wire__crate__api__bible__list_modules_impl(port_, module_type)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__bible__parse_reference(
+        input: String,
+    ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
+        wire__crate__api__bible__parse_reference_impl(input)
     }
 }
 #[cfg(target_family = "wasm")]

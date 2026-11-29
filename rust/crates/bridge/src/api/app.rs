@@ -16,7 +16,6 @@ pub struct AppInfo {
 }
 
 /// Obtiene el estado compartido ya inicializado del motor `sela_core`.
-#[allow(dead_code)]
 pub(crate) fn app_state() -> anyhow::Result<Arc<AppState>> {
     APP_STATE
         .get()

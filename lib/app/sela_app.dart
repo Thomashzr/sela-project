@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../features/diagnostics/widgets/diagnostics_screen.dart';
+import '../features/bible_reader/widgets/bible_reader_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
@@ -19,7 +19,7 @@ class SelaApp extends ConsumerWidget {
       theme: AppTheme.light(),
       darkTheme: AppTheme.dark(),
       themeMode: themeMode,
-      home: const DiagnosticsScreen(),
+      home: const BibleReaderScreen(),
     );
   }
 }

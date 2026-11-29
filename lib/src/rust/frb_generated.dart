@@ -4,6 +4,7 @@
 // ignore_for_file: unused_import, unused_element, unnecessary_import, duplicate_ignore, invalid_use_of_internal_member, annotate_overrides, non_constant_identifier_names, curly_braces_in_flow_control_structures, prefer_const_literals_to_create_immutables, unused_field
 
 import 'api/app.dart';
+import 'api/bible.dart';
 
 import 'dart:async';
 import 'dart:convert';
@@ -65,7 +66,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.7.0';
 
   @override
-  int get rustContentHash => -1026041210;
+  int get rustContentHash => 593861433;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -76,10 +77,27 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
 }
 
 abstract class RustLibApi extends BaseApi {
+  Future<List<BookInfo>> crateApiBibleGetBooks({required String moduleId});
+
+  Future<List<VerseDto>> crateApiBibleGetChapter({
+    required String moduleId,
+    required int bookNumber,
+    required int chapter,
+  });
+
+  Future<ModuleSummary> crateApiBibleImportModule({
+    required String sourceFilePath,
+    required String moduleType,
+  });
+
   Future<AppInfo> crateApiAppInitApp({
     required String dataDir,
     required String notesDir,
   });
+
+  Future<List<ModuleSummary>> crateApiBibleListModules({String? moduleType});
+
+  ParsedReferenceDto crateApiBibleParseReference({required String input});
 }
 
 class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
@@ -89,6 +107,91 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     required super.generalizedFrbRustBinding,
     required super.portManager,
   });
+
+  @override
+  Future<List<BookInfo>> crateApiBibleGetBooks({required String moduleId}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(moduleId);
+          return wire.wire__crate__api__bible__get_books(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_book_info,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiBibleGetBooksConstMeta,
+        argValues: [moduleId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBibleGetBooksConstMeta =>
+      const TaskConstMeta(debugName: "get_books", argNames: ["moduleId"]);
+
+  @override
+  Future<List<VerseDto>> crateApiBibleGetChapter({
+    required String moduleId,
+    required int bookNumber,
+    required int chapter,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(moduleId);
+          var arg1 = cst_encode_i_32(bookNumber);
+          var arg2 = cst_encode_i_32(chapter);
+          return wire.wire__crate__api__bible__get_chapter(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_verse_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiBibleGetChapterConstMeta,
+        argValues: [moduleId, bookNumber, chapter],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBibleGetChapterConstMeta => const TaskConstMeta(
+    debugName: "get_chapter",
+    argNames: ["moduleId", "bookNumber", "chapter"],
+  );
+
+  @override
+  Future<ModuleSummary> crateApiBibleImportModule({
+    required String sourceFilePath,
+    required String moduleType,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(sourceFilePath);
+          var arg1 = cst_encode_String(moduleType);
+          return wire.wire__crate__api__bible__import_module(port_, arg0, arg1);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_module_summary,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiBibleImportModuleConstMeta,
+        argValues: [sourceFilePath, moduleType],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBibleImportModuleConstMeta => const TaskConstMeta(
+    debugName: "import_module",
+    argNames: ["sourceFilePath", "moduleType"],
+  );
 
   @override
   Future<AppInfo> crateApiAppInitApp({
@@ -118,6 +221,50 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     argNames: ["dataDir", "notesDir"],
   );
 
+  @override
+  Future<List<ModuleSummary>> crateApiBibleListModules({String? moduleType}) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(moduleType);
+          return wire.wire__crate__api__bible__list_modules(port_, arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_module_summary,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiBibleListModulesConstMeta,
+        argValues: [moduleType],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBibleListModulesConstMeta =>
+      const TaskConstMeta(debugName: "list_modules", argNames: ["moduleType"]);
+
+  @override
+  ParsedReferenceDto crateApiBibleParseReference({required String input}) {
+    return handler.executeSync(
+      SyncTask(
+        callFfi: () {
+          var arg0 = cst_encode_String(input);
+          return wire.wire__crate__api__bible__parse_reference(arg0);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_parsed_reference_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiBibleParseReferenceConstMeta,
+        argValues: [input],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiBibleParseReferenceConstMeta =>
+      const TaskConstMeta(debugName: "parse_reference", argNames: ["input"]);
+
   @protected
   AnyhowException dco_decode_AnyhowException(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
@@ -146,9 +293,47 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BookInfo dco_decode_book_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return BookInfo(
+      bookNumber: dco_decode_i_32(arr[0]),
+      shortName: dco_decode_String(arr[1]),
+      longName: dco_decode_String(arr[2]),
+      chapterCount: dco_decode_i_32(arr[3]),
+    );
+  }
+
+  @protected
   bool dco_decode_bool(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as bool;
+  }
+
+  @protected
+  int dco_decode_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  int dco_decode_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw as int;
+  }
+
+  @protected
+  List<BookInfo> dco_decode_list_book_info(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_book_info).toList();
+  }
+
+  @protected
+  List<ModuleSummary> dco_decode_list_module_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_module_summary).toList();
   }
 
   @protected
@@ -158,9 +343,75 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<VerseDto> dco_decode_list_verse_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_verse_dto).toList();
+  }
+
+  @protected
+  ModuleSummary dco_decode_module_summary(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return ModuleSummary(
+      id: dco_decode_String(arr[0]),
+      moduleType: dco_decode_String(arr[1]),
+      title: dco_decode_String(arr[2]),
+      shortName: dco_decode_String(arr[3]),
+      language: dco_decode_String(arr[4]),
+      isIndexed: dco_decode_bool(arr[5]),
+    );
+  }
+
+  @protected
+  String? dco_decode_opt_String(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_String(raw);
+  }
+
+  @protected
+  int? dco_decode_opt_box_autoadd_i_32(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return raw == null ? null : dco_decode_box_autoadd_i_32(raw);
+  }
+
+  @protected
+  ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 5)
+      throw Exception('unexpected arr length: expect 5 but see ${arr.length}');
+    return ParsedReferenceDto(
+      bookNumber: dco_decode_i_32(arr[0]),
+      chapter: dco_decode_i_32(arr[1]),
+      verseStart: dco_decode_opt_box_autoadd_i_32(arr[2]),
+      verseEnd: dco_decode_opt_box_autoadd_i_32(arr[3]),
+      normalizedLabel: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
   int dco_decode_u_8(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return raw as int;
+  }
+
+  @protected
+  VerseDto dco_decode_verse_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 7)
+      throw Exception('unexpected arr length: expect 7 but see ${arr.length}');
+    return VerseDto(
+      bookNumber: dco_decode_i_32(arr[0]),
+      chapter: dco_decode_i_32(arr[1]),
+      verse: dco_decode_i_32(arr[2]),
+      plainText: dco_decode_String(arr[3]),
+      richHtml: dco_decode_String(arr[4]),
+      highlightCategory: dco_decode_opt_String(arr[5]),
+      highlightColor: dco_decode_opt_String(arr[6]),
+    );
   }
 
   @protected
@@ -195,9 +446,62 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  BookInfo sse_decode_book_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_bookNumber = sse_decode_i_32(deserializer);
+    var var_shortName = sse_decode_String(deserializer);
+    var var_longName = sse_decode_String(deserializer);
+    var var_chapterCount = sse_decode_i_32(deserializer);
+    return BookInfo(
+      bookNumber: var_bookNumber,
+      shortName: var_shortName,
+      longName: var_longName,
+      chapterCount: var_chapterCount,
+    );
+  }
+
+  @protected
   bool sse_decode_bool(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8() != 0;
+  }
+
+  @protected
+  int sse_decode_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return (sse_decode_i_32(deserializer));
+  }
+
+  @protected
+  int sse_decode_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getInt32();
+  }
+
+  @protected
+  List<BookInfo> sse_decode_list_book_info(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <BookInfo>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_book_info(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<ModuleSummary> sse_decode_list_module_summary(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <ModuleSummary>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_module_summary(deserializer));
+    }
+    return ans_;
   }
 
   @protected
@@ -208,19 +512,112 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  List<VerseDto> sse_decode_list_verse_dto(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <VerseDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_verse_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  ModuleSummary sse_decode_module_summary(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_String(deserializer);
+    var var_moduleType = sse_decode_String(deserializer);
+    var var_title = sse_decode_String(deserializer);
+    var var_shortName = sse_decode_String(deserializer);
+    var var_language = sse_decode_String(deserializer);
+    var var_isIndexed = sse_decode_bool(deserializer);
+    return ModuleSummary(
+      id: var_id,
+      moduleType: var_moduleType,
+      title: var_title,
+      shortName: var_shortName,
+      language: var_language,
+      isIndexed: var_isIndexed,
+    );
+  }
+
+  @protected
+  String? sse_decode_opt_String(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_String(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  int? sse_decode_opt_box_autoadd_i_32(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    if (sse_decode_bool(deserializer)) {
+      return (sse_decode_box_autoadd_i_32(deserializer));
+    } else {
+      return null;
+    }
+  }
+
+  @protected
+  ParsedReferenceDto sse_decode_parsed_reference_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_bookNumber = sse_decode_i_32(deserializer);
+    var var_chapter = sse_decode_i_32(deserializer);
+    var var_verseStart = sse_decode_opt_box_autoadd_i_32(deserializer);
+    var var_verseEnd = sse_decode_opt_box_autoadd_i_32(deserializer);
+    var var_normalizedLabel = sse_decode_String(deserializer);
+    return ParsedReferenceDto(
+      bookNumber: var_bookNumber,
+      chapter: var_chapter,
+      verseStart: var_verseStart,
+      verseEnd: var_verseEnd,
+      normalizedLabel: var_normalizedLabel,
+    );
+  }
+
+  @protected
   int sse_decode_u_8(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     return deserializer.buffer.getUint8();
   }
 
   @protected
-  int sse_decode_i_32(SseDeserializer deserializer) {
+  VerseDto sse_decode_verse_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    return deserializer.buffer.getInt32();
+    var var_bookNumber = sse_decode_i_32(deserializer);
+    var var_chapter = sse_decode_i_32(deserializer);
+    var var_verse = sse_decode_i_32(deserializer);
+    var var_plainText = sse_decode_String(deserializer);
+    var var_richHtml = sse_decode_String(deserializer);
+    var var_highlightCategory = sse_decode_opt_String(deserializer);
+    var var_highlightColor = sse_decode_opt_String(deserializer);
+    return VerseDto(
+      bookNumber: var_bookNumber,
+      chapter: var_chapter,
+      verse: var_verse,
+      plainText: var_plainText,
+      richHtml: var_richHtml,
+      highlightCategory: var_highlightCategory,
+      highlightColor: var_highlightColor,
+    );
   }
 
   @protected
   bool cst_encode_bool(bool raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw;
+  }
+
+  @protected
+  int cst_encode_i_32(int raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw;
   }
@@ -257,9 +654,54 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_book_info(BookInfo self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.bookNumber, serializer);
+    sse_encode_String(self.shortName, serializer);
+    sse_encode_String(self.longName, serializer);
+    sse_encode_i_32(self.chapterCount, serializer);
+  }
+
+  @protected
   void sse_encode_bool(bool self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self ? 1 : 0);
+  }
+
+  @protected
+  void sse_encode_box_autoadd_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self, serializer);
+  }
+
+  @protected
+  void sse_encode_i_32(int self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putInt32(self);
+  }
+
+  @protected
+  void sse_encode_list_book_info(
+    List<BookInfo> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_book_info(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_module_summary(
+    List<ModuleSummary> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_module_summary(item, serializer);
+    }
   }
 
   @protected
@@ -273,14 +715,76 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_list_verse_dto(
+    List<VerseDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_verse_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_module_summary(ModuleSummary self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.id, serializer);
+    sse_encode_String(self.moduleType, serializer);
+    sse_encode_String(self.title, serializer);
+    sse_encode_String(self.shortName, serializer);
+    sse_encode_String(self.language, serializer);
+    sse_encode_bool(self.isIndexed, serializer);
+  }
+
+  @protected
+  void sse_encode_opt_String(String? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_String(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_opt_box_autoadd_i_32(int? self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    sse_encode_bool(self != null, serializer);
+    if (self != null) {
+      sse_encode_box_autoadd_i_32(self, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_parsed_reference_dto(
+    ParsedReferenceDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.bookNumber, serializer);
+    sse_encode_i_32(self.chapter, serializer);
+    sse_encode_opt_box_autoadd_i_32(self.verseStart, serializer);
+    sse_encode_opt_box_autoadd_i_32(self.verseEnd, serializer);
+    sse_encode_String(self.normalizedLabel, serializer);
+  }
+
+  @protected
   void sse_encode_u_8(int self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     serializer.buffer.putUint8(self);
   }
 
   @protected
-  void sse_encode_i_32(int self, SseSerializer serializer) {
+  void sse_encode_verse_dto(VerseDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
-    serializer.buffer.putInt32(self);
+    sse_encode_i_32(self.bookNumber, serializer);
+    sse_encode_i_32(self.chapter, serializer);
+    sse_encode_i_32(self.verse, serializer);
+    sse_encode_String(self.plainText, serializer);
+    sse_encode_String(self.richHtml, serializer);
+    sse_encode_opt_String(self.highlightCategory, serializer);
+    sse_encode_opt_String(self.highlightColor, serializer);
   }
 }
