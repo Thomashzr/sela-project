@@ -1,0 +1,80 @@
+use rusqlite::{params, Connection};
+use tracing::{debug, warn};
+
+use crate::error::CoreError;
+
+/// Verifica la salud del motor SQLite integrado y confirma que la extensión FTS5
+/// está compilada y operativa en una base de datos `:memory:`.
+///
+/// Retorna `(sqlite_version, fts5_enabled)`.
+pub fn check_sqlite_health() -> Result<(String, bool), CoreError> {
+    let conn = Connection::open_in_memory()?;
+
+    let sqlite_version: String =
+        conn.query_row("SELECT sqlite_version()", [], |row| row.get(0))?;
+
+    let fts5_enabled = probe_fts5(&conn);
+
+    debug!(
+        sqlite_version = %sqlite_version,
+        fts5_enabled = fts5_enabled,
+        "Chequeo de salud SQLite completado"
+    );
+
+    Ok((sqlite_version, fts5_enabled))
+}
+
+/// Comprueba de forma práctica que FTS5 pueda crear una tabla virtual,
+/// insertar contenido y resolver una consulta `MATCH`.
+fn probe_fts5(conn: &Connection) -> bool {
+    let probe_result: Result<i64, rusqlite::Error> = (|| {
+        conn.execute(
+            "CREATE VIRTUAL TABLE _sela_fts5_health_check USING fts5(content)",
+            [],
+        )?;
+        conn.execute(
+            "INSERT INTO _sela_fts5_health_check (content) VALUES (?1)",
+            params!["sela estudio biblico fts5"],
+        )?;
+        conn.query_row(
+            "SELECT count(*) FROM _sela_fts5_health_check WHERE _sela_fts5_health_check MATCH ?1",
+            params!["fts5"],
+            |row| row.get(0),
+        )
+    })();
+
+    match probe_result {
+        Ok(matched_rows) => matched_rows == 1,
+        Err(err) => {
+            warn!(error = %err, "La verificación operativa de FTS5 falló");
+            false
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn check_sqlite_health_reports_version_and_fts5_enabled() {
+        let (version, fts5_enabled) =
+            check_sqlite_health().expect("el chequeo de SQLite en memoria debe funcionar");
+
+        assert!(
+            !version.trim().is_empty(),
+            "la versión de SQLite no debe estar vacía"
+        );
+        assert!(
+            version.starts_with("3."),
+            "se esperaba SQLite 3.x, se obtuvo: {version}"
+        );
+        assert!(fts5_enabled, "FTS5 debe estar habilitado y operativo");
+    }
+
+    #[test]
+    fn probe_fts5_succeeds_on_fresh_in_memory_connection() {
+        let conn = Connection::open_in_memory().expect("abrir :memory:");
+        assert!(probe_fts5(&conn));
+    }
+}

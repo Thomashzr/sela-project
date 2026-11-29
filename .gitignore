@@ -1,0 +1,30 @@
+# Flutter / Dart
+.dart_tool/
+.packages
+build/
+.flutter-plugins
+.flutter-plugins-dependencies
+*.iml
+logs/
+
+# Rust
+rust/target/
+Cargo.lock
+
+# OS & IDE
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Protección legal: NUNCA subir módulos bíblicos, CBA ni libros con copyright
+*.SQLite3
+*.sqlite3
+*.sqlite
+*.db
+*.pdf
+*.epub
+*.bblx
+*.cmtx
+*.dctx
+local_modules/

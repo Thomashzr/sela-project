@@ -1,0 +1,17 @@
+[package]
+name = "sela_bridge"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+crate-type = ["cdylib", "staticlib"]
+
+[dependencies]
+sela_core = { path = "../core" }
+flutter_rust_bridge = "=2.7.0"
+anyhow.workspace = true
+tokio.workspace = true
+
+[dev-dependencies]
+tempfile = "3"

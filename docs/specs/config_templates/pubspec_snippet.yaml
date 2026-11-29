@@ -1,0 +1,15 @@
+# Dependencias recomendadas para pubspec.yaml (Sela - Flutter Desktop)
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_rust_bridge: ^2.7.0
+  flutter_riverpod: ^2.6.1
+  multi_split_view: ^3.6.0
+  flutter_widget_from_html_core: ^0.15.2
+  window_manager: ^0.4.3
+  file_picker: ^8.1.7
+  path_provider: ^2.1.5
+  # Fase 3:
+  # appflowy_editor: ^3.2.0
+  # Fase 4:
+  # pdfrx: ^1.0.95

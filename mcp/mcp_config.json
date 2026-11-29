@@ -1,0 +1,31 @@
+{
+  "mcpServers": {
+    "context7": {
+      "command": "npx",
+      "args": ["-y", "@upstash/context7-mcp@latest"],
+      "description": "Documentación actualizada de Rust, rusqlite, reqwest, flutter_rust_bridge v2, Flutter, Riverpod, appflowy_editor y pdfrx."
+    },
+    "sqlite-sela-inspector": {
+      "command": "uvx",
+      "args": [
+        "mcp-server-sqlite",
+        "--db-path",
+        "${HOME}/.local/share/sela/user_data.sqlite3"
+      ],
+      "description": "Inspecciona user_data.sqlite3 (FTS5, fuentes, backlinks) o una copia de prueba de un módulo MyBible."
+    },
+    "git": {
+      "command": "uvx",
+      "args": ["mcp-server-git", "--repository", "."],
+      "description": "Auditoría de diffs y verificación de .gitignore por @qa-code-reviewer."
+    },
+    "github": {
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-github"],
+      "env": {
+        "GITHUB_PERSONAL_ACCESS_TOKEN": "${GITHUB_TOKEN}"
+      },
+      "description": "Opcional: issues, PRs y workflows de GitHub Actions."
+    }
+  }
+}
