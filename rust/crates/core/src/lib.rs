@@ -3,6 +3,7 @@ pub mod error;
 pub mod modules;
 pub mod notes;
 pub mod parser;
+pub mod pulpit;
 pub mod registry;
 pub mod sabbath_school;
 pub mod search;
@@ -26,6 +27,11 @@ pub use notes::{
     NotesWatcher, DEFAULT_WATCHER_DEBOUNCE, VALID_NOTE_TYPES,
 };
 pub use parser::{parse_reference, CanonicalBook, ParsedReference};
+pub use pulpit::{
+    create_preaching_record, delete_preaching_record, export_sermon_slides_html,
+    extract_slides_from_markdown, generate_sermon_slides_html, list_preaching_history,
+    update_preaching_record, PreachingRecord, SlideDeckExport, SlideItem,
+};
 pub use registry::{
     add_module_source, add_module_source_in_conn, download_and_install_module,
     ensure_default_module_source, extract_sqlite_from_zip_safely, fetch_remote_catalog,

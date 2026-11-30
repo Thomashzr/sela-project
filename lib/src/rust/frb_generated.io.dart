@@ -7,6 +7,7 @@ import 'api/app.dart';
 import 'api/bible.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
+import 'api/pulpit.dart';
 import 'api/registry.dart';
 import 'api/sabbath_school.dart';
 import 'api/study.dart';
@@ -80,6 +81,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
   LessonDayDto dco_decode_lesson_day_dto(dynamic raw);
 
   @protected
@@ -102,6 +106,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NoteSummaryDto> dco_decode_list_note_summary_dto(dynamic raw);
+
+  @protected
+  List<PreachingRecordDto> dco_decode_list_preaching_record_dto(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -143,6 +150,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw);
 
   @protected
+  PreachingRecordDto dco_decode_preaching_record_dto(dynamic raw);
+
+  @protected
   QuarterlySummaryDto dco_decode_quarterly_summary_dto(dynamic raw);
 
   @protected
@@ -153,6 +163,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SearchHitDto dco_decode_search_hit_dto(dynamic raw);
+
+  @protected
+  SlideDeckExportDto dco_decode_slide_deck_export_dto(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -232,6 +245,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
   LessonDayDto sse_decode_lesson_day_dto(SseDeserializer deserializer);
 
   @protected
@@ -260,6 +276,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NoteSummaryDto> sse_decode_list_note_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PreachingRecordDto> sse_decode_list_preaching_record_dto(
     SseDeserializer deserializer,
   );
 
@@ -311,6 +332,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PreachingRecordDto sse_decode_preaching_record_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   QuarterlySummaryDto sse_decode_quarterly_summary_dto(
     SseDeserializer deserializer,
   );
@@ -323,6 +349,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SearchHitDto sse_decode_search_hit_dto(SseDeserializer deserializer);
+
+  @protected
+  SlideDeckExportDto sse_decode_slide_deck_export_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -397,6 +428,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ffi.Pointer<ffi.Uint64> cst_encode_box_autoadd_u_64(BigInt raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return wire.cst_new_box_autoadd_u_64(cst_encode_u_64(raw));
+  }
+
+  @protected
+  int cst_encode_i_64(PlatformInt64 raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.toInt();
   }
 
   @protected
@@ -475,6 +512,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     final ans = wire.cst_new_list_note_summary_dto(raw.length);
     for (var i = 0; i < raw.length; ++i) {
       cst_api_fill_to_wire_note_summary_dto(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
+  ffi.Pointer<wire_cst_list_preaching_record_dto>
+  cst_encode_list_preaching_record_dto(List<PreachingRecordDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_preaching_record_dto(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_preaching_record_dto(raw[i], ans.ref.ptr[i]);
     }
     return ans;
   }
@@ -729,6 +777,21 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  void cst_api_fill_to_wire_preaching_record_dto(
+    PreachingRecordDto apiObj,
+    wire_cst_preaching_record_dto wireObj,
+  ) {
+    wireObj.id = cst_encode_i_64(apiObj.id);
+    wireObj.note_id = cst_encode_String(apiObj.noteId);
+    wireObj.preached_date = cst_encode_String(apiObj.preachedDate);
+    wireObj.location = cst_encode_String(apiObj.location);
+    wireObj.audience_notes = cst_encode_opt_String(apiObj.audienceNotes);
+    wireObj.duration_mins = cst_encode_opt_box_autoadd_i_32(
+      apiObj.durationMins,
+    );
+  }
+
+  @protected
   void cst_api_fill_to_wire_quarterly_summary_dto(
     QuarterlySummaryDto apiObj,
     wire_cst_quarterly_summary_dto wireObj,
@@ -780,6 +843,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.location_key = cst_encode_String(apiObj.locationKey);
     wireObj.title_label = cst_encode_String(apiObj.titleLabel);
     wireObj.snippet_html = cst_encode_String(apiObj.snippetHtml);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_slide_deck_export_dto(
+    SlideDeckExportDto apiObj,
+    wire_cst_slide_deck_export_dto wireObj,
+  ) {
+    wireObj.title = cst_encode_String(apiObj.title);
+    wireObj.slide_count = cst_encode_u_32(apiObj.slideCount);
+    wireObj.html_document = cst_encode_String(apiObj.htmlDocument);
+    wireObj.output_path = cst_encode_opt_String(apiObj.outputPath);
   }
 
   @protected
@@ -892,6 +966,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_lesson_day_dto(LessonDayDto self, SseSerializer serializer);
 
   @protected
@@ -927,6 +1004,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_note_summary_dto(
     List<NoteSummaryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_preaching_record_dto(
+    List<PreachingRecordDto> self,
     SseSerializer serializer,
   );
 
@@ -991,6 +1074,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_preaching_record_dto(
+    PreachingRecordDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_quarterly_summary_dto(
     QuarterlySummaryDto self,
     SseSerializer serializer,
@@ -1010,6 +1099,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_search_hit_dto(SearchHitDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_slide_deck_export_dto(
+    SlideDeckExportDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -1100,6 +1195,62 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__pulpit__create_preaching_record(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> note_id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> preached_date,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> location,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> audience_notes,
+    ffi.Pointer<ffi.Int32> duration_mins,
+  ) {
+    return _wire__crate__api__pulpit__create_preaching_record(
+      port_,
+      note_id,
+      preached_date,
+      location,
+      audience_notes,
+      duration_mins,
+    );
+  }
+
+  late final _wire__crate__api__pulpit__create_preaching_recordPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<ffi.Int32>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__pulpit__create_preaching_record');
+  late final _wire__crate__api__pulpit__create_preaching_record =
+      _wire__crate__api__pulpit__create_preaching_recordPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<ffi.Int32>,
+            )
+          >();
+
+  void wire__crate__api__pulpit__delete_preaching_record(int port_, int id) {
+    return _wire__crate__api__pulpit__delete_preaching_record(port_, id);
+  }
+
+  late final _wire__crate__api__pulpit__delete_preaching_recordPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64, ffi.Int64)>>(
+        'frbgen_sela_wire__crate__api__pulpit__delete_preaching_record',
+      );
+  late final _wire__crate__api__pulpit__delete_preaching_record =
+      _wire__crate__api__pulpit__delete_preaching_recordPtr
+          .asFunction<void Function(int, int)>();
+
   void wire__crate__api__registry__download_and_install_module(
     int port_,
     ffi.Pointer<wire_cst_remote_module_dto> remote,
@@ -1157,6 +1308,42 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__pulpit__export_sermon_slides_html(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> title,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> markdown_body,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> output_path,
+  ) {
+    return _wire__crate__api__pulpit__export_sermon_slides_html(
+      port_,
+      title,
+      markdown_body,
+      output_path,
+    );
+  }
+
+  late final _wire__crate__api__pulpit__export_sermon_slides_htmlPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__pulpit__export_sermon_slides_html');
+  late final _wire__crate__api__pulpit__export_sermon_slides_html =
+      _wire__crate__api__pulpit__export_sermon_slides_htmlPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
   void wire__crate__api__registry__fetch_remote_catalog(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> source_id,
@@ -1177,6 +1364,38 @@ class RustLibWire implements BaseWire {
       _wire__crate__api__registry__fetch_remote_catalogPtr
           .asFunction<
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
+  void wire__crate__api__pulpit__generate_sermon_slides_html(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> title,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> markdown_body,
+  ) {
+    return _wire__crate__api__pulpit__generate_sermon_slides_html(
+      port_,
+      title,
+      markdown_body,
+    );
+  }
+
+  late final _wire__crate__api__pulpit__generate_sermon_slides_htmlPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__pulpit__generate_sermon_slides_html');
+  late final _wire__crate__api__pulpit__generate_sermon_slides_html =
+      _wire__crate__api__pulpit__generate_sermon_slides_htmlPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
           >();
 
   void wire__crate__api__notes__get_backlinks_for_verse(
@@ -1497,6 +1716,28 @@ class RustLibWire implements BaseWire {
             void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
           >();
 
+  void wire__crate__api__pulpit__list_preaching_history(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> note_id,
+  ) {
+    return _wire__crate__api__pulpit__list_preaching_history(port_, note_id);
+  }
+
+  late final _wire__crate__api__pulpit__list_preaching_historyPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__pulpit__list_preaching_history');
+  late final _wire__crate__api__pulpit__list_preaching_history =
+      _wire__crate__api__pulpit__list_preaching_historyPtr
+          .asFunction<
+            void Function(int, ffi.Pointer<wire_cst_list_prim_u_8_strict>)
+          >();
+
   void wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
     int port_,
     ffi.Pointer<wire_cst_list_prim_u_8_strict> language,
@@ -1743,6 +1984,50 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__pulpit__update_preaching_record(
+    int port_,
+    int id,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> preached_date,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> location,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> audience_notes,
+    ffi.Pointer<ffi.Int32> duration_mins,
+  ) {
+    return _wire__crate__api__pulpit__update_preaching_record(
+      port_,
+      id,
+      preached_date,
+      location,
+      audience_notes,
+      duration_mins,
+    );
+  }
+
+  late final _wire__crate__api__pulpit__update_preaching_recordPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<ffi.Int32>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__pulpit__update_preaching_record');
+  late final _wire__crate__api__pulpit__update_preaching_record =
+      _wire__crate__api__pulpit__update_preaching_recordPtr
+          .asFunction<
+            void Function(
+              int,
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<ffi.Int32>,
+            )
+          >();
+
   void wire__crate__api__study__upsert_highlight(
     int port_,
     int book_number,
@@ -1942,6 +2227,23 @@ class RustLibWire implements BaseWire {
       >('frbgen_sela_cst_new_list_note_summary_dto');
   late final _cst_new_list_note_summary_dto = _cst_new_list_note_summary_dtoPtr
       .asFunction<ffi.Pointer<wire_cst_list_note_summary_dto> Function(int)>();
+
+  ffi.Pointer<wire_cst_list_preaching_record_dto>
+  cst_new_list_preaching_record_dto(int len) {
+    return _cst_new_list_preaching_record_dto(len);
+  }
+
+  late final _cst_new_list_preaching_record_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_preaching_record_dto> Function(ffi.Int32)
+        >
+      >('frbgen_sela_cst_new_list_preaching_record_dto');
+  late final _cst_new_list_preaching_record_dto =
+      _cst_new_list_preaching_record_dtoPtr
+          .asFunction<
+            ffi.Pointer<wire_cst_list_preaching_record_dto> Function(int)
+          >();
 
   ffi.Pointer<wire_cst_list_prim_u_8_strict> cst_new_list_prim_u_8_strict(
     int len,
@@ -2217,6 +2519,28 @@ final class wire_cst_list_note_summary_dto extends ffi.Struct {
   external int len;
 }
 
+final class wire_cst_preaching_record_dto extends ffi.Struct {
+  @ffi.Int64()
+  external int id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> note_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> preached_date;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> location;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> audience_notes;
+
+  external ffi.Pointer<ffi.Int32> duration_mins;
+}
+
+final class wire_cst_list_preaching_record_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_preaching_record_dto> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
 final class wire_cst_quarterly_summary_dto extends ffi.Struct {
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> id;
 
@@ -2366,4 +2690,15 @@ final class wire_cst_parsed_reference_dto extends ffi.Struct {
   external ffi.Pointer<ffi.Int32> verse_end;
 
   external ffi.Pointer<wire_cst_list_prim_u_8_strict> normalized_label;
+}
+
+final class wire_cst_slide_deck_export_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> title;
+
+  @ffi.Uint32()
+  external int slide_count;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> html_document;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> output_path;
 }

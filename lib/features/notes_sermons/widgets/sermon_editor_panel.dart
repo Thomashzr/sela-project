@@ -13,6 +13,8 @@ import '../../commentary/providers/commentary_providers.dart'
     show parseBibleRefUri;
 import '../../library/providers/library_providers.dart'
     show docNavigationControllerProvider, isDocUri;
+import '../../pulpit_mode/providers/pulpit_providers.dart';
+import '../../pulpit_mode/widgets/preaching_history_dialog.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/notes_providers.dart';
 
@@ -55,10 +57,14 @@ class SermonEditorPanel extends ConsumerStatefulWidget {
   /// Grupo de sincronización actual asignado al panel (usado al abrir enlaces `bible://ref/...`).
   final LinkSetId linkSetId;
 
+  /// Callback opcional para seleccionar la ruta de exportación de diapositivas `.html`.
+  final PickSlideSavePathFn? onPickSlideSavePath;
+
   const SermonEditorPanel({
     super.key,
     required this.panelId,
     required this.linkSetId,
+    this.onPickSlideSavePath,
   });
 
   @override
@@ -522,6 +528,64 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
     }
   }
 
+  Future<void> _openPreachingHistory() async {
+    final editorState = ref.read(noteEditorControllerProvider);
+    var noteId = editorState.noteId;
+    var noteTitle = editorState.title;
+
+    if (noteId == null) {
+      if (editorState.isBlankDraft) {
+        if (!mounted) {
+          return;
+        }
+        showSelaSnackBar(
+          context,
+          message:
+              'Escribí y guardá un sermón primero para registrar su historial.',
+          isError: true,
+        );
+        return;
+      }
+
+      final saved = await ref
+          .read(noteEditorControllerProvider.notifier)
+          .saveNow();
+      if (!mounted) {
+        return;
+      }
+      if (saved == null) {
+        showSelaSnackBar(
+          context,
+          message: 'Guardá el sermón antes de abrir su historial.',
+          isError: true,
+        );
+        return;
+      }
+      noteId = saved.id;
+      noteTitle = saved.title;
+    }
+
+    if (!mounted) {
+      return;
+    }
+    await showPreachingHistoryDialog(
+      context,
+      noteId: noteId,
+      noteTitle: noteTitle,
+    );
+  }
+
+  Future<void> _exportSlides() async {
+    final editorState = ref.read(noteEditorControllerProvider);
+    await exportActiveSermonSlides(
+      context: context,
+      ref: ref,
+      title: editorState.title,
+      markdownBody: editorState.markdownBody,
+      onPickSlideSavePath: widget.onPickSlideSavePath,
+    );
+  }
+
   InlineSpan _decorateTextSpan(
     BuildContext context,
     Node node,
@@ -746,6 +810,11 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
                 });
               }
             },
+            onOpenPulpitMode: () => unawaited(
+              ref.read(pulpitModeProvider.notifier).enterPulpitMode(),
+            ),
+            onOpenHistory: () => unawaited(_openPreachingHistory()),
+            onExportSlides: () => unawaited(_exportSlides()),
           ),
           if (_isNotesListExpanded)
             _CollapsibleNotesList(
@@ -844,6 +913,9 @@ class _NotesToolbarBar extends ConsumerWidget {
   final VoidCallback onToggleNotesList;
   final VoidCallback onToggleQuickCitation;
   final VoidCallback onCreateNew;
+  final VoidCallback onOpenPulpitMode;
+  final VoidCallback onOpenHistory;
+  final VoidCallback onExportSlides;
 
   const _NotesToolbarBar({
     required this.isNotesListExpanded,
@@ -851,6 +923,9 @@ class _NotesToolbarBar extends ConsumerWidget {
     required this.onToggleNotesList,
     required this.onToggleQuickCitation,
     required this.onCreateNew,
+    required this.onOpenPulpitMode,
+    required this.onOpenHistory,
+    required this.onExportSlides,
   });
 
   @override
@@ -861,16 +936,19 @@ class _NotesToolbarBar extends ConsumerWidget {
     final notesCount = notesAsync.valueOrNull?.length ?? 0;
 
     return Container(
-      height: 38,
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
       decoration: BoxDecoration(
         color: colors.bgCanvas,
         border: Border(
           bottom: BorderSide(color: colors.borderSubtle, width: 1),
         ),
       ),
-      child: Row(
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 5,
+        alignment: WrapAlignment.spaceBetween,
+        crossAxisAlignment: WrapCrossAlignment.center,
         children: [
           InkWell(
             key: const ValueKey('notes_list_toggle_button'),
@@ -920,101 +998,110 @@ class _NotesToolbarBar extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(width: 8),
-          Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    Tooltip(
-                      message:
-                          'Insertar cita con comando slash (/jn, /cba, /egw)',
-                      child: InkWell(
-                        key: const ValueKey('notes_quick_citation_button'),
-                        borderRadius: BorderRadius.circular(5),
-                        onTap: onToggleQuickCitation,
-                        child: Container(
-                          height: 26,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: isQuickCitationOpen
-                                ? colors.bgElevated
-                                : colors.bgSurface,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(
-                              color: colors.borderSubtle,
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.format_quote_outlined,
-                                size: 13,
-                                color: colors.textSecondary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                '/ Cita',
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: colors.textPrimary,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                    const SizedBox(width: 6),
-                    Tooltip(
-                      message: 'Crear nueva nota o sermón',
-                      child: InkWell(
-                        key: const ValueKey('notes_new_button'),
-                        borderRadius: BorderRadius.circular(5),
-                        onTap: onCreateNew,
-                        child: Container(
-                          height: 26,
-                          padding: const EdgeInsets.symmetric(horizontal: 8),
-                          decoration: BoxDecoration(
-                            color: colors.bgSurface,
-                            borderRadius: BorderRadius.circular(5),
-                            border: Border.all(
-                              color: colors.borderSubtle,
-                              width: 1,
-                            ),
-                          ),
-                          child: Row(
-                            mainAxisSize: MainAxisSize.min,
-                            children: [
-                              Icon(
-                                Icons.add,
-                                size: 13,
-                                color: colors.textSecondary,
-                              ),
-                              const SizedBox(width: 4),
-                              Text(
-                                'Nueva',
-                                style: textTheme.labelMedium?.copyWith(
-                                  color: colors.textPrimary,
-                                  fontSize: 12,
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ),
-                    ),
-                  ],
-                ),
+          Wrap(
+            spacing: 6,
+            runSpacing: 5,
+            crossAxisAlignment: WrapCrossAlignment.center,
+            children: [
+              _ToolbarChipButton(
+                buttonKey: const ValueKey('notes_quick_citation_button'),
+                tooltip: 'Insertar cita con comando slash (/jn, /cba, /egw)',
+                icon: Icons.format_quote_outlined,
+                label: '/ Cita',
+                isActive: isQuickCitationOpen,
+                onTap: onToggleQuickCitation,
               ),
-            ),
+              _ToolbarChipButton(
+                buttonKey: const ValueKey('notes_new_button'),
+                tooltip: 'Crear nueva nota o sermón',
+                icon: Icons.add,
+                label: 'Nueva',
+                onTap: onCreateNew,
+              ),
+              _ToolbarChipButton(
+                buttonKey: const ValueKey('sermon_editor_pulpit_button'),
+                tooltip: 'Abrir en Modo Púlpito (F11)',
+                icon: Icons.present_to_all_outlined,
+                label: 'Púlpito',
+                onTap: onOpenPulpitMode,
+              ),
+              _ToolbarChipButton(
+                buttonKey: const ValueKey('sermon_editor_history_button'),
+                tooltip: 'Historial de predicación del sermón',
+                icon: Icons.history_outlined,
+                label: 'Historial',
+                onTap: onOpenHistory,
+              ),
+              _ToolbarChipButton(
+                buttonKey: const ValueKey('sermon_editor_export_slides_button'),
+                tooltip: 'Exportar diapositivas HTML 16:9',
+                icon: Icons.slideshow_outlined,
+                label: 'Exportar diapositivas',
+                onTap: onExportSlides,
+              ),
+            ],
           ),
         ],
+      ),
+    );
+  }
+}
+
+class _ToolbarChipButton extends StatelessWidget {
+  final Key buttonKey;
+  final String tooltip;
+  final IconData icon;
+  final String label;
+  final bool isActive;
+  final VoidCallback onTap;
+
+  const _ToolbarChipButton({
+    required this.buttonKey,
+    required this.tooltip,
+    required this.icon,
+    required this.label,
+    this.isActive = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Tooltip(
+      message: tooltip,
+      child: InkWell(
+        key: buttonKey,
+        borderRadius: BorderRadius.circular(5),
+        onTap: onTap,
+        child: Container(
+          height: 26,
+          padding: const EdgeInsets.symmetric(horizontal: 8),
+          decoration: BoxDecoration(
+            color: isActive ? colors.bgElevated : colors.bgSurface,
+            borderRadius: BorderRadius.circular(5),
+            border: Border.all(color: colors.borderSubtle, width: 1),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: colors.textSecondary),
+              const SizedBox(width: 4),
+              Flexible(
+                child: Text(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: textTheme.labelMedium?.copyWith(
+                    color: colors.textPrimary,
+                    fontSize: 12,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

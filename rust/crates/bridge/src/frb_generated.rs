@@ -37,7 +37,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.7.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1952695855;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1345071524;
 
 // Section: executor
 
@@ -70,6 +70,69 @@ fn wire__crate__api__registry__add_module_source_impl(
                             api_source_format,
                         )
                         .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__pulpit__create_preaching_record_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    note_id: impl CstDecode<String>,
+    preached_date: impl CstDecode<String>,
+    location: impl CstDecode<String>,
+    audience_notes: impl CstDecode<Option<String>>,
+    duration_mins: impl CstDecode<Option<i32>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "create_preaching_record",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_note_id = note_id.cst_decode();
+            let api_preached_date = preached_date.cst_decode();
+            let api_location = location.cst_decode();
+            let api_audience_notes = audience_notes.cst_decode();
+            let api_duration_mins = duration_mins.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::pulpit::create_preaching_record(
+                            api_note_id,
+                            api_preached_date,
+                            api_location,
+                            api_audience_notes,
+                            api_duration_mins,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__pulpit__delete_preaching_record_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    id: impl CstDecode<i64>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "delete_preaching_record",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_id = id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::pulpit::delete_preaching_record(api_id).await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -137,6 +200,39 @@ fn wire__crate__api__sabbath_school__download_quarterly_impl(
         },
     )
 }
+fn wire__crate__api__pulpit__export_sermon_slides_html_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    title: impl CstDecode<String>,
+    markdown_body: impl CstDecode<String>,
+    output_path: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "export_sermon_slides_html",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_title = title.cst_decode();
+            let api_markdown_body = markdown_body.cst_decode();
+            let api_output_path = output_path.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::pulpit::export_sermon_slides_html(
+                            api_title,
+                            api_markdown_body,
+                            api_output_path,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__registry__fetch_remote_catalog_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     source_id: impl CstDecode<Option<String>>,
@@ -154,6 +250,36 @@ fn wire__crate__api__registry__fetch_remote_catalog_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::registry::fetch_remote_catalog(api_source_id).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__pulpit__generate_sermon_slides_html_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    title: impl CstDecode<String>,
+    markdown_body: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "generate_sermon_slides_html",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_title = title.cst_decode();
+            let api_markdown_body = markdown_body.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::pulpit::generate_sermon_slides_html(
+                            api_title,
+                            api_markdown_body,
+                        )
+                        .await?;
                         Ok(output_ok)
                     })()
                     .await,
@@ -501,6 +627,31 @@ fn wire__crate__api__notes__list_notes_impl(
         },
     )
 }
+fn wire__crate__api__pulpit__list_preaching_history_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    note_id: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_preaching_history",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_note_id = note_id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::pulpit::list_preaching_history(api_note_id).await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__sabbath_school__list_sabbath_school_quarterlies_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     language: impl CstDecode<String>,
@@ -754,6 +905,45 @@ fn wire__crate__api__study__search_global_impl(
         },
     )
 }
+fn wire__crate__api__pulpit__update_preaching_record_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    id: impl CstDecode<i64>,
+    preached_date: impl CstDecode<String>,
+    location: impl CstDecode<String>,
+    audience_notes: impl CstDecode<Option<String>>,
+    duration_mins: impl CstDecode<Option<i32>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "update_preaching_record",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_id = id.cst_decode();
+            let api_preached_date = preached_date.cst_decode();
+            let api_location = location.cst_decode();
+            let api_audience_notes = audience_notes.cst_decode();
+            let api_duration_mins = duration_mins.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::pulpit::update_preaching_record(
+                            api_id,
+                            api_preached_date,
+                            api_location,
+                            api_audience_notes,
+                            api_duration_mins,
+                        )
+                        .await?;
+                        Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__study__upsert_highlight_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     book_number: impl CstDecode<i32>,
@@ -814,6 +1004,12 @@ impl CstDecode<f32> for f32 {
 impl CstDecode<i32> for i32 {
     // Codec=Cst (C-struct based), see doc to use other codecs
     fn cst_decode(self) -> i32 {
+        self
+    }
+}
+impl CstDecode<i64> for i64 {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    fn cst_decode(self) -> i64 {
         self
     }
 }
@@ -1001,6 +1197,13 @@ impl SseDecode for i32 {
     }
 }
 
+impl SseDecode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        deserializer.cursor.read_i64::<NativeEndian>().unwrap()
+    }
+}
+
 impl SseDecode for crate::api::sabbath_school::LessonDayDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1102,6 +1305,20 @@ impl SseDecode for Vec<crate::api::notes::NoteSummaryDto> {
         let mut ans_ = vec![];
         for idx_ in 0..len_ {
             ans_.push(<crate::api::notes::NoteSummaryDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::pulpit::PreachingRecordDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = vec![];
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::pulpit::PreachingRecordDto>::sse_decode(
                 deserializer,
             ));
         }
@@ -1294,6 +1511,26 @@ impl SseDecode for crate::api::bible::ParsedReferenceDto {
     }
 }
 
+impl SseDecode for crate::api::pulpit::PreachingRecordDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <i64>::sse_decode(deserializer);
+        let mut var_noteId = <String>::sse_decode(deserializer);
+        let mut var_preachedDate = <String>::sse_decode(deserializer);
+        let mut var_location = <String>::sse_decode(deserializer);
+        let mut var_audienceNotes = <Option<String>>::sse_decode(deserializer);
+        let mut var_durationMins = <Option<i32>>::sse_decode(deserializer);
+        return crate::api::pulpit::PreachingRecordDto {
+            id: var_id,
+            note_id: var_noteId,
+            preached_date: var_preachedDate,
+            location: var_location,
+            audience_notes: var_audienceNotes,
+            duration_mins: var_durationMins,
+        };
+    }
+}
+
 impl SseDecode for crate::api::sabbath_school::QuarterlySummaryDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1374,6 +1611,22 @@ impl SseDecode for crate::api::study::SearchHitDto {
             location_key: var_locationKey,
             title_label: var_titleLabel,
             snippet_html: var_snippetHtml,
+        };
+    }
+}
+
+impl SseDecode for crate::api::pulpit::SlideDeckExportDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_title = <String>::sse_decode(deserializer);
+        let mut var_slideCount = <u32>::sse_decode(deserializer);
+        let mut var_htmlDocument = <String>::sse_decode(deserializer);
+        let mut var_outputPath = <Option<String>>::sse_decode(deserializer);
+        return crate::api::pulpit::SlideDeckExportDto {
+            title: var_title,
+            slide_count: var_slideCount,
+            html_document: var_htmlDocument,
+            output_path: var_outputPath,
         };
     }
 }
@@ -1753,6 +2006,31 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::bible::ParsedReferenceDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pulpit::PreachingRecordDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.note_id.into_into_dart().into_dart(),
+            self.preached_date.into_into_dart().into_dart(),
+            self.location.into_into_dart().into_dart(),
+            self.audience_notes.into_into_dart().into_dart(),
+            self.duration_mins.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::pulpit::PreachingRecordDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pulpit::PreachingRecordDto>
+    for crate::api::pulpit::PreachingRecordDto
+{
+    fn into_into_dart(self) -> crate::api::pulpit::PreachingRecordDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::sabbath_school::QuarterlySummaryDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -1851,6 +2129,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::study::SearchHitDto>
     for crate::api::study::SearchHitDto
 {
     fn into_into_dart(self) -> crate::api::study::SearchHitDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::pulpit::SlideDeckExportDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.title.into_into_dart().into_dart(),
+            self.slide_count.into_into_dart().into_dart(),
+            self.html_document.into_into_dart().into_dart(),
+            self.output_path.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::pulpit::SlideDeckExportDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::pulpit::SlideDeckExportDto>
+    for crate::api::pulpit::SlideDeckExportDto
+{
+    fn into_into_dart(self) -> crate::api::pulpit::SlideDeckExportDto {
         self
     }
 }
@@ -1997,6 +2298,13 @@ impl SseEncode for i32 {
     }
 }
 
+impl SseEncode for i64 {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        serializer.cursor.write_i64::<NativeEndian>(self).unwrap();
+    }
+}
+
 impl SseEncode for crate::api::sabbath_school::LessonDayDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2074,6 +2382,16 @@ impl SseEncode for Vec<crate::api::notes::NoteSummaryDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::notes::NoteSummaryDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::pulpit::PreachingRecordDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::pulpit::PreachingRecordDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -2213,6 +2531,18 @@ impl SseEncode for crate::api::bible::ParsedReferenceDto {
     }
 }
 
+impl SseEncode for crate::api::pulpit::PreachingRecordDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i64>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.note_id, serializer);
+        <String>::sse_encode(self.preached_date, serializer);
+        <String>::sse_encode(self.location, serializer);
+        <Option<String>>::sse_encode(self.audience_notes, serializer);
+        <Option<i32>>::sse_encode(self.duration_mins, serializer);
+    }
+}
+
 impl SseEncode for crate::api::sabbath_school::QuarterlySummaryDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2260,6 +2590,16 @@ impl SseEncode for crate::api::study::SearchHitDto {
         <String>::sse_encode(self.location_key, serializer);
         <String>::sse_encode(self.title_label, serializer);
         <String>::sse_encode(self.snippet_html, serializer);
+    }
+}
+
+impl SseEncode for crate::api::pulpit::SlideDeckExportDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.title, serializer);
+        <u32>::sse_encode(self.slide_count, serializer);
+        <String>::sse_encode(self.html_document, serializer);
+        <Option<String>>::sse_encode(self.output_path, serializer);
     }
 }
 
@@ -2547,6 +2887,18 @@ mod io {
             vec.into_iter().map(CstDecode::cst_decode).collect()
         }
     }
+    impl CstDecode<Vec<crate::api::pulpit::PreachingRecordDto>>
+        for *mut wire_cst_list_preaching_record_dto
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::pulpit::PreachingRecordDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
     impl CstDecode<Vec<u8>> for *mut wire_cst_list_prim_u_8_strict {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
@@ -2660,6 +3012,19 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::pulpit::PreachingRecordDto> for wire_cst_preaching_record_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::pulpit::PreachingRecordDto {
+            crate::api::pulpit::PreachingRecordDto {
+                id: self.id.cst_decode(),
+                note_id: self.note_id.cst_decode(),
+                preached_date: self.preached_date.cst_decode(),
+                location: self.location.cst_decode(),
+                audience_notes: self.audience_notes.cst_decode(),
+                duration_mins: self.duration_mins.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::sabbath_school::QuarterlySummaryDto> for wire_cst_quarterly_summary_dto {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::sabbath_school::QuarterlySummaryDto {
@@ -2711,6 +3076,17 @@ mod io {
                 location_key: self.location_key.cst_decode(),
                 title_label: self.title_label.cst_decode(),
                 snippet_html: self.snippet_html.cst_decode(),
+            }
+        }
+    }
+    impl CstDecode<crate::api::pulpit::SlideDeckExportDto> for wire_cst_slide_deck_export_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::pulpit::SlideDeckExportDto {
+            crate::api::pulpit::SlideDeckExportDto {
+                title: self.title.cst_decode(),
+                slide_count: self.slide_count.cst_decode(),
+                html_document: self.html_document.cst_decode(),
+                output_path: self.output_path.cst_decode(),
             }
         }
     }
@@ -2931,6 +3307,23 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_preaching_record_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                id: Default::default(),
+                note_id: core::ptr::null_mut(),
+                preached_date: core::ptr::null_mut(),
+                location: core::ptr::null_mut(),
+                audience_notes: core::ptr::null_mut(),
+                duration_mins: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_preaching_record_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_quarterly_summary_dto {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -3001,6 +3394,21 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_slide_deck_export_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                title: core::ptr::null_mut(),
+                slide_count: Default::default(),
+                html_document: core::ptr::null_mut(),
+                output_path: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_slide_deck_export_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_verse_dto {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -3031,6 +3439,33 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__pulpit__create_preaching_record(
+        port_: i64,
+        note_id: *mut wire_cst_list_prim_u_8_strict,
+        preached_date: *mut wire_cst_list_prim_u_8_strict,
+        location: *mut wire_cst_list_prim_u_8_strict,
+        audience_notes: *mut wire_cst_list_prim_u_8_strict,
+        duration_mins: *mut i32,
+    ) {
+        wire__crate__api__pulpit__create_preaching_record_impl(
+            port_,
+            note_id,
+            preached_date,
+            location,
+            audience_notes,
+            duration_mins,
+        )
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__pulpit__delete_preaching_record(
+        port_: i64,
+        id: i64,
+    ) {
+        wire__crate__api__pulpit__delete_preaching_record_impl(port_, id)
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__registry__download_and_install_module(
         port_: i64,
         remote: *mut wire_cst_remote_module_dto,
@@ -3048,11 +3483,35 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__pulpit__export_sermon_slides_html(
+        port_: i64,
+        title: *mut wire_cst_list_prim_u_8_strict,
+        markdown_body: *mut wire_cst_list_prim_u_8_strict,
+        output_path: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__pulpit__export_sermon_slides_html_impl(
+            port_,
+            title,
+            markdown_body,
+            output_path,
+        )
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__registry__fetch_remote_catalog(
         port_: i64,
         source_id: *mut wire_cst_list_prim_u_8_strict,
     ) {
         wire__crate__api__registry__fetch_remote_catalog_impl(port_, source_id)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__pulpit__generate_sermon_slides_html(
+        port_: i64,
+        title: *mut wire_cst_list_prim_u_8_strict,
+        markdown_body: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__pulpit__generate_sermon_slides_html_impl(port_, title, markdown_body)
     }
 
     #[no_mangle]
@@ -3172,6 +3631,14 @@ mod io {
     }
 
     #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__pulpit__list_preaching_history(
+        port_: i64,
+        note_id: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__pulpit__list_preaching_history_impl(port_, note_id)
+    }
+
+    #[no_mangle]
     pub extern "C" fn frbgen_sela_wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
         port_: i64,
         language: *mut wire_cst_list_prim_u_8_strict,
@@ -3260,6 +3727,25 @@ mod io {
         filters: *mut wire_cst_search_filters_dto,
     ) {
         wire__crate__api__study__search_global_impl(port_, query, filters)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_wire__crate__api__pulpit__update_preaching_record(
+        port_: i64,
+        id: i64,
+        preached_date: *mut wire_cst_list_prim_u_8_strict,
+        location: *mut wire_cst_list_prim_u_8_strict,
+        audience_notes: *mut wire_cst_list_prim_u_8_strict,
+        duration_mins: *mut i32,
+    ) {
+        wire__crate__api__pulpit__update_preaching_record_impl(
+            port_,
+            id,
+            preached_date,
+            location,
+            audience_notes,
+            duration_mins,
+        )
     }
 
     #[no_mangle]
@@ -3396,6 +3882,20 @@ mod io {
         let wrap = wire_cst_list_note_summary_dto {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
                 <wire_cst_note_summary_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[no_mangle]
+    pub extern "C" fn frbgen_sela_cst_new_list_preaching_record_dto(
+        len: i32,
+    ) -> *mut wire_cst_list_preaching_record_dto {
+        let wrap = wire_cst_list_preaching_record_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_preaching_record_dto>::new_with_null_ptr(),
                 len,
             ),
             len,
@@ -3579,6 +4079,12 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_list_preaching_record_dto {
+        ptr: *mut wire_cst_preaching_record_dto,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_list_prim_u_8_strict {
         ptr: *mut u8,
         len: i32,
@@ -3654,6 +4160,16 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_preaching_record_dto {
+        id: i64,
+        note_id: *mut wire_cst_list_prim_u_8_strict,
+        preached_date: *mut wire_cst_list_prim_u_8_strict,
+        location: *mut wire_cst_list_prim_u_8_strict,
+        audience_notes: *mut wire_cst_list_prim_u_8_strict,
+        duration_mins: *mut i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_quarterly_summary_dto {
         id: *mut wire_cst_list_prim_u_8_strict,
         title: *mut wire_cst_list_prim_u_8_strict,
@@ -3693,6 +4209,14 @@ mod io {
         location_key: *mut wire_cst_list_prim_u_8_strict,
         title_label: *mut wire_cst_list_prim_u_8_strict,
         snippet_html: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_slide_deck_export_dto {
+        title: *mut wire_cst_list_prim_u_8_strict,
+        slide_count: u32,
+        html_document: *mut wire_cst_list_prim_u_8_strict,
+        output_path: *mut wire_cst_list_prim_u_8_strict,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -4023,6 +4547,18 @@ mod web {
                 .collect()
         }
     }
+    impl CstDecode<Vec<crate::api::pulpit::PreachingRecordDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::pulpit::PreachingRecordDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
     impl CstDecode<Vec<u8>> for Box<[u8]> {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
@@ -4198,6 +4734,30 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::pulpit::PreachingRecordDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::pulpit::PreachingRecordDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                6,
+                "Expected 6 elements, got {}",
+                self_.length()
+            );
+            crate::api::pulpit::PreachingRecordDto {
+                id: self_.get(0).cst_decode(),
+                note_id: self_.get(1).cst_decode(),
+                preached_date: self_.get(2).cst_decode(),
+                location: self_.get(3).cst_decode(),
+                audience_notes: self_.get(4).cst_decode(),
+                duration_mins: self_.get(5).cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::sabbath_school::QuarterlySummaryDto>
         for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
     {
@@ -4296,6 +4856,28 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::pulpit::SlideDeckExportDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::pulpit::SlideDeckExportDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                4,
+                "Expected 4 elements, got {}",
+                self_.length()
+            );
+            crate::api::pulpit::SlideDeckExportDto {
+                title: self_.get(0).cst_decode(),
+                slide_count: self_.get(1).cst_decode(),
+                html_document: self_.get(2).cst_decode(),
+                output_path: self_.get(3).cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::bible::VerseDto>
         for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
     {
@@ -4371,6 +4953,12 @@ mod web {
             self.unchecked_into_f64() as _
         }
     }
+    impl CstDecode<i64> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> i64 {
+            ::std::convert::TryInto::<i64>::try_into(self).unwrap() as _
+        }
+    }
     impl CstDecode<Vec<u8>> for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<u8> {
@@ -4409,6 +4997,33 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__pulpit__create_preaching_record(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        note_id: String,
+        preached_date: String,
+        location: String,
+        audience_notes: Option<String>,
+        duration_mins: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
+    ) {
+        wire__crate__api__pulpit__create_preaching_record_impl(
+            port_,
+            note_id,
+            preached_date,
+            location,
+            audience_notes,
+            duration_mins,
+        )
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__pulpit__delete_preaching_record(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        id: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
+    ) {
+        wire__crate__api__pulpit__delete_preaching_record_impl(port_, id)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__registry__download_and_install_module(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         remote: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
@@ -4426,11 +5041,35 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__pulpit__export_sermon_slides_html(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        title: String,
+        markdown_body: String,
+        output_path: String,
+    ) {
+        wire__crate__api__pulpit__export_sermon_slides_html_impl(
+            port_,
+            title,
+            markdown_body,
+            output_path,
+        )
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__registry__fetch_remote_catalog(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         source_id: Option<String>,
     ) {
         wire__crate__api__registry__fetch_remote_catalog_impl(port_, source_id)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__pulpit__generate_sermon_slides_html(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        title: String,
+        markdown_body: String,
+    ) {
+        wire__crate__api__pulpit__generate_sermon_slides_html_impl(port_, title, markdown_body)
     }
 
     #[wasm_bindgen]
@@ -4552,6 +5191,14 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__pulpit__list_preaching_history(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        note_id: Option<String>,
+    ) {
+        wire__crate__api__pulpit__list_preaching_history_impl(port_, note_id)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         language: String,
@@ -4640,6 +5287,25 @@ mod web {
         filters: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
     ) {
         wire__crate__api__study__search_global_impl(port_, query, filters)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__pulpit__update_preaching_record(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        id: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
+        preached_date: String,
+        location: String,
+        audience_notes: Option<String>,
+        duration_mins: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
+    ) {
+        wire__crate__api__pulpit__update_preaching_record_impl(
+            port_,
+            id,
+            preached_date,
+            location,
+            audience_notes,
+            duration_mins,
+        )
     }
 
     #[wasm_bindgen]

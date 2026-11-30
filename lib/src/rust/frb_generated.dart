@@ -7,6 +7,7 @@ import 'api/app.dart';
 import 'api/bible.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
+import 'api/pulpit.dart';
 import 'api/registry.dart';
 import 'api/sabbath_school.dart';
 import 'api/study.dart';
@@ -71,7 +72,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.7.0';
 
   @override
-  int get rustContentHash => 1952695855;
+  int get rustContentHash => 1345071524;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -88,6 +89,16 @@ abstract class RustLibApi extends BaseApi {
     required String sourceFormat,
   });
 
+  Future<PreachingRecordDto> crateApiPulpitCreatePreachingRecord({
+    required String noteId,
+    required String preachedDate,
+    required String location,
+    String? audienceNotes,
+    int? durationMins,
+  });
+
+  Future<void> crateApiPulpitDeletePreachingRecord({required PlatformInt64 id});
+
   Stream<DownloadProgressDto> crateApiRegistryDownloadAndInstallModule({
     required RemoteModuleDto remote,
   });
@@ -96,8 +107,19 @@ abstract class RustLibApi extends BaseApi {
     required String quarterlyId,
   });
 
+  Future<SlideDeckExportDto> crateApiPulpitExportSermonSlidesHtml({
+    required String title,
+    required String markdownBody,
+    required String outputPath,
+  });
+
   Future<List<RemoteModuleDto>> crateApiRegistryFetchRemoteCatalog({
     String? sourceId,
+  });
+
+  Future<SlideDeckExportDto> crateApiPulpitGenerateSermonSlidesHtml({
+    required String title,
+    required String markdownBody,
   });
 
   Future<List<BacklinkDto>> crateApiNotesGetBacklinksForVerse({
@@ -150,6 +172,10 @@ abstract class RustLibApi extends BaseApi {
 
   Future<List<NoteSummaryDto>> crateApiNotesListNotes({String? noteType});
 
+  Future<List<PreachingRecordDto>> crateApiPulpitListPreachingHistory({
+    String? noteId,
+  });
+
   Future<List<QuarterlySummaryDto>>
   crateApiSabbathSchoolListSabbathSchoolQuarterlies({
     required String language,
@@ -186,6 +212,14 @@ abstract class RustLibApi extends BaseApi {
   Future<List<SearchHitDto>> crateApiStudySearchGlobal({
     required String query,
     required SearchFiltersDto filters,
+  });
+
+  Future<PreachingRecordDto> crateApiPulpitUpdatePreachingRecord({
+    required PlatformInt64 id,
+    required String preachedDate,
+    required String location,
+    String? audienceNotes,
+    int? durationMins,
   });
 
   Future<void> crateApiStudyUpsertHighlight({
@@ -240,6 +274,90 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "add_module_source",
         argNames: ["name", "url", "sourceFormat"],
+      );
+
+  @override
+  Future<PreachingRecordDto> crateApiPulpitCreatePreachingRecord({
+    required String noteId,
+    required String preachedDate,
+    required String location,
+    String? audienceNotes,
+    int? durationMins,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(noteId);
+          var arg1 = cst_encode_String(preachedDate);
+          var arg2 = cst_encode_String(location);
+          var arg3 = cst_encode_opt_String(audienceNotes);
+          var arg4 = cst_encode_opt_box_autoadd_i_32(durationMins);
+          return wire.wire__crate__api__pulpit__create_preaching_record(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+            arg4,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_preaching_record_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPulpitCreatePreachingRecordConstMeta,
+        argValues: [
+          noteId,
+          preachedDate,
+          location,
+          audienceNotes,
+          durationMins,
+        ],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPulpitCreatePreachingRecordConstMeta =>
+      const TaskConstMeta(
+        debugName: "create_preaching_record",
+        argNames: [
+          "noteId",
+          "preachedDate",
+          "location",
+          "audienceNotes",
+          "durationMins",
+        ],
+      );
+
+  @override
+  Future<void> crateApiPulpitDeletePreachingRecord({
+    required PlatformInt64 id,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_i_64(id);
+          return wire.wire__crate__api__pulpit__delete_preaching_record(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPulpitDeletePreachingRecordConstMeta,
+        argValues: [id],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPulpitDeletePreachingRecordConstMeta =>
+      const TaskConstMeta(
+        debugName: "delete_preaching_record",
+        argNames: ["id"],
       );
 
   @override
@@ -309,6 +427,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<SlideDeckExportDto> crateApiPulpitExportSermonSlidesHtml({
+    required String title,
+    required String markdownBody,
+    required String outputPath,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(title);
+          var arg1 = cst_encode_String(markdownBody);
+          var arg2 = cst_encode_String(outputPath);
+          return wire.wire__crate__api__pulpit__export_sermon_slides_html(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_slide_deck_export_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPulpitExportSermonSlidesHtmlConstMeta,
+        argValues: [title, markdownBody, outputPath],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPulpitExportSermonSlidesHtmlConstMeta =>
+      const TaskConstMeta(
+        debugName: "export_sermon_slides_html",
+        argNames: ["title", "markdownBody", "outputPath"],
+      );
+
+  @override
   Future<List<RemoteModuleDto>> crateApiRegistryFetchRemoteCatalog({
     String? sourceId,
   }) {
@@ -336,6 +490,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(
         debugName: "fetch_remote_catalog",
         argNames: ["sourceId"],
+      );
+
+  @override
+  Future<SlideDeckExportDto> crateApiPulpitGenerateSermonSlidesHtml({
+    required String title,
+    required String markdownBody,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(title);
+          var arg1 = cst_encode_String(markdownBody);
+          return wire.wire__crate__api__pulpit__generate_sermon_slides_html(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_slide_deck_export_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPulpitGenerateSermonSlidesHtmlConstMeta,
+        argValues: [title, markdownBody],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPulpitGenerateSermonSlidesHtmlConstMeta =>
+      const TaskConstMeta(
+        debugName: "generate_sermon_slides_html",
+        argNames: ["title", "markdownBody"],
       );
 
   @override
@@ -686,6 +873,36 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       const TaskConstMeta(debugName: "list_notes", argNames: ["noteType"]);
 
   @override
+  Future<List<PreachingRecordDto>> crateApiPulpitListPreachingHistory({
+    String? noteId,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_opt_String(noteId);
+          return wire.wire__crate__api__pulpit__list_preaching_history(
+            port_,
+            arg0,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_preaching_record_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPulpitListPreachingHistoryConstMeta,
+        argValues: [noteId],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPulpitListPreachingHistoryConstMeta =>
+      const TaskConstMeta(
+        debugName: "list_preaching_history",
+        argNames: ["noteId"],
+      );
+
+  @override
   Future<List<QuarterlySummaryDto>>
   crateApiSabbathSchoolListSabbathSchoolQuarterlies({
     required String language,
@@ -954,6 +1171,54 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   );
 
   @override
+  Future<PreachingRecordDto> crateApiPulpitUpdatePreachingRecord({
+    required PlatformInt64 id,
+    required String preachedDate,
+    required String location,
+    String? audienceNotes,
+    int? durationMins,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_i_64(id);
+          var arg1 = cst_encode_String(preachedDate);
+          var arg2 = cst_encode_String(location);
+          var arg3 = cst_encode_opt_String(audienceNotes);
+          var arg4 = cst_encode_opt_box_autoadd_i_32(durationMins);
+          return wire.wire__crate__api__pulpit__update_preaching_record(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+            arg3,
+            arg4,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_preaching_record_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiPulpitUpdatePreachingRecordConstMeta,
+        argValues: [id, preachedDate, location, audienceNotes, durationMins],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiPulpitUpdatePreachingRecordConstMeta =>
+      const TaskConstMeta(
+        debugName: "update_preaching_record",
+        argNames: [
+          "id",
+          "preachedDate",
+          "location",
+          "audienceNotes",
+          "durationMins",
+        ],
+      );
+
+  @override
   Future<void> crateApiStudyUpsertHighlight({
     required int bookNumber,
     required int chapter,
@@ -1167,6 +1432,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return dcoDecodeI64(raw);
+  }
+
+  @protected
   LessonDayDto dco_decode_lesson_day_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1221,6 +1492,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<NoteSummaryDto> dco_decode_list_note_summary_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_note_summary_dto).toList();
+  }
+
+  @protected
+  List<PreachingRecordDto> dco_decode_list_preaching_record_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_preaching_record_dto).toList();
   }
 
   @protected
@@ -1349,6 +1626,22 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PreachingRecordDto dco_decode_preaching_record_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 6)
+      throw Exception('unexpected arr length: expect 6 but see ${arr.length}');
+    return PreachingRecordDto(
+      id: dco_decode_i_64(arr[0]),
+      noteId: dco_decode_String(arr[1]),
+      preachedDate: dco_decode_String(arr[2]),
+      location: dco_decode_String(arr[3]),
+      audienceNotes: dco_decode_opt_String(arr[4]),
+      durationMins: dco_decode_opt_box_autoadd_i_32(arr[5]),
+    );
+  }
+
+  @protected
   QuarterlySummaryDto dco_decode_quarterly_summary_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1411,6 +1704,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       locationKey: dco_decode_String(arr[2]),
       titleLabel: dco_decode_String(arr[3]),
       snippetHtml: dco_decode_String(arr[4]),
+    );
+  }
+
+  @protected
+  SlideDeckExportDto dco_decode_slide_deck_export_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return SlideDeckExportDto(
+      title: dco_decode_String(arr[0]),
+      slideCount: dco_decode_u_32(arr[1]),
+      htmlDocument: dco_decode_String(arr[2]),
+      outputPath: dco_decode_opt_String(arr[3]),
     );
   }
 
@@ -1640,6 +1947,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    return deserializer.buffer.getPlatformInt64();
+  }
+
+  @protected
   LessonDayDto sse_decode_lesson_day_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_lessonId = sse_decode_String(deserializer);
@@ -1744,6 +2057,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <NoteSummaryDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_note_summary_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<PreachingRecordDto> sse_decode_list_preaching_record_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <PreachingRecordDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_preaching_record_dto(deserializer));
     }
     return ans_;
   }
@@ -1927,6 +2254,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  PreachingRecordDto sse_decode_preaching_record_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_id = sse_decode_i_64(deserializer);
+    var var_noteId = sse_decode_String(deserializer);
+    var var_preachedDate = sse_decode_String(deserializer);
+    var var_location = sse_decode_String(deserializer);
+    var var_audienceNotes = sse_decode_opt_String(deserializer);
+    var var_durationMins = sse_decode_opt_box_autoadd_i_32(deserializer);
+    return PreachingRecordDto(
+      id: var_id,
+      noteId: var_noteId,
+      preachedDate: var_preachedDate,
+      location: var_location,
+      audienceNotes: var_audienceNotes,
+      durationMins: var_durationMins,
+    );
+  }
+
+  @protected
   QuarterlySummaryDto sse_decode_quarterly_summary_dto(
     SseDeserializer deserializer,
   ) {
@@ -2005,6 +2353,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       locationKey: var_locationKey,
       titleLabel: var_titleLabel,
       snippetHtml: var_snippetHtml,
+    );
+  }
+
+  @protected
+  SlideDeckExportDto sse_decode_slide_deck_export_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_title = sse_decode_String(deserializer);
+    var var_slideCount = sse_decode_u_32(deserializer);
+    var var_htmlDocument = sse_decode_String(deserializer);
+    var var_outputPath = sse_decode_opt_String(deserializer);
+    return SlideDeckExportDto(
+      title: var_title,
+      slideCount: var_slideCount,
+      htmlDocument: var_htmlDocument,
+      outputPath: var_outputPath,
     );
   }
 
@@ -2246,6 +2611,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    serializer.buffer.putPlatformInt64(self);
+  }
+
+  @protected
   void sse_encode_lesson_day_dto(LessonDayDto self, SseSerializer serializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     sse_encode_String(self.lessonId, serializer);
@@ -2333,6 +2704,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_note_summary_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_preaching_record_dto(
+    List<PreachingRecordDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_preaching_record_dto(item, serializer);
     }
   }
 
@@ -2487,6 +2870,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_preaching_record_dto(
+    PreachingRecordDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_64(self.id, serializer);
+    sse_encode_String(self.noteId, serializer);
+    sse_encode_String(self.preachedDate, serializer);
+    sse_encode_String(self.location, serializer);
+    sse_encode_opt_String(self.audienceNotes, serializer);
+    sse_encode_opt_box_autoadd_i_32(self.durationMins, serializer);
+  }
+
+  @protected
   void sse_encode_quarterly_summary_dto(
     QuarterlySummaryDto self,
     SseSerializer serializer,
@@ -2539,6 +2936,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_String(self.locationKey, serializer);
     sse_encode_String(self.titleLabel, serializer);
     sse_encode_String(self.snippetHtml, serializer);
+  }
+
+  @protected
+  void sse_encode_slide_deck_export_dto(
+    SlideDeckExportDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.title, serializer);
+    sse_encode_u_32(self.slideCount, serializer);
+    sse_encode_String(self.htmlDocument, serializer);
+    sse_encode_opt_String(self.outputPath, serializer);
   }
 
   @protected

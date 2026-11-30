@@ -10,6 +10,7 @@ import 'api/app.dart';
 import 'api/bible.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
+import 'api/pulpit.dart';
 import 'api/registry.dart';
 import 'api/sabbath_school.dart';
 import 'api/study.dart';
@@ -82,6 +83,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int dco_decode_i_32(dynamic raw);
 
   @protected
+  PlatformInt64 dco_decode_i_64(dynamic raw);
+
+  @protected
   LessonDayDto dco_decode_lesson_day_dto(dynamic raw);
 
   @protected
@@ -104,6 +108,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NoteSummaryDto> dco_decode_list_note_summary_dto(dynamic raw);
+
+  @protected
+  List<PreachingRecordDto> dco_decode_list_preaching_record_dto(dynamic raw);
 
   @protected
   Uint8List dco_decode_list_prim_u_8_strict(dynamic raw);
@@ -145,6 +152,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   ParsedReferenceDto dco_decode_parsed_reference_dto(dynamic raw);
 
   @protected
+  PreachingRecordDto dco_decode_preaching_record_dto(dynamic raw);
+
+  @protected
   QuarterlySummaryDto dco_decode_quarterly_summary_dto(dynamic raw);
 
   @protected
@@ -155,6 +165,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SearchHitDto dco_decode_search_hit_dto(dynamic raw);
+
+  @protected
+  SlideDeckExportDto dco_decode_slide_deck_export_dto(dynamic raw);
 
   @protected
   int dco_decode_u_32(dynamic raw);
@@ -234,6 +247,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
+  PlatformInt64 sse_decode_i_64(SseDeserializer deserializer);
+
+  @protected
   LessonDayDto sse_decode_lesson_day_dto(SseDeserializer deserializer);
 
   @protected
@@ -262,6 +278,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<NoteSummaryDto> sse_decode_list_note_summary_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<PreachingRecordDto> sse_decode_list_preaching_record_dto(
     SseDeserializer deserializer,
   );
 
@@ -313,6 +334,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  PreachingRecordDto sse_decode_preaching_record_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   QuarterlySummaryDto sse_decode_quarterly_summary_dto(
     SseDeserializer deserializer,
   );
@@ -325,6 +351,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   SearchHitDto sse_decode_search_hit_dto(SseDeserializer deserializer);
+
+  @protected
+  SlideDeckExportDto sse_decode_slide_deck_export_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   int sse_decode_u_32(SseDeserializer deserializer);
@@ -472,6 +503,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_i_64(PlatformInt64 raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return castNativeBigInt(raw);
+  }
+
+  @protected
   JSAny cst_encode_lesson_day_dto(LessonDayDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -523,6 +560,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JSAny cst_encode_list_note_summary_dto(List<NoteSummaryDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_note_summary_dto).toList().jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_preaching_record_dto(List<PreachingRecordDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_preaching_record_dto).toList().jsify()!;
   }
 
   @protected
@@ -634,6 +677,19 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_preaching_record_dto(PreachingRecordDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_i_64(raw.id),
+      cst_encode_String(raw.noteId),
+      cst_encode_String(raw.preachedDate),
+      cst_encode_String(raw.location),
+      cst_encode_opt_String(raw.audienceNotes),
+      cst_encode_opt_box_autoadd_i_32(raw.durationMins),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_quarterly_summary_dto(QuarterlySummaryDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -684,6 +740,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_String(raw.locationKey),
       cst_encode_String(raw.titleLabel),
       cst_encode_String(raw.snippetHtml),
+    ].jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_slide_deck_export_dto(SlideDeckExportDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.title),
+      cst_encode_u_32(raw.slideCount),
+      cst_encode_String(raw.htmlDocument),
+      cst_encode_opt_String(raw.outputPath),
     ].jsify()!;
   }
 
@@ -801,6 +868,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
+  void sse_encode_i_64(PlatformInt64 self, SseSerializer serializer);
+
+  @protected
   void sse_encode_lesson_day_dto(LessonDayDto self, SseSerializer serializer);
 
   @protected
@@ -836,6 +906,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_note_summary_dto(
     List<NoteSummaryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_preaching_record_dto(
+    List<PreachingRecordDto> self,
     SseSerializer serializer,
   );
 
@@ -900,6 +976,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_preaching_record_dto(
+    PreachingRecordDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_quarterly_summary_dto(
     QuarterlySummaryDto self,
     SseSerializer serializer,
@@ -919,6 +1001,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   void sse_encode_search_hit_dto(SearchHitDto self, SseSerializer serializer);
+
+  @protected
+  void sse_encode_slide_deck_export_dto(
+    SlideDeckExportDto self,
+    SseSerializer serializer,
+  );
 
   @protected
   void sse_encode_u_32(int self, SseSerializer serializer);
@@ -953,6 +1041,27 @@ class RustLibWire implements BaseWire {
     source_format,
   );
 
+  void wire__crate__api__pulpit__create_preaching_record(
+    NativePortType port_,
+    String note_id,
+    String preached_date,
+    String location,
+    String? audience_notes,
+    int? duration_mins,
+  ) => wasmModule.wire__crate__api__pulpit__create_preaching_record(
+    port_,
+    note_id,
+    preached_date,
+    location,
+    audience_notes,
+    duration_mins,
+  );
+
+  void wire__crate__api__pulpit__delete_preaching_record(
+    NativePortType port_,
+    JSAny id,
+  ) => wasmModule.wire__crate__api__pulpit__delete_preaching_record(port_, id);
+
   void wire__crate__api__registry__download_and_install_module(
     NativePortType port_,
     JSAny remote,
@@ -971,12 +1080,34 @@ class RustLibWire implements BaseWire {
     quarterly_id,
   );
 
+  void wire__crate__api__pulpit__export_sermon_slides_html(
+    NativePortType port_,
+    String title,
+    String markdown_body,
+    String output_path,
+  ) => wasmModule.wire__crate__api__pulpit__export_sermon_slides_html(
+    port_,
+    title,
+    markdown_body,
+    output_path,
+  );
+
   void wire__crate__api__registry__fetch_remote_catalog(
     NativePortType port_,
     String? source_id,
   ) => wasmModule.wire__crate__api__registry__fetch_remote_catalog(
     port_,
     source_id,
+  );
+
+  void wire__crate__api__pulpit__generate_sermon_slides_html(
+    NativePortType port_,
+    String title,
+    String markdown_body,
+  ) => wasmModule.wire__crate__api__pulpit__generate_sermon_slides_html(
+    port_,
+    title,
+    markdown_body,
   );
 
   void wire__crate__api__notes__get_backlinks_for_verse(
@@ -1079,6 +1210,14 @@ class RustLibWire implements BaseWire {
     String? note_type,
   ) => wasmModule.wire__crate__api__notes__list_notes(port_, note_type);
 
+  void wire__crate__api__pulpit__list_preaching_history(
+    NativePortType port_,
+    String? note_id,
+  ) => wasmModule.wire__crate__api__pulpit__list_preaching_history(
+    port_,
+    note_id,
+  );
+
   void wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
     NativePortType port_,
     String language,
@@ -1156,6 +1295,22 @@ class RustLibWire implements BaseWire {
     JSAny filters,
   ) => wasmModule.wire__crate__api__study__search_global(port_, query, filters);
 
+  void wire__crate__api__pulpit__update_preaching_record(
+    NativePortType port_,
+    JSAny id,
+    String preached_date,
+    String location,
+    String? audience_notes,
+    int? duration_mins,
+  ) => wasmModule.wire__crate__api__pulpit__update_preaching_record(
+    port_,
+    id,
+    preached_date,
+    location,
+    audience_notes,
+    duration_mins,
+  );
+
   void wire__crate__api__study__upsert_highlight(
     NativePortType port_,
     int book_number,
@@ -1188,6 +1343,20 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String source_format,
   );
 
+  external void wire__crate__api__pulpit__create_preaching_record(
+    NativePortType port_,
+    String note_id,
+    String preached_date,
+    String location,
+    String? audience_notes,
+    int? duration_mins,
+  );
+
+  external void wire__crate__api__pulpit__delete_preaching_record(
+    NativePortType port_,
+    JSAny id,
+  );
+
   external void wire__crate__api__registry__download_and_install_module(
     NativePortType port_,
     JSAny remote,
@@ -1199,9 +1368,22 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String quarterly_id,
   );
 
+  external void wire__crate__api__pulpit__export_sermon_slides_html(
+    NativePortType port_,
+    String title,
+    String markdown_body,
+    String output_path,
+  );
+
   external void wire__crate__api__registry__fetch_remote_catalog(
     NativePortType port_,
     String? source_id,
+  );
+
+  external void wire__crate__api__pulpit__generate_sermon_slides_html(
+    NativePortType port_,
+    String title,
+    String markdown_body,
   );
 
   external void wire__crate__api__notes__get_backlinks_for_verse(
@@ -1275,6 +1457,11 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String? note_type,
   );
 
+  external void wire__crate__api__pulpit__list_preaching_history(
+    NativePortType port_,
+    String? note_id,
+  );
+
   external void
   wire__crate__api__sabbath_school__list_sabbath_school_quarterlies(
     NativePortType port_,
@@ -1326,6 +1513,15 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     NativePortType port_,
     String query,
     JSAny filters,
+  );
+
+  external void wire__crate__api__pulpit__update_preaching_record(
+    NativePortType port_,
+    JSAny id,
+    String preached_date,
+    String location,
+    String? audience_notes,
+    int? duration_mins,
   );
 
   external void wire__crate__api__study__upsert_highlight(

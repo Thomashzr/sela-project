@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math' as math;
 
 import 'package:flutter/services.dart';
@@ -18,6 +19,8 @@ import '../../library/widgets/library_reader_helpers.dart';
 import '../../library/widgets/pdf_reader_panel.dart';
 import '../../module_store/widgets/module_store_dialog.dart';
 import '../../notes_sermons/widgets/sermon_editor_panel.dart';
+import '../../pulpit_mode/providers/pulpit_providers.dart';
+import '../../pulpit_mode/widgets/pulpit_mode_view.dart';
 import '../../sabbath_school/widgets/sabbath_school_panel.dart';
 import '../../search/widgets/command_palette_dialog.dart';
 import '../providers/workspace_providers.dart';
@@ -46,6 +49,9 @@ class WorkspaceShell extends ConsumerStatefulWidget {
   /// Builder opcional para reemplazar el canvas `PdfViewer.file` en tests.
   final PdfViewerCanvasBuilder? pdfCanvasBuilder;
 
+  /// Callback opcional para seleccionar la ruta de exportación de diapositivas `.html`.
+  final PickSlideSavePathFn? onPickSlideSavePath;
+
   const WorkspaceShell({
     super.key,
     this.onPickBibleFile,
@@ -53,6 +59,7 @@ class WorkspaceShell extends ConsumerStatefulWidget {
     this.commentaryPanelBuilder,
     this.onPickDocumentFile,
     this.pdfCanvasBuilder,
+    this.onPickSlideSavePath,
   });
 
   @override
@@ -164,11 +171,17 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 
     final colors = context.appColors;
     final panels = ref.watch(workspacePanelsProvider);
+    final isPulpitActive = ref.watch(
+      pulpitModeProvider.select((s) => s.isActive),
+    );
     final fontNotifier = ref.read(readingFontSizeProvider.notifier);
     final panelsNotifier = ref.read(workspacePanelsProvider.notifier);
+    final pulpitNotifier = ref.read(pulpitModeProvider.notifier);
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
+        const SingleActivator(LogicalKeyboardKey.f11): () =>
+            unawaited(pulpitNotifier.togglePulpitMode()),
         const SingleActivator(LogicalKeyboardKey.keyK, control: true):
             _openCommandPalette,
         const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
@@ -223,40 +236,61 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         autofocus: true,
         child: Scaffold(
           backgroundColor: colors.bgCanvas,
-          body: Column(
+          body: Stack(
             children: [
-              _WorkspaceTopBar(onOpenCommandPalette: _openCommandPalette),
-              Expanded(
-                child: MultiSplitViewTheme(
-                  data: MultiSplitViewThemeData(
-                    dividerThickness: 1.0,
-                    dividerHandleBuffer: 3.0,
-                    dividerPainter: DividerPainters.background(
-                      color: colors.borderSubtle,
-                      highlightedColor: colors.accentNeutral,
-                      animationEnabled: false,
-                    ),
-                  ),
-                  child: MultiSplitView(
-                    axis: Axis.horizontal,
-                    controller: _splitController,
-                    onDividerDragEnd: (_) => _syncWeightsToProvider(),
-                    builder: (context, area) {
-                      final panelId = area.data as String;
-                      return _WorkspacePanelContainer(
-                        key: ValueKey('workspace_panel_$panelId'),
-                        panelId: panelId,
-                        canClose: panels.length > 1,
-                        onPickBibleFile: widget.onPickBibleFile,
-                        onPickCommentaryFile: widget.onPickCommentaryFile,
-                        commentaryPanelBuilder: widget.commentaryPanelBuilder,
-                        onPickDocumentFile: widget.onPickDocumentFile,
-                        pdfCanvasBuilder: widget.pdfCanvasBuilder,
-                      );
-                    },
+              ExcludeFocus(
+                excluding: isPulpitActive,
+                child: IgnorePointer(
+                  ignoring: isPulpitActive,
+                  child: Column(
+                    children: [
+                      _WorkspaceTopBar(
+                        onOpenCommandPalette: _openCommandPalette,
+                      ),
+                      Expanded(
+                        child: MultiSplitViewTheme(
+                          data: MultiSplitViewThemeData(
+                            dividerThickness: 1.0,
+                            dividerHandleBuffer: 3.0,
+                            dividerPainter: DividerPainters.background(
+                              color: colors.borderSubtle,
+                              highlightedColor: colors.accentNeutral,
+                              animationEnabled: false,
+                            ),
+                          ),
+                          child: MultiSplitView(
+                            axis: Axis.horizontal,
+                            controller: _splitController,
+                            onDividerDragEnd: (_) => _syncWeightsToProvider(),
+                            builder: (context, area) {
+                              final panelId = area.data as String;
+                              return _WorkspacePanelContainer(
+                                key: ValueKey('workspace_panel_$panelId'),
+                                panelId: panelId,
+                                canClose: panels.length > 1,
+                                onPickBibleFile: widget.onPickBibleFile,
+                                onPickCommentaryFile:
+                                    widget.onPickCommentaryFile,
+                                commentaryPanelBuilder:
+                                    widget.commentaryPanelBuilder,
+                                onPickDocumentFile: widget.onPickDocumentFile,
+                                pdfCanvasBuilder: widget.pdfCanvasBuilder,
+                                onPickSlideSavePath: widget.onPickSlideSavePath,
+                              );
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
+              if (isPulpitActive)
+                Positioned.fill(
+                  child: PulpitModeView(
+                    onPickSlideSavePath: widget.onPickSlideSavePath,
+                  ),
+                ),
             ],
           ),
         ),
@@ -287,9 +321,9 @@ class _WorkspaceTopBar extends ConsumerWidget {
     final panelsNotifier = ref.read(workspacePanelsProvider.notifier);
 
     return Container(
-      height: 44,
+      constraints: const BoxConstraints(minHeight: 44),
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 14),
+      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
         color: colors.bgCanvas,
         border: Border(
@@ -297,6 +331,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
         ),
       ),
       child: Row(
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
             'Sela',
@@ -306,7 +341,7 @@ class _WorkspaceTopBar extends ConsumerWidget {
               letterSpacing: -0.2,
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
             decoration: BoxDecoration(
@@ -322,75 +357,70 @@ class _WorkspaceTopBar extends ConsumerWidget {
               ),
             ),
           ),
-          const SizedBox(width: 10),
+          const SizedBox(width: 8),
           Expanded(
-            child: Align(
-              alignment: Alignment.centerRight,
-              child: SingleChildScrollView(
-                scrollDirection: Axis.horizontal,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _TopBarCommandPaletteButton(
-                      onPressed: onOpenCommandPalette,
-                    ),
-                    const SizedBox(width: 5),
-                    _TopBarActionButton(
-                      key: const ValueKey('workspace_module_store_button'),
-                      tooltip: 'Gestor de descargas de módulos y repositorios',
-                      icon: Icons.download_outlined,
-                      label: 'Módulos',
-                      onPressed: () => showModuleStoreDialog(context),
-                    ),
-                    const SizedBox(width: 5),
-                    _TopBarActionButton(
-                      key: const ValueKey('workspace_add_bible_button'),
-                      tooltip: 'Agregar panel de Biblia paralela (Ctrl+\\)',
-                      icon: Icons.add,
-                      label: 'Biblia',
-                      onPressed: () =>
-                          panelsNotifier.addPanel(WorkspacePanelType.bible),
-                    ),
-                    const SizedBox(width: 5),
-                    _TopBarActionButton(
-                      key: const ValueKey('workspace_add_commentary_button'),
-                      tooltip: 'Agregar panel de Comentarios',
-                      icon: Icons.add,
-                      label: 'Comentarios',
-                      onPressed: () => panelsNotifier.addPanel(
-                        WorkspacePanelType.commentary,
-                      ),
-                    ),
-                    const SizedBox(width: 5),
-                    _TopBarActionButton(
-                      key: const ValueKey('workspace_add_notes_button'),
-                      tooltip: 'Abrir panel de Notas y Sermones',
-                      icon: Icons.add,
-                      label: 'Notas',
-                      onPressed: () => panelsNotifier.openOrFocusNotesPanel(),
-                    ),
-                    const SizedBox(width: 5),
-                    _TopBarActionButton(
-                      key: const ValueKey('workspace_add_library_button'),
-                      tooltip: 'Abrir panel de Biblioteca (PDF / EPUB)',
-                      icon: Icons.add,
-                      label: 'Biblioteca',
-                      onPressed: () => panelsNotifier.openOrFocusLibraryPanel(),
-                    ),
-                    const SizedBox(width: 5),
-                    _TopBarActionButton(
-                      key: const ValueKey(
-                        'workspace_add_sabbath_school_button',
-                      ),
-                      tooltip: 'Abrir panel de Escuela Sabática',
-                      icon: Icons.add,
-                      label: 'Esc. Sabática',
-                      onPressed: () =>
-                          panelsNotifier.openOrFocusSabbathSchoolPanel(),
-                    ),
-                  ],
+            child: Wrap(
+              spacing: 4,
+              runSpacing: 4,
+              alignment: WrapAlignment.end,
+              crossAxisAlignment: WrapCrossAlignment.center,
+              children: [
+                _TopBarCommandPaletteButton(onPressed: onOpenCommandPalette),
+                _TopBarActionButton(
+                  key: const ValueKey('workspace_module_store_button'),
+                  tooltip: 'Gestor de descargas de módulos y repositorios',
+                  icon: Icons.download_outlined,
+                  label: 'Módulos',
+                  onPressed: () => showModuleStoreDialog(context),
                 ),
-              ),
+                _TopBarActionButton(
+                  key: const ValueKey('workspace_add_bible_button'),
+                  tooltip: 'Agregar panel de Biblia paralela (Ctrl+\\)',
+                  icon: Icons.add,
+                  label: 'Biblia',
+                  onPressed: () =>
+                      panelsNotifier.addPanel(WorkspacePanelType.bible),
+                ),
+                _TopBarActionButton(
+                  key: const ValueKey('workspace_add_commentary_button'),
+                  tooltip: 'Agregar panel de Comentarios',
+                  icon: Icons.add,
+                  label: 'Comentarios',
+                  onPressed: () =>
+                      panelsNotifier.addPanel(WorkspacePanelType.commentary),
+                ),
+                _TopBarActionButton(
+                  key: const ValueKey('workspace_add_notes_button'),
+                  tooltip: 'Abrir panel de Notas y Sermones',
+                  icon: Icons.add,
+                  label: 'Notas',
+                  onPressed: () => panelsNotifier.openOrFocusNotesPanel(),
+                ),
+                _TopBarActionButton(
+                  key: const ValueKey('workspace_add_library_button'),
+                  tooltip: 'Abrir panel de Biblioteca (PDF / EPUB)',
+                  icon: Icons.add,
+                  label: 'Biblioteca',
+                  onPressed: () => panelsNotifier.openOrFocusLibraryPanel(),
+                ),
+                _TopBarActionButton(
+                  key: const ValueKey('workspace_add_sabbath_school_button'),
+                  tooltip: 'Abrir panel de Escuela Sabática',
+                  icon: Icons.add,
+                  label: 'Esc. Sabática',
+                  onPressed: () =>
+                      panelsNotifier.openOrFocusSabbathSchoolPanel(),
+                ),
+                _TopBarActionButton(
+                  key: const ValueKey('workspace_pulpit_mode_button'),
+                  tooltip: 'Modo Púlpito (F11)',
+                  icon: Icons.present_to_all_outlined,
+                  label: 'Púlpito',
+                  onPressed: () => unawaited(
+                    ref.read(pulpitModeProvider.notifier).enterPulpitMode(),
+                  ),
+                ),
+              ],
             ),
           ),
           const SizedBox(width: 8),
@@ -515,14 +545,14 @@ class _TopBarActionButton extends StatelessWidget {
       message: tooltip,
       child: SizedBox(
         height: 30,
-        child: OutlinedButton.icon(
+        child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
             elevation: 0,
             backgroundColor: colors.bgSurface,
             foregroundColor: colors.textPrimary,
             side: BorderSide(color: colors.borderSubtle, width: 1),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 7),
             minimumSize: const Size(0, 30),
             shape: RoundedRectangleBorder(
               borderRadius: BorderRadius.circular(6),
@@ -533,8 +563,14 @@ class _TopBarActionButton extends StatelessWidget {
               fontWeight: FontWeight.w500,
             ),
           ),
-          icon: Icon(icon, size: 14, color: colors.textSecondary),
-          label: Text(label),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 13, color: colors.textSecondary),
+              const SizedBox(width: 4),
+              Text(label),
+            ],
+          ),
         ),
       ),
     );
@@ -611,6 +647,7 @@ class _WorkspacePanelContainer extends ConsumerWidget {
   final CommentaryPanelBuilder? commentaryPanelBuilder;
   final PickDocumentFileFn? onPickDocumentFile;
   final PdfViewerCanvasBuilder? pdfCanvasBuilder;
+  final PickSlideSavePathFn? onPickSlideSavePath;
 
   const _WorkspacePanelContainer({
     super.key,
@@ -621,6 +658,7 @@ class _WorkspacePanelContainer extends ConsumerWidget {
     this.commentaryPanelBuilder,
     this.onPickDocumentFile,
     this.pdfCanvasBuilder,
+    this.onPickSlideSavePath,
   });
 
   @override
@@ -658,6 +696,7 @@ class _WorkspacePanelContainer extends ConsumerWidget {
               WorkspacePanelType.notes => SermonEditorPanel(
                 panelId: panel.id,
                 linkSetId: panel.linkSetId,
+                onPickSlideSavePath: onPickSlideSavePath,
               ),
               WorkspacePanelType.library => LibraryPanelView(
                 panelId: panel.id,

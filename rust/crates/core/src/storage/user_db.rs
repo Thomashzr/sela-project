@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 6;
+pub const CURRENT_SCHEMA_VERSION: i32 = 7;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -130,6 +130,18 @@ CREATE TABLE IF NOT EXISTS sabbath_school_quarterlies (
     local_dir       TEXT NOT NULL UNIQUE,
     downloaded_at   TEXT NOT NULL DEFAULT (datetime('now'))
 );
+"#;
+
+const MIGRATION_V7_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS preaching_history (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    note_id         TEXT NOT NULL REFERENCES notes_index(id) ON DELETE CASCADE,
+    preached_date   TEXT NOT NULL,
+    location        TEXT NOT NULL,
+    audience_notes  TEXT,
+    duration_mins   INTEGER
+);
+CREATE INDEX IF NOT EXISTS idx_preaching_note ON preaching_history(note_id);
 "#;
 
 /// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
@@ -265,6 +277,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         tx.execute_batch("PRAGMA user_version = 6;")?;
         tx.commit()?;
         debug!("Migración v6 aplicada en user_data.sqlite3 (sabbath_school_quarterlies)");
+    }
+
+    if current_version < 7 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V7_SQL)?;
+        tx.execute_batch("PRAGMA user_version = 7;")?;
+        tx.commit()?;
+        debug!("Migración v7 aplicada en user_data.sqlite3 (preaching_history)");
     }
 
     Ok(())
@@ -491,6 +511,7 @@ mod tests {
             "note_backlinks",
             "document_chunks",
             "sabbath_school_quarterlies",
+            "preaching_history",
         ] {
             let exists: i64 = conn
                 .query_row(
@@ -509,6 +530,7 @@ mod tests {
             "idx_backlinks_note",
             "idx_doc_chunks_mod",
             "idx_doc_chunks_egw",
+            "idx_preaching_note",
         ] {
             let exists: i64 = conn
                 .query_row(
@@ -829,5 +851,80 @@ mod tests {
             .unwrap();
         assert_eq!(title, "El libro de Daniel");
         assert!(!downloaded_at.trim().is_empty());
+    }
+
+    #[test]
+    fn migration_v7_creates_preaching_history_with_cascade_delete() {
+        let mut conn = open_in_memory_user_db().unwrap();
+
+        migrate_user_db(&mut conn).unwrap();
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+
+        // Insertar un registro con note_id inexistente debe fallar por clave foránea.
+        let orphan_insert = conn.execute(
+            r#"
+            INSERT INTO preaching_history (note_id, preached_date, location, audience_notes, duration_mins)
+            VALUES (?1, ?2, ?3, ?4, ?5)
+            "#,
+            params!["missing_note", "2026-11-29", "Iglesia Central", None::<String>, Some(35)],
+        );
+        assert!(orphan_insert.is_err());
+
+        // Insertar una nota válida y registros de predicación asociados.
+        conn.execute(
+            r#"
+            INSERT INTO notes_index (id, file_path, title, note_type, tags_json, file_mtime)
+            VALUES (?1, ?2, ?3, ?4, ?5, ?6)
+            "#,
+            params![
+                "sermon_1",
+                "sermon_esperanza.md",
+                "Sermón de Esperanza",
+                "sermon",
+                "[\"esperanza\"]",
+                1700000000
+            ],
+        )
+        .unwrap();
+
+        conn.execute(
+            r#"
+            INSERT INTO preaching_history (note_id, preached_date, location, audience_notes, duration_mins)
+            VALUES (?1, ?2, ?3, ?4, ?5)
+            "#,
+            params![
+                "sermon_1",
+                "2026-11-28",
+                "Iglesia Central",
+                Some("Culto divino con recepción muy positiva"),
+                Some(40)
+            ],
+        )
+        .unwrap();
+
+        let count_before: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM preaching_history WHERE note_id = ?1",
+                params!["sermon_1"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count_before, 1);
+
+        // Eliminar la nota debe borrar en cascada su historial de predicación.
+        conn.execute("DELETE FROM notes_index WHERE id = ?1", params!["sermon_1"])
+            .unwrap();
+
+        let count_after: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM preaching_history WHERE note_id = ?1",
+                params!["sermon_1"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(count_after, 0);
     }
 }
