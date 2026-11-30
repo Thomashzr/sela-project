@@ -20,6 +20,9 @@ pub const FTS_BATCH_SIZE: usize = 2000;
 pub const DEFAULT_SEARCH_LIMIT: u32 = 50;
 pub const MAX_SEARCH_LIMIT: u32 = 500;
 
+/// Primer `book_number` del Nuevo Testamento en numeración MyBible (Mateo = 470).
+pub const NEW_TESTAMENT_START_BOOK: i32 = 470;
+
 const MAX_FTS_TOKENS: usize = 24;
 const SNIPPET_MARK_START: &str = "\u{E000}";
 const SNIPPET_MARK_END: &str = "\u{E001}";
@@ -34,13 +37,16 @@ pub struct FtsDocument {
     pub body_text: String,
 }
 
-/// Filtros para `search_global`, alineados con `SearchFiltersDto` en `ffi_contracts.md`.
+/// Filtros para `search_global`, alineados con `SearchFiltersDto` en `v1_1_migrations_and_contracts.md`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct SearchFilters {
     pub source_types: Vec<String>,
     pub source_ids: Vec<String>,
     pub limit: u32,
     pub offset: u32,
+    pub book_number: Option<i32>,
+    pub testament: Option<String>,
+    pub exact_phrase: bool,
 }
 
 impl Default for SearchFilters {
@@ -50,6 +56,9 @@ impl Default for SearchFilters {
             source_ids: Vec::new(),
             limit: DEFAULT_SEARCH_LIMIT,
             offset: 0,
+            book_number: None,
+            testament: None,
+            exact_phrase: false,
         }
     }
 }
@@ -372,15 +381,30 @@ pub fn index_module(state: &AppState, module_id: &str) -> CoreResult<usize> {
 ///
 /// - Restringe la coincidencia a las columnas `{title_label body_text}` (evitando falsos positivos
 ///   contra metadatos como `source_type` o `source_id`).
-/// - Preserva frases exactas entre comillas balanceadas (ej. `"de tal manera"`).
-/// - Envuelve cada término en comillas dobles (neutralizando operadores FTS5 como `AND`/`OR`/`NOT`/`NEAR`
-///   y caracteres especiales como `:`, `*`, `^`, `(`, `)`, `-`).
-/// - Aplica búsqueda por prefijo (`*`) en tokens individuales de 3+ caracteres para mejorar
-///   coincidencias en español (singular/plural y escritura incremental en `Ctrl+K`).
-pub fn sanitize_fts5_query(raw: &str) -> Option<String> {
+/// - Cuando `exact_phrase` es `true`, busca la secuencia exacta de términos sanitizados entre
+///   comillas dobles (`"token1 token2"`).
+/// - Cuando `exact_phrase` es `false`:
+///   - Preserva frases exactas entre comillas balanceadas (ej. `"de tal manera"`).
+///   - Envuelve cada término en comillas dobles (neutralizando operadores FTS5 como `AND`/`OR`/`NOT`/`NEAR`
+///     y caracteres especiales como `:`, `*`, `^`, `(`, `)`, `-`).
+///   - Aplica búsqueda por prefijo (`*`) en tokens individuales de 3+ caracteres para mejorar
+///     coincidencias en español (singular/plural y escritura incremental en `Ctrl+K`).
+pub fn build_fts5_query(raw: &str, exact_phrase: bool) -> Option<String> {
     let trimmed = raw.trim();
     if trimmed.is_empty() {
         return None;
+    }
+
+    if exact_phrase {
+        let mut words = extract_alnum_tokens(trimmed);
+        if words.is_empty() {
+            return None;
+        }
+        words.truncate(MAX_FTS_TOKENS);
+        return Some(format!(
+            "{{title_label body_text}} : \"{}\"",
+            words.join(" ")
+        ));
     }
 
     let mut clauses: Vec<String> = Vec::new();
@@ -419,6 +443,11 @@ pub fn sanitize_fts5_query(raw: &str) -> Option<String> {
     }
 }
 
+/// Versión por defecto de `build_fts5_query` (`exact_phrase = false`).
+pub fn sanitize_fts5_query(raw: &str) -> Option<String> {
+    build_fts5_query(raw, false)
+}
+
 fn push_word_clauses(segment: &str, clauses: &mut Vec<String>) {
     for token in extract_alnum_tokens(segment) {
         if clauses.len() >= MAX_FTS_TOKENS {
@@ -452,13 +481,43 @@ fn extract_alnum_tokens(input: &str) -> Vec<String> {
     tokens
 }
 
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum TestamentFilter {
+    OldTestament,
+    NewTestament,
+}
+
+fn parse_testament_filter(raw: Option<&str>) -> CoreResult<Option<TestamentFilter>> {
+    let Some(trimmed) = raw.map(str::trim).filter(|s| !s.is_empty()) else {
+        return Ok(None);
+    };
+
+    match trimmed.to_ascii_uppercase().as_str() {
+        "AT" | "OT" => Ok(Some(TestamentFilter::OldTestament)),
+        "NT" => Ok(Some(TestamentFilter::NewTestament)),
+        "ALL" | "TODO" | "TODOS" => Ok(None),
+        _ => Err(CoreError::InvalidInput(format!(
+            "Filtro de testamento inválido: '{trimmed}'. Use 'AT' o 'NT'"
+        ))),
+    }
+}
+
 /// Ejecuta una búsqueda global FTS5 sobre una conexión abierta a `user_data.sqlite3`.
 pub fn search_global_in_conn(
     conn: &Connection,
     query: &str,
     filters: &SearchFilters,
 ) -> CoreResult<Vec<SearchHit>> {
-    let Some(fts_query) = sanitize_fts5_query(query) else {
+    if let Some(book_number) = filters.book_number {
+        if book_number <= 0 {
+            return Err(CoreError::InvalidReference(format!(
+                "book_number inválido en SearchFilters: {book_number}"
+            )));
+        }
+    }
+    let testament = parse_testament_filter(filters.testament.as_deref())?;
+
+    let Some(fts_query) = build_fts5_query(query, filters.exact_phrase) else {
         return Ok(Vec::new());
     };
 
@@ -516,6 +575,42 @@ pub fn search_global_in_conn(
         for id in clean_ids {
             params_vec.push(Value::Text(id));
         }
+    }
+
+    if filters.book_number.is_some() || testament.is_some() {
+        sql.push_str(
+            " AND instr(location_key, ':') > 1 \
+              AND substr(location_key, 1, instr(location_key, ':') - 1) NOT GLOB '*[^0-9]*'",
+        );
+    }
+
+    if let Some(book_number) = filters.book_number {
+        let idx = params_vec.len() + 1;
+        sql.push_str(&format!(
+            " AND CAST(substr(location_key, 1, instr(location_key, ':') - 1) AS INTEGER) = ?{idx}"
+        ));
+        params_vec.push(Value::Integer(i64::from(book_number)));
+    }
+
+    match testament {
+        Some(TestamentFilter::OldTestament) => {
+            let min_idx = params_vec.len() + 1;
+            let max_idx = params_vec.len() + 2;
+            sql.push_str(&format!(
+                " AND CAST(substr(location_key, 1, instr(location_key, ':') - 1) AS INTEGER) >= ?{min_idx} \
+                  AND CAST(substr(location_key, 1, instr(location_key, ':') - 1) AS INTEGER) < ?{max_idx}"
+            ));
+            params_vec.push(Value::Integer(1));
+            params_vec.push(Value::Integer(i64::from(NEW_TESTAMENT_START_BOOK)));
+        }
+        Some(TestamentFilter::NewTestament) => {
+            let min_idx = params_vec.len() + 1;
+            sql.push_str(&format!(
+                " AND CAST(substr(location_key, 1, instr(location_key, ':') - 1) AS INTEGER) >= ?{min_idx}"
+            ));
+            params_vec.push(Value::Integer(i64::from(NEW_TESTAMENT_START_BOOK)));
+        }
+        None => {}
     }
 
     let limit_idx = params_vec.len() + 1;
@@ -722,9 +817,8 @@ mod tests {
             "mundo",
             &SearchFilters {
                 source_types: vec!["bible".to_string()],
-                source_ids: vec![],
                 limit: 10,
-                offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();
@@ -736,10 +830,9 @@ mod tests {
             &conn,
             "mundo",
             &SearchFilters {
-                source_types: vec![],
                 source_ids: vec!["nvi".to_string(), "cba_es".to_string()],
                 limit: 10,
-                offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();
@@ -753,10 +846,9 @@ mod tests {
             &conn,
             "mundo",
             &SearchFilters {
-                source_types: vec![],
-                source_ids: vec![],
                 limit: 2,
                 offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();
@@ -764,10 +856,9 @@ mod tests {
             &conn,
             "mundo",
             &SearchFilters {
-                source_types: vec![],
-                source_ids: vec![],
                 limit: 2,
                 offset: 2,
+                ..SearchFilters::default()
             },
         )
         .unwrap();
@@ -906,5 +997,245 @@ mod tests {
             .unwrap()
             .unwrap()
             .is_indexed);
+    }
+
+    #[test]
+    fn filters_by_book_number_testament_exact_phrase_prefix_and_ranks_by_bm25() {
+        let mut conn = open_in_memory_user_db().unwrap();
+        let docs = vec![
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "10:1:1".to_string(),
+                title_label: "Génesis 1:1 (RV1909)".to_string(),
+                body_text: "En el principio creó Dios los cielos y la tierra.".to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "50:6:5".to_string(),
+                title_label: "Deuteronomio 6:5 (RV1909)".to_string(),
+                body_text: "Y amarás a Jehová tu Dios de todo tu corazón.".to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "460:4:2".to_string(),
+                title_label: "Malaquías 4:2 (RV1909)".to_string(),
+                body_text: "Mas a vosotros los que teméis mi nombre nacerá el Sol de justicia."
+                    .to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "470:1:1".to_string(),
+                title_label: "Mateo 1:1 (RV1909)".to_string(),
+                body_text: "Libro de la genealogía de Jesucristo, hijo de David en el principio."
+                    .to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "500:1:1".to_string(),
+                title_label: "Juan 1:1 (RV1909)".to_string(),
+                body_text: "En el principio era el Verbo, y el Verbo era con Dios.".to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "500:3:16".to_string(),
+                title_label: "Juan 3:16 (RV1909)".to_string(),
+                body_text: "Porque de tal manera amó Dios al mundo.".to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "500:3:17".to_string(),
+                title_label: "Juan 3:17 (RV1909)".to_string(),
+                body_text: "Dios envió al mundo de manera tal que sea salvo.".to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "520:5:20".to_string(),
+                title_label: "Romanos 5:20 (RV1909)".to_string(),
+                body_text: "Sobreabundó la gracia, la gracia divina y más gracia.".to_string(),
+            },
+            FtsDocument {
+                source_type: "bible".to_string(),
+                source_id: "rv1909".to_string(),
+                location_key: "560:2:8".to_string(),
+                title_label: "Efesios 2:8 (RV1909)".to_string(),
+                body_text: "Porque por gracia sois salvos por medio de la fe y esto no de vosotros pues es don de Dios para que nadie se gloríe.".to_string(),
+            },
+            FtsDocument {
+                source_type: "note".to_string(),
+                source_id: "nota_principio".to_string(),
+                location_key: "principio.md".to_string(),
+                title_label: "Nota sobre el principio".to_string(),
+                body_text: "Reflexión sobre el principio y la gracia.".to_string(),
+            },
+        ];
+        index_documents_in_batches(&mut conn, docs, FTS_BATCH_SIZE).unwrap();
+
+        // 1. Búsqueda por prefijo segura ("princi" encuentra "principio").
+        let prefix_hits =
+            search_global_in_conn(&conn, "princi", &SearchFilters::default()).unwrap();
+        assert_eq!(prefix_hits.len(), 4);
+
+        // 2. Filtro por testamento AT (10..469): incluye Génesis (10), excluye Mateo (470), Juan (500) y notas.
+        let at_hits = search_global_in_conn(
+            &conn,
+            "princi",
+            &SearchFilters {
+                testament: Some("AT".to_string()),
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(at_hits.len(), 1);
+        assert_eq!(at_hits[0].location_key, "10:1:1");
+
+        // Verificar frontera exacta AT/NT: Malaquías (460) es AT, Mateo (470) es NT.
+        let at_mal = search_global_in_conn(
+            &conn,
+            "justicia",
+            &SearchFilters {
+                testament: Some("at".to_string()),
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(at_mal.len(), 1);
+        assert_eq!(at_mal[0].location_key, "460:4:2");
+
+        let nt_hits = search_global_in_conn(
+            &conn,
+            "princi",
+            &SearchFilters {
+                testament: Some("NT".to_string()),
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(nt_hits.len(), 2);
+        assert!(nt_hits
+            .iter()
+            .all(|h| h.location_key == "470:1:1" || h.location_key == "500:1:1"));
+
+        // 3. Filtro por book_number exacto: 50 (Deuteronomio) no debe colisionar con 500 (Juan).
+        let book_50 = search_global_in_conn(
+            &conn,
+            "Dios",
+            &SearchFilters {
+                book_number: Some(50),
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(book_50.len(), 1);
+        assert_eq!(book_50[0].location_key, "50:6:5");
+
+        let book_500 = search_global_in_conn(
+            &conn,
+            "Dios",
+            &SearchFilters {
+                book_number: Some(500),
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(book_500.len(), 3);
+        assert!(book_500.iter().all(|h| h.location_key.starts_with("500:")));
+
+        // 4. Combinación contradictoria (book_number NT + testament AT) devuelve vacío.
+        let contradiction = search_global_in_conn(
+            &conn,
+            "Dios",
+            &SearchFilters {
+                book_number: Some(500),
+                testament: Some("AT".to_string()),
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert!(contradiction.is_empty());
+
+        // 5. exact_phrase = true: "de tal manera" encuentra Juan 3:16 pero NO Juan 3:17 ("de manera tal").
+        let exact_hits = search_global_in_conn(
+            &conn,
+            "de tal manera",
+            &SearchFilters {
+                exact_phrase: true,
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(exact_hits.len(), 1);
+        assert_eq!(exact_hits[0].location_key, "500:3:16");
+
+        // Con exact_phrase = false, ambos (3:16 y 3:17) coinciden porque tienen las 3 palabras.
+        let non_exact_hits = search_global_in_conn(
+            &conn,
+            "de tal manera",
+            &SearchFilters {
+                exact_phrase: false,
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(non_exact_hits.len(), 2);
+
+        // exact_phrase con caracteres especiales FTS5 nunca debe fallar.
+        let safe_exact = search_global_in_conn(
+            &conn,
+            "\"de tal: (manera)* ^",
+            &SearchFilters {
+                exact_phrase: true,
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(safe_exact.len(), 1);
+        assert_eq!(safe_exact[0].location_key, "500:3:16");
+
+        // 6. Ranking BM25: Romanos 5:20 (3 menciones de "gracia" en texto corto) debe rankear
+        //    antes que Efesios 2:8 (1 mención en texto largo).
+        let bm25_hits = search_global_in_conn(
+            &conn,
+            "gracia",
+            &SearchFilters {
+                source_types: vec!["bible".to_string()],
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(bm25_hits.len(), 2);
+        assert_eq!(bm25_hits[0].location_key, "520:5:20");
+        assert_eq!(bm25_hits[1].location_key, "560:2:8");
+
+        // 7. Validación de filtros inválidos.
+        assert!(matches!(
+            search_global_in_conn(
+                &conn,
+                "Dios",
+                &SearchFilters {
+                    testament: Some("INVALIDO".to_string()),
+                    ..SearchFilters::default()
+                }
+            ),
+            Err(CoreError::InvalidInput(_))
+        ));
+        assert!(matches!(
+            search_global_in_conn(
+                &conn,
+                "Dios",
+                &SearchFilters {
+                    book_number: Some(0),
+                    ..SearchFilters::default()
+                }
+            ),
+            Err(CoreError::InvalidReference(_))
+        ));
     }
 }

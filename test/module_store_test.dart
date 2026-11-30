@@ -127,6 +127,7 @@ void main() {
               verse: 1,
               plainText: 'En el principio creó Dios los cielos y la tierra.',
               richHtml: '',
+              isFavorite: false,
             ),
           ],
       parseReference: ({required String input}) => const ParsedReferenceDto(
@@ -361,10 +362,7 @@ void main() {
           findsOneWidget,
         );
         expect(container.read(bibleModulesProvider).value, hasLength(1));
-        expect(
-          container.read(bibleModulesProvider).value!.first.id,
-          'rv1909',
-        );
+        expect(container.read(bibleModulesProvider).value!.first.id, 'rv1909');
       },
     );
 
@@ -672,8 +670,7 @@ void main() {
             ModuleSourceDto(
               id: 'public_tkju_mybible',
               name: 'TKJU — Timeless King James Update (MyBible)',
-              url:
-                  'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
+              url: 'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
               sourceFormat: 'mybible_registry',
               enabled: true,
             ),
@@ -807,8 +804,7 @@ void main() {
           const ModuleSourceDto(
             id: 'public_tkju_mybible',
             name: 'TKJU — Timeless King James Update (MyBible)',
-            url:
-                'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
+            url: 'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
             sourceFormat: 'mybible_registry',
             enabled: true,
           ),
@@ -934,8 +930,7 @@ void main() {
           const ModuleSourceDto(
             id: 'public_tkju_mybible',
             name: 'TKJU — Timeless King James Update (MyBible)',
-            url:
-                'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
+            url: 'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
             sourceFormat: 'mybible_registry',
             enabled: true,
           ),
@@ -1021,9 +1016,7 @@ void main() {
         );
         expect(
           find.byKey(
-            const ValueKey(
-              'module_store_source_preloaded_public_tkju_mybible',
-            ),
+            const ValueKey('module_store_source_preloaded_public_tkju_mybible'),
           ),
           findsOneWidget,
         );

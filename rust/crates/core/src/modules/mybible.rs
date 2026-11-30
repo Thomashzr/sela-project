@@ -12,8 +12,9 @@ use crate::error::{CoreError, CoreResult};
 use crate::parser::book_by_number;
 use crate::state::AppState;
 use crate::storage::{
-    get_highlights_for_chapter_in_conn, get_module_by_hash, get_module_by_id,
-    insert_or_update_module, list_stored_modules, ModuleSummary, NewModuleRecord, StoredModule,
+    get_chapter_favorites_in_conn, get_highlights_for_chapter_in_conn, get_module_by_hash,
+    get_module_by_id, insert_or_update_module, list_stored_modules, ModuleSummary, NewModuleRecord,
+    StoredModule,
 };
 
 const SHA256_BUF_SIZE: usize = 64 * 1024;
@@ -75,7 +76,7 @@ pub struct BookInfo {
     pub chapter_count: i32,
 }
 
-/// Versículo bíblico limpio e hidratado con subrayados, alineado con `VerseDto` en `ffi_contracts.md`.
+/// Versículo bíblico limpio e hidratado con subrayados y favoritos, alineado con `VerseDto`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Verse {
     pub book_number: i32,
@@ -85,6 +86,8 @@ pub struct Verse {
     pub rich_html: String,
     pub highlight_category: Option<String>,
     pub highlight_color: Option<String>,
+    pub is_favorite: bool,
+    pub highlight_category_id: Option<String>,
 }
 
 /// Resultado de normalizar el marcado MyBible de un versículo.
@@ -280,6 +283,8 @@ pub fn read_chapter_from_conn(
             rich_html: cleaned.rich_html,
             highlight_category: None,
             highlight_color: None,
+            is_favorite: false,
+            highlight_category_id: None,
         });
     }
 
@@ -485,10 +490,13 @@ pub fn get_chapter(
 
     let mut verses = read_chapter_from_conn(&bible_conn, book_number, chapter)?;
     let highlights = get_highlights_for_chapter_in_conn(&user_db, book_number, chapter)?;
+    let favorites = get_chapter_favorites_in_conn(&user_db, book_number, chapter)?;
 
     for verse in &mut verses {
+        verse.is_favorite = favorites.contains(&verse.verse);
         if let Some(record) = highlights.get(&verse.verse) {
             verse.highlight_category = Some(record.category.clone());
+            verse.highlight_category_id = Some(record.category.clone());
             verse.highlight_color = Some(record.color_hex.clone());
         }
     }
@@ -1420,14 +1428,20 @@ mod tests {
         assert_eq!(books[1].long_name, "San Juan");
         assert_eq!(books[1].chapter_count, 1);
 
-        // Insertar un subrayado en Juan 3:16 para verificar hidratación en get_chapter.
+        // Insertar un subrayado y un favorito en Juan 3:16 para verificar hidratación en get_chapter.
         user_db
             .execute(
                 r#"
-                INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note)
+                INSERT INTO highlights (book_number, chapter, verse, category_id, color_hex, short_note)
                 VALUES (?1, ?2, ?3, ?4, ?5, ?6)
                 "#,
                 params![500, 3, 16, "promesa", "#FACC15", "Versículo clave"],
+            )
+            .unwrap();
+        user_db
+            .execute(
+                "INSERT INTO favorite_verses (book_number, chapter, verse) VALUES (?1, ?2, ?3)",
+                params![500, 3, 16],
             )
             .unwrap();
 
@@ -1442,11 +1456,15 @@ mod tests {
         assert!(verses[0].rich_html.contains("strong://G25"));
         assert!(verses[0].rich_html.contains("bible://ref/490/3/16"));
         assert_eq!(verses[0].highlight_category.as_deref(), Some("promesa"));
+        assert_eq!(verses[0].highlight_category_id.as_deref(), Some("promesa"));
         assert_eq!(verses[0].highlight_color.as_deref(), Some("#FACC15"));
+        assert!(verses[0].is_favorite);
 
         assert_eq!(verses[1].verse, 17);
         assert_eq!(verses[1].highlight_category, None);
+        assert_eq!(verses[1].highlight_category_id, None);
         assert_eq!(verses[1].highlight_color, None);
+        assert!(!verses[1].is_favorite);
     }
 
     #[test]

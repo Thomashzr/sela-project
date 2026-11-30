@@ -5,9 +5,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../l10n/l10n.dart';
 import '../../../src/rust/api/bible.dart'
     show BookInfo, ModuleSummary, VerseDto;
+import '../../../src/rust/api/study.dart' show HighlightCategoryDto;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../favorites/providers/favorites_providers.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/bible_providers.dart';
@@ -50,15 +53,21 @@ class BibleChapterView extends ConsumerStatefulWidget {
   ConsumerState<BibleChapterView> createState() => _BibleChapterViewState();
 }
 
-class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
+class _BibleChapterViewState extends ConsumerState<BibleChapterView>
+    with SingleTickerProviderStateMixin {
   static const Duration _scrollSyncDebounceDuration = Duration(
     milliseconds: 180,
   );
+  static const Duration _versePulseDuration = Duration(milliseconds: 1200);
+  static const Duration _maxPendingPulseAge = Duration(seconds: 3);
 
   final ScrollController _scrollController = ScrollController();
   final GlobalKey _viewportKey = GlobalKey();
   final FocusNode _focusNode = FocusNode(debugLabel: 'BibleChapterView');
   final Map<int, GlobalKey> _verseKeys = <int, GlobalKey>{};
+
+  late final AnimationController _pulseController;
+  late final Animation<double> _pulseAnimation;
 
   Timer? _scrollSyncDebounceTimer;
   List<int> _orderedVerseNumbers = const <int>[];
@@ -69,10 +78,45 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
   String? _locallyTappedTargetKey;
   String? _lastChapterKey;
   bool _isUpdatingHighlight = false;
+  int? _lastHandledPulseTick;
+  ({int bookNumber, int chapter, int verse})? _pulsingVerse;
+
+  @override
+  void initState() {
+    super.initState();
+    _pulseController = AnimationController(
+      vsync: this,
+      duration: _versePulseDuration,
+    );
+    _pulseAnimation = TweenSequence<double>([
+      TweenSequenceItem(
+        tween: Tween<double>(
+          begin: 0.0,
+          end: 1.0,
+        ).chain(CurveTween(curve: Curves.easeOutCubic)),
+        weight: 18,
+      ),
+      TweenSequenceItem(
+        tween: Tween<double>(
+          begin: 1.0,
+          end: 0.0,
+        ).chain(CurveTween(curve: Curves.easeInOutCubic)),
+        weight: 82,
+      ),
+    ]).animate(_pulseController);
+    _pulseController.addStatusListener((status) {
+      if (status == AnimationStatus.completed &&
+          mounted &&
+          _pulsingVerse != null) {
+        setState(() => _pulsingVerse = null);
+      }
+    });
+  }
 
   @override
   void dispose() {
     _cancelScrollSyncTimer();
+    _pulseController.dispose();
     _focusNode.dispose();
     _scrollController.dispose();
     super.dispose();
@@ -233,9 +277,45 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     }
   }
 
+  void _maybeTriggerPendingPulse({
+    required VersePulseTarget? pulse,
+    required int activeBookNumber,
+    required int activeChapter,
+    required bool versesReady,
+  }) {
+    if (pulse == null || !versesReady) {
+      return;
+    }
+    if (pulse.tick == _lastHandledPulseTick) {
+      return;
+    }
+    if (pulse.bookNumber != activeBookNumber ||
+        pulse.chapter != activeChapter) {
+      return;
+    }
+    if (DateTime.now().difference(pulse.triggeredAt) > _maxPendingPulseAge) {
+      _lastHandledPulseTick = pulse.tick;
+      return;
+    }
+    _lastHandledPulseTick = pulse.tick;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (!mounted) {
+        return;
+      }
+      setState(() {
+        _pulsingVerse = (
+          bookNumber: pulse.bookNumber,
+          chapter: pulse.chapter,
+          verse: pulse.verse,
+        );
+      });
+      _pulseController.forward(from: 0.0);
+    });
+  }
+
   Future<void> _handleSelectHighlightCategory(
     VerseDto verse,
-    SemanticHighlightCategory category,
+    HighlightCategoryDto category,
   ) async {
     if (_isUpdatingHighlight) {
       return;
@@ -243,15 +323,18 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     setState(() => _isUpdatingHighlight = true);
     try {
       final controller = ref.read(highlightControllerProvider);
-      final currentCategory = verse.highlightCategory?.trim().toLowerCase();
-      if (currentCategory == category.key) {
+      final currentCategory =
+          (verse.highlightCategoryId ?? verse.highlightCategory)
+              ?.trim()
+              .toLowerCase();
+      if (currentCategory == category.id.trim().toLowerCase()) {
         await controller.clearHighlight(
           bookNumber: verse.bookNumber,
           chapter: verse.chapter,
           verse: verse.verse,
         );
       } else {
-        await controller.applyHighlight(
+        await controller.applyCategoryHighlight(
           bookNumber: verse.bookNumber,
           chapter: verse.chapter,
           verse: verse.verse,
@@ -267,6 +350,38 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
         message: formatBridgeErrorMessage(
           error,
           fallback: 'No se pudo actualizar el subrayado.',
+        ),
+        isError: true,
+      );
+    } finally {
+      if (mounted) {
+        setState(() => _isUpdatingHighlight = false);
+      }
+    }
+  }
+
+  Future<void> _handleToggleFavorite(VerseDto verse) async {
+    if (_isUpdatingHighlight) {
+      return;
+    }
+    setState(() => _isUpdatingHighlight = true);
+    try {
+      await ref
+          .read(highlightControllerProvider)
+          .toggleFavorite(
+            bookNumber: verse.bookNumber,
+            chapter: verse.chapter,
+            verse: verse.verse,
+          );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showSelaSnackBar(
+        context,
+        message: formatBridgeErrorMessage(
+          error,
+          fallback: 'No se pudo actualizar el favorito.',
         ),
         isError: true,
       );
@@ -569,6 +684,16 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
       settingsProvider.select((s) => s.fontFamily),
     );
     final lineHeight = ref.watch(settingsProvider.select((s) => s.lineHeight));
+    final categories =
+        ref.watch(highlightCategoriesProvider).value ??
+        defaultHighlightCategories;
+    final pendingPulse = ref.watch(versePulseProvider);
+    _maybeTriggerPendingPulse(
+      pulse: pendingPulse,
+      activeBookNumber: position.bookNumber,
+      activeChapter: position.chapter,
+      versesReady: versesMatchPosition && verses.isNotEmpty,
+    );
     final resolvedFontFamily = fontFamilySetting == 'System'
         ? null
         : fontFamilySetting;
@@ -656,33 +781,56 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
                           verse,
                           isTargeted,
                         );
-                        return _VerseTile(
-                          key: isFirstOccurrence
-                              ? _verseKeys[verse.verse]
-                              : null,
-                          tapKey: isFirstOccurrence
-                              ? ValueKey(
-                                  'bible_verse_${panelId ?? 'default'}_${verse.bookNumber}_${verse.chapter}_${verse.verse}',
-                                )
-                              : null,
-                          verse: verse,
-                          fontSize: fontSize,
-                          fontFamily: resolvedFontFamily,
-                          fontFamilyFallback: resolvedFontFallback,
-                          lineHeight: lineHeight,
-                          isTargeted: isTargeted,
-                          showHighlightSelector:
-                              isFirstOccurrence && isTargeted,
-                          isHighlightBusy: _isUpdatingHighlight,
-                          accessory: accessory,
-                          onSelectHighlightCategory: (category) =>
-                              _handleSelectHighlightCategory(verse, category),
-                          onClearHighlight: () => _handleClearHighlight(verse),
-                          onTap: () => _handleVerseTap(
-                            chapterKey: chapterKey,
+                        final isPulsing =
+                            isFirstOccurrence &&
+                            _pulsingVerse != null &&
+                            _pulsingVerse!.bookNumber == verse.bookNumber &&
+                            _pulsingVerse!.chapter == verse.chapter &&
+                            _pulsingVerse!.verse == verse.verse;
+
+                        Widget buildTile(double pulseIntensity) {
+                          return _VerseTile(
+                            key: isFirstOccurrence
+                                ? _verseKeys[verse.verse]
+                                : null,
+                            tapKey: isFirstOccurrence
+                                ? ValueKey(
+                                    'bible_verse_${panelId ?? 'default'}_${verse.bookNumber}_${verse.chapter}_${verse.verse}',
+                                  )
+                                : null,
                             verse: verse,
-                            currentBook: currentBook,
-                          ),
+                            categories: categories,
+                            fontSize: fontSize,
+                            fontFamily: resolvedFontFamily,
+                            fontFamilyFallback: resolvedFontFallback,
+                            lineHeight: lineHeight,
+                            isTargeted: isTargeted,
+                            pulseIntensity: pulseIntensity,
+                            showHighlightSelector:
+                                isFirstOccurrence && isTargeted,
+                            isHighlightBusy: _isUpdatingHighlight,
+                            accessory: accessory,
+                            onSelectHighlightCategory: (category) =>
+                                _handleSelectHighlightCategory(verse, category),
+                            onClearHighlight: () =>
+                                _handleClearHighlight(verse),
+                            onToggleFavorite: () =>
+                                _handleToggleFavorite(verse),
+                            onTap: () => _handleVerseTap(
+                              chapterKey: chapterKey,
+                              verse: verse,
+                              currentBook: currentBook,
+                            ),
+                          );
+                        }
+
+                        if (!isPulsing) {
+                          return buildTile(0.0);
+                        }
+                        return AnimatedBuilder(
+                          animation: _pulseAnimation,
+                          builder: (context, _) =>
+                              buildTile(_pulseAnimation.value),
                         );
                       }),
                     const SizedBox(height: 28),
@@ -735,34 +883,6 @@ bool _isVerseInTargetRange(
   }
   final end = verseEnd ?? verseStart;
   return verseNumber >= verseStart && verseNumber <= end;
-}
-
-Color? _parseHighlightColor(String? raw) {
-  if (raw == null) {
-    return null;
-  }
-  var cleaned = raw.trim();
-  if (cleaned.isEmpty) {
-    return null;
-  }
-  if (cleaned.startsWith('#')) {
-    cleaned = cleaned.substring(1);
-  } else if (cleaned.startsWith('0x') || cleaned.startsWith('0X')) {
-    cleaned = cleaned.substring(2);
-  }
-  if (cleaned.length == 3) {
-    final r = cleaned[0];
-    final g = cleaned[1];
-    final b = cleaned[2];
-    cleaned = 'FF$r$r$g$g$b$b';
-  } else if (cleaned.length == 6) {
-    cleaned = 'FF$cleaned';
-  }
-  if (cleaned.length != 8) {
-    return null;
-  }
-  final value = int.tryParse(cleaned, radix: 16);
-  return value == null ? null : Color(value);
 }
 
 class _ChapterHeader extends StatelessWidget {
@@ -836,42 +956,51 @@ class _ChapterHeader extends StatelessWidget {
 class _VerseTile extends StatelessWidget {
   final Key? tapKey;
   final VerseDto verse;
+  final List<HighlightCategoryDto> categories;
   final double fontSize;
   final String? fontFamily;
   final List<String>? fontFamilyFallback;
   final double lineHeight;
   final bool isTargeted;
+  final double pulseIntensity;
   final bool showHighlightSelector;
   final bool isHighlightBusy;
   final VoidCallback onTap;
-  final ValueChanged<SemanticHighlightCategory> onSelectHighlightCategory;
+  final ValueChanged<HighlightCategoryDto> onSelectHighlightCategory;
   final VoidCallback onClearHighlight;
+  final VoidCallback onToggleFavorite;
   final Widget? accessory;
 
   const _VerseTile({
     super.key,
     this.tapKey,
     required this.verse,
+    required this.categories,
     required this.fontSize,
     this.fontFamily,
     this.fontFamilyFallback,
     required this.lineHeight,
     required this.isTargeted,
+    this.pulseIntensity = 0.0,
     required this.showHighlightSelector,
     required this.isHighlightBusy,
     required this.onTap,
     required this.onSelectHighlightCategory,
     required this.onClearHighlight,
+    required this.onToggleFavorite,
     this.accessory,
   });
 
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
-    final userHighlight = _parseHighlightColor(verse.highlightColor);
+    final colorScheme = Theme.of(context).colorScheme;
+    final userHighlight = parseHighlightColorHex(verse.highlightColor);
     final hasHighlightCategory =
-        verse.highlightCategory != null &&
-        verse.highlightCategory!.trim().isNotEmpty;
+        (verse.highlightCategory != null &&
+            verse.highlightCategory!.trim().isNotEmpty) ||
+        (verse.highlightCategoryId != null &&
+            verse.highlightCategoryId!.trim().isNotEmpty);
 
     Color? backgroundColor;
     Border? border;
@@ -887,6 +1016,25 @@ class _VerseTile extends StatelessWidget {
     } else if (isTargeted) {
       backgroundColor = colors.accentNeutral.withValues(alpha: 0.08);
       border = Border.all(color: colors.borderSubtle, width: 1);
+    }
+
+    if (pulseIntensity > 0.0) {
+      final pulseColor = colorScheme.primaryContainer.withValues(
+        alpha: (0.75 * pulseIntensity).clamp(0.0, 1.0),
+      );
+      backgroundColor = backgroundColor == null
+          ? pulseColor
+          : Color.lerp(
+              backgroundColor,
+              colorScheme.primaryContainer,
+              (0.65 * pulseIntensity).clamp(0.0, 1.0),
+            );
+      border = Border.all(
+        color: colorScheme.primary.withValues(
+          alpha: (0.55 * pulseIntensity).clamp(0.0, 1.0),
+        ),
+        width: 1,
+      );
     }
 
     return MouseRegion(
@@ -944,15 +1092,24 @@ class _VerseTile extends StatelessWidget {
                   ],
                 ),
               ),
-              if (hasHighlightCategory && !showHighlightSelector) ...[
+              if ((hasHighlightCategory || verse.isFavorite) &&
+                  !showHighlightSelector) ...[
                 const SizedBox(height: 4),
                 SelectionContainer.disabled(
-                  child: Align(
-                    alignment: Alignment.centerLeft,
-                    child: _HighlightCategoryBadge(
-                      verse: verse,
-                      parsedColor: userHighlight,
-                    ),
+                  child: Wrap(
+                    spacing: 6,
+                    runSpacing: 4,
+                    crossAxisAlignment: WrapCrossAlignment.center,
+                    children: [
+                      if (verse.isFavorite)
+                        _FavoriteVerseBadge(verseNumber: verse.verse),
+                      if (hasHighlightCategory)
+                        _HighlightCategoryBadge(
+                          verse: verse,
+                          categories: categories,
+                          parsedColor: userHighlight,
+                        ),
+                    ],
                   ),
                 ),
               ],
@@ -961,9 +1118,11 @@ class _VerseTile extends StatelessWidget {
                 SelectionContainer.disabled(
                   child: _SemanticHighlightBar(
                     verse: verse,
+                    categories: categories,
                     isBusy: isHighlightBusy,
                     onSelectCategory: onSelectHighlightCategory,
                     onClearHighlight: onClearHighlight,
+                    onToggleFavorite: onToggleFavorite,
                   ),
                 ),
               ],
@@ -976,12 +1135,52 @@ class _VerseTile extends StatelessWidget {
   }
 }
 
+class _FavoriteVerseBadge extends StatelessWidget {
+  final int verseNumber;
+
+  const _FavoriteVerseBadge({required this.verseNumber});
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+    final l10n = context.l10n;
+
+    return Container(
+      key: ValueKey('favorite_badge_$verseNumber'),
+      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+      decoration: BoxDecoration(
+        color: colorScheme.primaryContainer.withValues(alpha: 0.55),
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: colorScheme.outlineVariant, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Icon(Icons.star_rounded, size: 12, color: colorScheme.primary),
+          const SizedBox(width: 3),
+          Text(
+            l10n.favoriteActionLabel,
+            style: textTheme.labelSmall?.copyWith(
+              fontSize: 10.5,
+              color: colorScheme.onPrimaryContainer,
+              fontWeight: FontWeight.w500,
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
 class _HighlightCategoryBadge extends StatelessWidget {
   final VerseDto verse;
+  final List<HighlightCategoryDto> categories;
   final Color? parsedColor;
 
   const _HighlightCategoryBadge({
     required this.verse,
+    required this.categories,
     required this.parsedColor,
   });
 
@@ -989,9 +1188,32 @@ class _HighlightCategoryBadge extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final matched = SemanticHighlightCategory.fromKey(verse.highlightCategory);
-    final label = matched?.label ?? verse.highlightCategory!.trim();
-    final dotColor = parsedColor ?? matched?.color ?? colors.accentNeutral;
+    final categoryId = (verse.highlightCategoryId ?? verse.highlightCategory)
+        ?.trim()
+        .toLowerCase();
+    HighlightCategoryDto? matchedDto;
+    if (categoryId != null && categoryId.isNotEmpty) {
+      for (final category in categories) {
+        if (category.id.trim().toLowerCase() == categoryId) {
+          matchedDto = category;
+          break;
+        }
+      }
+    }
+    final matchedStatic = SemanticHighlightCategory.fromKey(
+      verse.highlightCategory,
+    );
+    final label =
+        matchedDto?.name ??
+        matchedStatic?.label ??
+        (verse.highlightCategory?.trim().isNotEmpty == true
+            ? verse.highlightCategory!.trim()
+            : (verse.highlightCategoryId?.trim() ?? ''));
+    final dotColor =
+        parsedColor ??
+        parseHighlightColorHex(matchedDto?.colorHex) ??
+        matchedStatic?.color ??
+        colors.accentNeutral;
 
     return Container(
       key: ValueKey('highlight_badge_${verse.verse}'),
@@ -1033,22 +1255,30 @@ class _HighlightCategoryBadge extends StatelessWidget {
 
 class _SemanticHighlightBar extends StatelessWidget {
   final VerseDto verse;
+  final List<HighlightCategoryDto> categories;
   final bool isBusy;
-  final ValueChanged<SemanticHighlightCategory> onSelectCategory;
+  final ValueChanged<HighlightCategoryDto> onSelectCategory;
   final VoidCallback onClearHighlight;
+  final VoidCallback onToggleFavorite;
 
   const _SemanticHighlightBar({
     required this.verse,
+    required this.categories,
     required this.isBusy,
     required this.onSelectCategory,
     required this.onClearHighlight,
+    required this.onToggleFavorite,
   });
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colors = context.appColors;
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final activeKey = verse.highlightCategory?.trim().toLowerCase();
+    final activeKey = (verse.highlightCategoryId ?? verse.highlightCategory)
+        ?.trim()
+        .toLowerCase();
     final hasHighlight = activeKey != null && activeKey.isNotEmpty;
 
     return Container(
@@ -1064,13 +1294,68 @@ class _SemanticHighlightBar extends StatelessWidget {
         runSpacing: 6,
         crossAxisAlignment: WrapCrossAlignment.center,
         children: [
-          for (final category in SemanticHighlightCategory.values)
-            _HighlightCategoryChip(
-              key: ValueKey(
-                'highlight_category_${verse.verse}_${category.key}',
+          Tooltip(
+            message: verse.isFavorite
+                ? l10n.favoriteRemoveTooltip
+                : l10n.favoriteAddTooltip,
+            child: Material(
+              color: Colors.transparent,
+              child: InkWell(
+                key: ValueKey('favorite_toggle_${verse.verse}'),
+                borderRadius: BorderRadius.circular(5),
+                onTap: isBusy ? null : onToggleFavorite,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 4,
+                  ),
+                  decoration: BoxDecoration(
+                    color: verse.isFavorite
+                        ? colorScheme.primaryContainer
+                        : colors.bgCanvas,
+                    borderRadius: BorderRadius.circular(5),
+                    border: Border.all(
+                      color: verse.isFavorite
+                          ? colorScheme.primary
+                          : colors.borderSubtle,
+                      width: 1,
+                    ),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(
+                        verse.isFavorite
+                            ? Icons.star_rounded
+                            : Icons.star_outline_rounded,
+                        size: 13,
+                        color: verse.isFavorite
+                            ? colorScheme.primary
+                            : colors.textSecondary,
+                      ),
+                      const SizedBox(width: 4),
+                      Text(
+                        l10n.favoriteActionLabel,
+                        style: textTheme.labelSmall?.copyWith(
+                          color: verse.isFavorite
+                              ? colorScheme.onPrimaryContainer
+                              : colors.textPrimary,
+                          fontWeight: verse.isFavorite
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
               ),
+            ),
+          ),
+          for (final category in categories)
+            _HighlightCategoryChip(
+              key: ValueKey('highlight_category_${verse.verse}_${category.id}'),
               category: category,
-              isActive: activeKey == category.key,
+              isActive: activeKey == category.id.trim().toLowerCase(),
               isBusy: isBusy,
               onTap: () => onSelectCategory(category),
             ),
@@ -1097,7 +1382,7 @@ class _SemanticHighlightBar extends StatelessWidget {
                       Icon(Icons.close, size: 12, color: colors.textSecondary),
                       const SizedBox(width: 4),
                       Text(
-                        'Quitar',
+                        l10n.highlightRemoveAction,
                         style: textTheme.labelSmall?.copyWith(
                           color: colors.textSecondary,
                           fontWeight: FontWeight.w500,
@@ -1115,7 +1400,7 @@ class _SemanticHighlightBar extends StatelessWidget {
 }
 
 class _HighlightCategoryChip extends StatelessWidget {
-  final SemanticHighlightCategory category;
+  final HighlightCategoryDto category;
   final bool isActive;
   final bool isBusy;
   final VoidCallback onTap;
@@ -1132,6 +1417,8 @@ class _HighlightCategoryChip extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final categoryColor =
+        parseHighlightColorHex(category.colorHex) ?? colors.accentNeutral;
 
     return Material(
       color: Colors.transparent,
@@ -1142,7 +1429,7 @@ class _HighlightCategoryChip extends StatelessWidget {
           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
           decoration: BoxDecoration(
             color: isActive
-                ? category.color.withValues(alpha: 0.35)
+                ? categoryColor.withValues(alpha: 0.35)
                 : colors.bgCanvas,
             borderRadius: BorderRadius.circular(5),
             border: Border.all(
@@ -1157,7 +1444,7 @@ class _HighlightCategoryChip extends StatelessWidget {
                 width: 8,
                 height: 8,
                 decoration: BoxDecoration(
-                  color: category.color,
+                  color: categoryColor,
                   shape: BoxShape.circle,
                   border: Border.all(
                     color: colors.accentNeutral.withValues(alpha: 0.25),
@@ -1167,7 +1454,7 @@ class _HighlightCategoryChip extends StatelessWidget {
               ),
               const SizedBox(width: 5),
               Text(
-                category.label,
+                category.name,
                 style: textTheme.labelSmall?.copyWith(
                   color: colors.textPrimary,
                   fontWeight: isActive ? FontWeight.w600 : FontWeight.w500,

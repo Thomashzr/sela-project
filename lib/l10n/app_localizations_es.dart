@@ -140,6 +140,9 @@ class AppLocalizationsEs extends AppLocalizations {
   String get panelSabbathSchoolTitle => 'Escuela Sabática';
 
   @override
+  String get panelBookmarksTitle => 'Favoritos y Resaltados';
+
+  @override
   String get closePanelTooltip => 'Cerrar panel';
 
   @override
@@ -377,4 +380,190 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get settingsResetDefaultsAction => 'Restablecer valores';
+
+  @override
+  String get favoritesSubtitle =>
+      'Explora, filtra y organiza tus versículos favoritos y subrayados por categoría.';
+
+  @override
+  String get favoritesFilterAll => 'Todos los marcados';
+
+  @override
+  String get favoritesFilterOnly => 'Solo Favoritos';
+
+  @override
+  String get favoritesSearchHint => 'Filtrar por referencia, texto o nota...';
+
+  @override
+  String get favoritesSortRecent => 'Más recientes';
+
+  @override
+  String get favoritesSortCanonical => 'Orden bíblico';
+
+  @override
+  String get favoritesManageCategories => 'Categorías';
+
+  @override
+  String get favoritesNewCategory => 'Nueva categoría';
+
+  @override
+  String get favoritesOpenAsPanel => 'Abrir como panel';
+
+  @override
+  String get favoritesEmptyTitle => 'No hay versículos guardados';
+
+  @override
+  String get favoritesEmptySubtitle =>
+      'Marca versículos con una estrella (★) o subráyalos desde el lector bíblico para verlos aquí.';
+
+  @override
+  String get favoritesNoMatchesTitle => 'Sin resultados con estos filtros';
+
+  @override
+  String get favoritesClearFilters => 'Limpiar filtros';
+
+  @override
+  String favoritesCountLabel(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count versículos',
+      one: '1 versículo',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get favoriteAddTooltip => 'Agregar a favoritos';
+
+  @override
+  String get favoriteRemoveTooltip => 'Quitar de favoritos';
+
+  @override
+  String get favoriteActionLabel => 'Favorito';
+
+  @override
+  String get highlightRemoveAction => 'Quitar';
+
+  @override
+  String get categoryManagerTitle => 'Gestionar categorías';
+
+  @override
+  String get categoryCreateTitle => 'Crear categoría';
+
+  @override
+  String get categoryEditTitle => 'Editar categoría';
+
+  @override
+  String get categoryNameLabel => 'Nombre de categoría';
+
+  @override
+  String get categoryNameHint => 'Ej. Cristología';
+
+  @override
+  String get categoryColorLabel => 'Color';
+
+  @override
+  String get categoryHexLabel => 'Hexadecimal (#RRGGBB)';
+
+  @override
+  String get categorySaveAction => 'Guardar';
+
+  @override
+  String get categoryCancelAction => 'Cancelar';
+
+  @override
+  String get categoryCreateAction => 'Crear';
+
+  @override
+  String get categoryEditAction => 'Editar';
+
+  @override
+  String get categoryDeleteAction => 'Eliminar';
+
+  @override
+  String get categoryDefaultBadge => 'Predefinida';
+
+  @override
+  String get categoryDeleteConfirmTitle => 'Eliminar categoría';
+
+  @override
+  String categoryDeleteConfirmMessage(String name) {
+    return 'Elige qué hacer con los subrayados de \"$name\":';
+  }
+
+  @override
+  String get categoryDeleteWithoutReassign => 'Eliminar también sus subrayados';
+
+  @override
+  String get categoryReassignToLabel => 'Reasignar a otra categoría';
+
+  @override
+  String get categoryInvalidNameError => 'Ingresá un nombre para la categoría';
+
+  @override
+  String get categoryInvalidHexError => 'Ingresá un color válido (#RRGGBB)';
+
+  @override
+  String get searchHint =>
+      'Buscar en Biblias, comentarios o ir a cita (ej. Jn 3:16)...';
+
+  @override
+  String get searchEmptyPrompt =>
+      'Escribí una cita bíblica (ej. Jn 3:16, Dan 8:14) o palabras clave';
+
+  @override
+  String get searchFilterAll => 'Todos';
+
+  @override
+  String get searchFilterBibles => 'Biblias';
+
+  @override
+  String get searchFilterCommentaries => 'Comentarios';
+
+  @override
+  String get searchFilterBooks => 'Libros';
+
+  @override
+  String get searchFilterNotes => 'Notas';
+
+  @override
+  String get searchFilterSabbathSchool => 'Esc. Sabática';
+
+  @override
+  String get searchTestamentAll => 'Todo';
+
+  @override
+  String get searchTestamentOld => 'AT';
+
+  @override
+  String get searchTestamentNew => 'NT';
+
+  @override
+  String get searchBookAll => 'Libro: Todos';
+
+  @override
+  String searchBookSelected(String name) {
+    return 'Libro: $name';
+  }
+
+  @override
+  String get searchModuleAll => 'Módulo: Todos';
+
+  @override
+  String searchModuleSelected(String name) {
+    return 'Módulo: $name';
+  }
+
+  @override
+  String get searchExactPhrase => 'Frase exacta';
+
+  @override
+  String get searchBookSuggestionsLabel => 'Libros:';
+
+  @override
+  String get searchClearFilters => 'Limpiar filtros';
+
+  @override
+  String get searchKeyboardHint => '↑↓ navegar · Enter ir · Esc cerrar';
 }

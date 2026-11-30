@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2066275297;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -7186215;
 
 // Section: executor
 
@@ -109,6 +109,36 @@ fn wire__crate__api__pulpit__create_preaching_record_impl(
                             api_location,
                             api_audience_notes,
                             api_duration_mins,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__study__delete_highlight_category_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    id: impl CstDecode<String>,
+    reassign_to_id: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "delete_highlight_category",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_id = id.cst_decode();
+            let api_reassign_to_id = reassign_to_id.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::study::delete_highlight_category(
+                            api_id,
+                            api_reassign_to_id,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -581,6 +611,28 @@ fn wire__crate__api__app__init_app_impl(
         },
     )
 }
+fn wire__crate__api__study__list_highlight_categories_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_highlight_categories",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::study::list_highlight_categories().await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__registry__list_module_sources_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
 ) {
@@ -699,6 +751,42 @@ fn wire__crate__api__sabbath_school__list_sabbath_school_quarterlies_impl(
                                 api_refresh_remote,
                             )
                             .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__study__list_saved_verses_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    bible_module_id: impl CstDecode<String>,
+    only_favorites: impl CstDecode<bool>,
+    category_id: impl CstDecode<Option<String>>,
+    sort_by: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "list_saved_verses",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_bible_module_id = bible_module_id.cst_decode();
+            let api_only_favorites = only_favorites.cst_decode();
+            let api_category_id = category_id.cst_decode();
+            let api_sort_by = sort_by.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::study::list_saved_verses(
+                            api_bible_module_id,
+                            api_only_favorites,
+                            api_category_id,
+                            api_sort_by,
+                        )
+                        .await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -956,6 +1044,42 @@ fn wire__crate__api__settings__set_setting_impl(
         },
     )
 }
+fn wire__crate__api__study__toggle_favorite_verse_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    book_number: impl CstDecode<i32>,
+    chapter: impl CstDecode<i32>,
+    verse: impl CstDecode<i32>,
+    short_note: impl CstDecode<Option<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "toggle_favorite_verse",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_book_number = book_number.cst_decode();
+            let api_chapter = chapter.cst_decode();
+            let api_verse = verse.cst_decode();
+            let api_short_note = short_note.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::study::toggle_favorite_verse(
+                            api_book_number,
+                            api_chapter,
+                            api_verse,
+                            api_short_note,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__pulpit__update_preaching_record_impl(
     port_: flutter_rust_bridge::for_generated::MessagePort,
     id: impl CstDecode<i64>,
@@ -1027,6 +1151,42 @@ fn wire__crate__api__study__upsert_highlight_impl(
                             api_category,
                             api_color_hex,
                             api_short_note,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__study__upsert_highlight_category_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    id: impl CstDecode<Option<String>>,
+    name: impl CstDecode<String>,
+    color_hex: impl CstDecode<String>,
+    sort_order: impl CstDecode<i32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "upsert_highlight_category",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_id = id.cst_decode();
+            let api_name = name.cst_decode();
+            let api_color_hex = color_hex.cst_decode();
+            let api_sort_order = sort_order.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::study::upsert_highlight_category(
+                            api_id,
+                            api_name,
+                            api_color_hex,
+                            api_sort_order,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -1241,6 +1401,24 @@ impl SseDecode for f32 {
     }
 }
 
+impl SseDecode for crate::api::study::HighlightCategoryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_id = <String>::sse_decode(deserializer);
+        let mut var_name = <String>::sse_decode(deserializer);
+        let mut var_colorHex = <String>::sse_decode(deserializer);
+        let mut var_sortOrder = <i32>::sse_decode(deserializer);
+        let mut var_isDefault = <bool>::sse_decode(deserializer);
+        return crate::api::study::HighlightCategoryDto {
+            id: var_id,
+            name: var_name,
+            color_hex: var_colorHex,
+            sort_order: var_sortOrder,
+            is_default: var_isDefault,
+        };
+    }
+}
+
 impl SseDecode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1316,6 +1494,20 @@ impl SseDecode for Vec<crate::api::study::CommentaryEntryDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::study::CommentaryEntryDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::study::HighlightCategoryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::study::HighlightCategoryDto>::sse_decode(
                 deserializer,
             ));
         }
@@ -1408,6 +1600,20 @@ impl SseDecode for Vec<crate::api::registry::RemoteModuleDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::registry::RemoteModuleDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::study::SavedVerseItemDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::study::SavedVerseItemDto>::sse_decode(
                 deserializer,
             ));
         }
@@ -1632,6 +1838,36 @@ impl SseDecode for crate::api::registry::RemoteModuleDto {
     }
 }
 
+impl SseDecode for crate::api::study::SavedVerseItemDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_bookNumber = <i32>::sse_decode(deserializer);
+        let mut var_chapter = <i32>::sse_decode(deserializer);
+        let mut var_verse = <i32>::sse_decode(deserializer);
+        let mut var_referenceLabel = <String>::sse_decode(deserializer);
+        let mut var_verseText = <String>::sse_decode(deserializer);
+        let mut var_isFavorite = <bool>::sse_decode(deserializer);
+        let mut var_categoryId = <Option<String>>::sse_decode(deserializer);
+        let mut var_categoryName = <Option<String>>::sse_decode(deserializer);
+        let mut var_colorHex = <Option<String>>::sse_decode(deserializer);
+        let mut var_shortNote = <Option<String>>::sse_decode(deserializer);
+        let mut var_updatedAt = <String>::sse_decode(deserializer);
+        return crate::api::study::SavedVerseItemDto {
+            book_number: var_bookNumber,
+            chapter: var_chapter,
+            verse: var_verse,
+            reference_label: var_referenceLabel,
+            verse_text: var_verseText,
+            is_favorite: var_isFavorite,
+            category_id: var_categoryId,
+            category_name: var_categoryName,
+            color_hex: var_colorHex,
+            short_note: var_shortNote,
+            updated_at: var_updatedAt,
+        };
+    }
+}
+
 impl SseDecode for crate::api::study::SearchFiltersDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1639,11 +1875,17 @@ impl SseDecode for crate::api::study::SearchFiltersDto {
         let mut var_sourceIds = <Vec<String>>::sse_decode(deserializer);
         let mut var_limit = <u32>::sse_decode(deserializer);
         let mut var_offset = <u32>::sse_decode(deserializer);
+        let mut var_bookNumber = <Option<i32>>::sse_decode(deserializer);
+        let mut var_testament = <Option<String>>::sse_decode(deserializer);
+        let mut var_exactPhrase = <bool>::sse_decode(deserializer);
         return crate::api::study::SearchFiltersDto {
             source_types: var_sourceTypes,
             source_ids: var_sourceIds,
             limit: var_limit,
             offset: var_offset,
+            book_number: var_bookNumber,
+            testament: var_testament,
+            exact_phrase: var_exactPhrase,
         };
     }
 }
@@ -1718,6 +1960,8 @@ impl SseDecode for crate::api::bible::VerseDto {
         let mut var_richHtml = <String>::sse_decode(deserializer);
         let mut var_highlightCategory = <Option<String>>::sse_decode(deserializer);
         let mut var_highlightColor = <Option<String>>::sse_decode(deserializer);
+        let mut var_isFavorite = <bool>::sse_decode(deserializer);
+        let mut var_highlightCategoryId = <Option<String>>::sse_decode(deserializer);
         return crate::api::bible::VerseDto {
             book_number: var_bookNumber,
             chapter: var_chapter,
@@ -1726,6 +1970,8 @@ impl SseDecode for crate::api::bible::VerseDto {
             rich_html: var_richHtml,
             highlight_category: var_highlightCategory,
             highlight_color: var_highlightColor,
+            is_favorite: var_isFavorite,
+            highlight_category_id: var_highlightCategoryId,
         };
     }
 }
@@ -1909,6 +2155,30 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::registry::DownloadProgressDto
     for crate::api::registry::DownloadProgressDto
 {
     fn into_into_dart(self) -> crate::api::registry::DownloadProgressDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::study::HighlightCategoryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.id.into_into_dart().into_dart(),
+            self.name.into_into_dart().into_dart(),
+            self.color_hex.into_into_dart().into_dart(),
+            self.sort_order.into_into_dart().into_dart(),
+            self.is_default.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::study::HighlightCategoryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::study::HighlightCategoryDto>
+    for crate::api::study::HighlightCategoryDto
+{
+    fn into_into_dart(self) -> crate::api::study::HighlightCategoryDto {
         self
     }
 }
@@ -2137,6 +2407,36 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::registry::RemoteModuleDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::study::SavedVerseItemDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.book_number.into_into_dart().into_dart(),
+            self.chapter.into_into_dart().into_dart(),
+            self.verse.into_into_dart().into_dart(),
+            self.reference_label.into_into_dart().into_dart(),
+            self.verse_text.into_into_dart().into_dart(),
+            self.is_favorite.into_into_dart().into_dart(),
+            self.category_id.into_into_dart().into_dart(),
+            self.category_name.into_into_dart().into_dart(),
+            self.color_hex.into_into_dart().into_dart(),
+            self.short_note.into_into_dart().into_dart(),
+            self.updated_at.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::study::SavedVerseItemDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::study::SavedVerseItemDto>
+    for crate::api::study::SavedVerseItemDto
+{
+    fn into_into_dart(self) -> crate::api::study::SavedVerseItemDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::study::SearchFiltersDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2144,6 +2444,9 @@ impl flutter_rust_bridge::IntoDart for crate::api::study::SearchFiltersDto {
             self.source_ids.into_into_dart().into_dart(),
             self.limit.into_into_dart().into_dart(),
             self.offset.into_into_dart().into_dart(),
+            self.book_number.into_into_dart().into_dart(),
+            self.testament.into_into_dart().into_dart(),
+            self.exact_phrase.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2217,6 +2520,8 @@ impl flutter_rust_bridge::IntoDart for crate::api::bible::VerseDto {
             self.rich_html.into_into_dart().into_dart(),
             self.highlight_category.into_into_dart().into_dart(),
             self.highlight_color.into_into_dart().into_dart(),
+            self.is_favorite.into_into_dart().into_dart(),
+            self.highlight_category_id.into_into_dart().into_dart(),
         ]
         .into_dart()
     }
@@ -2342,6 +2647,17 @@ impl SseEncode for f32 {
     }
 }
 
+impl SseEncode for crate::api::study::HighlightCategoryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.id, serializer);
+        <String>::sse_encode(self.name, serializer);
+        <String>::sse_encode(self.color_hex, serializer);
+        <i32>::sse_encode(self.sort_order, serializer);
+        <bool>::sse_encode(self.is_default, serializer);
+    }
+}
+
 impl SseEncode for i32 {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2403,6 +2719,16 @@ impl SseEncode for Vec<crate::api::study::CommentaryEntryDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::study::CommentaryEntryDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::study::HighlightCategoryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::study::HighlightCategoryDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -2473,6 +2799,16 @@ impl SseEncode for Vec<crate::api::registry::RemoteModuleDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::registry::RemoteModuleDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::study::SavedVerseItemDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::study::SavedVerseItemDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -2623,6 +2959,23 @@ impl SseEncode for crate::api::registry::RemoteModuleDto {
     }
 }
 
+impl SseEncode for crate::api::study::SavedVerseItemDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.book_number, serializer);
+        <i32>::sse_encode(self.chapter, serializer);
+        <i32>::sse_encode(self.verse, serializer);
+        <String>::sse_encode(self.reference_label, serializer);
+        <String>::sse_encode(self.verse_text, serializer);
+        <bool>::sse_encode(self.is_favorite, serializer);
+        <Option<String>>::sse_encode(self.category_id, serializer);
+        <Option<String>>::sse_encode(self.category_name, serializer);
+        <Option<String>>::sse_encode(self.color_hex, serializer);
+        <Option<String>>::sse_encode(self.short_note, serializer);
+        <String>::sse_encode(self.updated_at, serializer);
+    }
+}
+
 impl SseEncode for crate::api::study::SearchFiltersDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2630,6 +2983,9 @@ impl SseEncode for crate::api::study::SearchFiltersDto {
         <Vec<String>>::sse_encode(self.source_ids, serializer);
         <u32>::sse_encode(self.limit, serializer);
         <u32>::sse_encode(self.offset, serializer);
+        <Option<i32>>::sse_encode(self.book_number, serializer);
+        <Option<String>>::sse_encode(self.testament, serializer);
+        <bool>::sse_encode(self.exact_phrase, serializer);
     }
 }
 
@@ -2690,6 +3046,8 @@ impl SseEncode for crate::api::bible::VerseDto {
         <String>::sse_encode(self.rich_html, serializer);
         <Option<String>>::sse_encode(self.highlight_category, serializer);
         <Option<String>>::sse_encode(self.highlight_color, serializer);
+        <bool>::sse_encode(self.is_favorite, serializer);
+        <Option<String>>::sse_encode(self.highlight_category_id, serializer);
     }
 }
 
@@ -2852,6 +3210,18 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::study::HighlightCategoryDto> for wire_cst_highlight_category_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::study::HighlightCategoryDto {
+            crate::api::study::HighlightCategoryDto {
+                id: self.id.cst_decode(),
+                name: self.name.cst_decode(),
+                color_hex: self.color_hex.cst_decode(),
+                sort_order: self.sort_order.cst_decode(),
+                is_default: self.is_default.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::sabbath_school::LessonDayDto> for wire_cst_lesson_day_dto {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::sabbath_school::LessonDayDto {
@@ -2899,6 +3269,18 @@ mod io {
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::study::CommentaryEntryDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::study::HighlightCategoryDto>>
+        for *mut wire_cst_list_highlight_category_dto
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::study::HighlightCategoryDto> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -2976,6 +3358,18 @@ mod io {
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::registry::RemoteModuleDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::study::SavedVerseItemDto>>
+        for *mut wire_cst_list_saved_verse_item_dto
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::study::SavedVerseItemDto> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -3107,6 +3501,24 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::study::SavedVerseItemDto> for wire_cst_saved_verse_item_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::study::SavedVerseItemDto {
+            crate::api::study::SavedVerseItemDto {
+                book_number: self.book_number.cst_decode(),
+                chapter: self.chapter.cst_decode(),
+                verse: self.verse.cst_decode(),
+                reference_label: self.reference_label.cst_decode(),
+                verse_text: self.verse_text.cst_decode(),
+                is_favorite: self.is_favorite.cst_decode(),
+                category_id: self.category_id.cst_decode(),
+                category_name: self.category_name.cst_decode(),
+                color_hex: self.color_hex.cst_decode(),
+                short_note: self.short_note.cst_decode(),
+                updated_at: self.updated_at.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::study::SearchFiltersDto> for wire_cst_search_filters_dto {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::study::SearchFiltersDto {
@@ -3115,6 +3527,9 @@ mod io {
                 source_ids: self.source_ids.cst_decode(),
                 limit: self.limit.cst_decode(),
                 offset: self.offset.cst_decode(),
+                book_number: self.book_number.cst_decode(),
+                testament: self.testament.cst_decode(),
+                exact_phrase: self.exact_phrase.cst_decode(),
             }
         }
     }
@@ -3152,6 +3567,8 @@ mod io {
                 rich_html: self.rich_html.cst_decode(),
                 highlight_category: self.highlight_category.cst_decode(),
                 highlight_color: self.highlight_color.cst_decode(),
+                is_favorite: self.is_favorite.cst_decode(),
+                highlight_category_id: self.highlight_category_id.cst_decode(),
             }
         }
     }
@@ -3258,6 +3675,22 @@ mod io {
         }
     }
     impl Default for wire_cst_download_progress_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_highlight_category_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                id: core::ptr::null_mut(),
+                name: core::ptr::null_mut(),
+                color_hex: core::ptr::null_mut(),
+                sort_order: Default::default(),
+                is_default: Default::default(),
+            }
+        }
+    }
+    impl Default for wire_cst_highlight_category_dto {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -3414,6 +3847,28 @@ mod io {
             Self::new_with_null_ptr()
         }
     }
+    impl NewWithNullPtr for wire_cst_saved_verse_item_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                book_number: Default::default(),
+                chapter: Default::default(),
+                verse: Default::default(),
+                reference_label: core::ptr::null_mut(),
+                verse_text: core::ptr::null_mut(),
+                is_favorite: Default::default(),
+                category_id: core::ptr::null_mut(),
+                category_name: core::ptr::null_mut(),
+                color_hex: core::ptr::null_mut(),
+                short_note: core::ptr::null_mut(),
+                updated_at: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_saved_verse_item_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
     impl NewWithNullPtr for wire_cst_search_filters_dto {
         fn new_with_null_ptr() -> Self {
             Self {
@@ -3421,6 +3876,9 @@ mod io {
                 source_ids: core::ptr::null_mut(),
                 limit: Default::default(),
                 offset: Default::default(),
+                book_number: core::ptr::null_mut(),
+                testament: core::ptr::null_mut(),
+                exact_phrase: Default::default(),
             }
         }
     }
@@ -3470,6 +3928,8 @@ mod io {
                 rich_html: core::ptr::null_mut(),
                 highlight_category: core::ptr::null_mut(),
                 highlight_color: core::ptr::null_mut(),
+                is_favorite: Default::default(),
+                highlight_category_id: core::ptr::null_mut(),
             }
         }
     }
@@ -3506,6 +3966,15 @@ mod io {
             audience_notes,
             duration_mins,
         )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__study__delete_highlight_category(
+        port_: i64,
+        id: *mut wire_cst_list_prim_u_8_strict,
+        reassign_to_id: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__study__delete_highlight_category_impl(port_, id, reassign_to_id)
     }
 
     #[unsafe(no_mangle)]
@@ -3666,6 +4135,11 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__study__list_highlight_categories(port_: i64) {
+        wire__crate__api__study__list_highlight_categories_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_sela_wire__crate__api__registry__list_module_sources(port_: i64) {
         wire__crate__api__registry__list_module_sources_impl(port_)
     }
@@ -3704,6 +4178,23 @@ mod io {
             port_,
             language,
             refresh_remote,
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__study__list_saved_verses(
+        port_: i64,
+        bible_module_id: *mut wire_cst_list_prim_u_8_strict,
+        only_favorites: bool,
+        category_id: *mut wire_cst_list_prim_u_8_strict,
+        sort_by: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__study__list_saved_verses_impl(
+            port_,
+            bible_module_id,
+            only_favorites,
+            category_id,
+            sort_by,
         )
     }
 
@@ -3795,6 +4286,23 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__study__toggle_favorite_verse(
+        port_: i64,
+        book_number: i32,
+        chapter: i32,
+        verse: i32,
+        short_note: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__study__toggle_favorite_verse_impl(
+            port_,
+            book_number,
+            chapter,
+            verse,
+            short_note,
+        )
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_sela_wire__crate__api__pulpit__update_preaching_record(
         port_: i64,
         id: i64,
@@ -3831,6 +4339,19 @@ mod io {
             category,
             color_hex,
             short_note,
+        )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__study__upsert_highlight_category(
+        port_: i64,
+        id: *mut wire_cst_list_prim_u_8_strict,
+        name: *mut wire_cst_list_prim_u_8_strict,
+        color_hex: *mut wire_cst_list_prim_u_8_strict,
+        sort_order: i32,
+    ) {
+        wire__crate__api__study__upsert_highlight_category_impl(
+            port_, id, name, color_hex, sort_order,
         )
     }
 
@@ -3905,6 +4426,20 @@ mod io {
         let wrap = wire_cst_list_commentary_entry_dto {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
                 <wire_cst_commentary_entry_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_cst_new_list_highlight_category_dto(
+        len: i32,
+    ) -> *mut wire_cst_list_highlight_category_dto {
+        let wrap = wire_cst_list_highlight_category_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_highlight_category_dto>::new_with_null_ptr(),
                 len,
             ),
             len,
@@ -4008,6 +4543,20 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_cst_new_list_saved_verse_item_dto(
+        len: i32,
+    ) -> *mut wire_cst_list_saved_verse_item_dto {
+        let wrap = wire_cst_list_saved_verse_item_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_saved_verse_item_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_sela_cst_new_list_search_hit_dto(
         len: i32,
     ) -> *mut wire_cst_list_search_hit_dto {
@@ -4093,6 +4642,15 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_highlight_category_dto {
+        id: *mut wire_cst_list_prim_u_8_strict,
+        name: *mut wire_cst_list_prim_u_8_strict,
+        color_hex: *mut wire_cst_list_prim_u_8_strict,
+        sort_order: i32,
+        is_default: bool,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_lesson_day_dto {
         lesson_id: *mut wire_cst_list_prim_u_8_strict,
         day_index: u32,
@@ -4122,6 +4680,12 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_commentary_entry_dto {
         ptr: *mut wire_cst_commentary_entry_dto,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_highlight_category_dto {
+        ptr: *mut wire_cst_highlight_category_dto,
         len: i32,
     }
     #[repr(C)]
@@ -4164,6 +4728,12 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_remote_module_dto {
         ptr: *mut wire_cst_remote_module_dto,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_saved_verse_item_dto {
+        ptr: *mut wire_cst_saved_verse_item_dto,
         len: i32,
     }
     #[repr(C)]
@@ -4260,11 +4830,29 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_saved_verse_item_dto {
+        book_number: i32,
+        chapter: i32,
+        verse: i32,
+        reference_label: *mut wire_cst_list_prim_u_8_strict,
+        verse_text: *mut wire_cst_list_prim_u_8_strict,
+        is_favorite: bool,
+        category_id: *mut wire_cst_list_prim_u_8_strict,
+        category_name: *mut wire_cst_list_prim_u_8_strict,
+        color_hex: *mut wire_cst_list_prim_u_8_strict,
+        short_note: *mut wire_cst_list_prim_u_8_strict,
+        updated_at: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_search_filters_dto {
         source_types: *mut wire_cst_list_String,
         source_ids: *mut wire_cst_list_String,
         limit: u32,
         offset: u32,
+        book_number: *mut i32,
+        testament: *mut wire_cst_list_prim_u_8_strict,
+        exact_phrase: bool,
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
@@ -4293,6 +4881,8 @@ mod io {
         rich_html: *mut wire_cst_list_prim_u_8_strict,
         highlight_category: *mut wire_cst_list_prim_u_8_strict,
         highlight_color: *mut wire_cst_list_prim_u_8_strict,
+        is_favorite: bool,
+        highlight_category_id: *mut wire_cst_list_prim_u_8_strict,
     }
 }
 #[cfg(not(target_family = "wasm"))]
@@ -4507,6 +5097,29 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::study::HighlightCategoryDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::study::HighlightCategoryDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                5,
+                "Expected 5 elements, got {}",
+                self_.length()
+            );
+            crate::api::study::HighlightCategoryDto {
+                id: self_.get(0).cst_decode(),
+                name: self_.get(1).cst_decode(),
+                color_hex: self_.get(2).cst_decode(),
+                sort_order: self_.get(3).cst_decode(),
+                is_default: self_.get(4).cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::sabbath_school::LessonDayDto>
         for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
     {
@@ -4569,6 +5182,18 @@ mod web {
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::study::CommentaryEntryDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::study::HighlightCategoryDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::study::HighlightCategoryDto> {
             self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
                 .unwrap()
                 .iter()
@@ -4647,6 +5272,18 @@ mod web {
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::registry::RemoteModuleDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::study::SavedVerseItemDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::study::SavedVerseItemDto> {
             self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
                 .unwrap()
                 .iter()
@@ -4876,6 +5513,35 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::study::SavedVerseItemDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::study::SavedVerseItemDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                11,
+                "Expected 11 elements, got {}",
+                self_.length()
+            );
+            crate::api::study::SavedVerseItemDto {
+                book_number: self_.get(0).cst_decode(),
+                chapter: self_.get(1).cst_decode(),
+                verse: self_.get(2).cst_decode(),
+                reference_label: self_.get(3).cst_decode(),
+                verse_text: self_.get(4).cst_decode(),
+                is_favorite: self_.get(5).cst_decode(),
+                category_id: self_.get(6).cst_decode(),
+                category_name: self_.get(7).cst_decode(),
+                color_hex: self_.get(8).cst_decode(),
+                short_note: self_.get(9).cst_decode(),
+                updated_at: self_.get(10).cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::study::SearchFiltersDto>
         for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
     {
@@ -4886,8 +5552,8 @@ mod web {
                 .unwrap();
             assert_eq!(
                 self_.length(),
-                4,
-                "Expected 4 elements, got {}",
+                7,
+                "Expected 7 elements, got {}",
                 self_.length()
             );
             crate::api::study::SearchFiltersDto {
@@ -4895,6 +5561,9 @@ mod web {
                 source_ids: self_.get(1).cst_decode(),
                 limit: self_.get(2).cst_decode(),
                 offset: self_.get(3).cst_decode(),
+                book_number: self_.get(4).cst_decode(),
+                testament: self_.get(5).cst_decode(),
+                exact_phrase: self_.get(6).cst_decode(),
             }
         }
     }
@@ -4953,8 +5622,8 @@ mod web {
                 .unwrap();
             assert_eq!(
                 self_.length(),
-                7,
-                "Expected 7 elements, got {}",
+                9,
+                "Expected 9 elements, got {}",
                 self_.length()
             );
             crate::api::bible::VerseDto {
@@ -4965,6 +5634,8 @@ mod web {
                 rich_html: self_.get(4).cst_decode(),
                 highlight_category: self_.get(5).cst_decode(),
                 highlight_color: self_.get(6).cst_decode(),
+                is_favorite: self_.get(7).cst_decode(),
+                highlight_category_id: self_.get(8).cst_decode(),
             }
         }
     }
@@ -5078,6 +5749,15 @@ mod web {
             audience_notes,
             duration_mins,
         )
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__study__delete_highlight_category(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        id: String,
+        reassign_to_id: Option<String>,
+    ) {
+        wire__crate__api__study__delete_highlight_category_impl(port_, id, reassign_to_id)
     }
 
     #[wasm_bindgen]
@@ -5240,6 +5920,13 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__study__list_highlight_categories(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+    ) {
+        wire__crate__api__study__list_highlight_categories_impl(port_)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__registry__list_module_sources(
         port_: flutter_rust_bridge::for_generated::MessagePort,
     ) {
@@ -5280,6 +5967,23 @@ mod web {
             port_,
             language,
             refresh_remote,
+        )
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__study__list_saved_verses(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        bible_module_id: String,
+        only_favorites: bool,
+        category_id: Option<String>,
+        sort_by: String,
+    ) {
+        wire__crate__api__study__list_saved_verses_impl(
+            port_,
+            bible_module_id,
+            only_favorites,
+            category_id,
+            sort_by,
         )
     }
 
@@ -5371,6 +6075,23 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__study__toggle_favorite_verse(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        book_number: i32,
+        chapter: i32,
+        verse: i32,
+        short_note: Option<String>,
+    ) {
+        wire__crate__api__study__toggle_favorite_verse_impl(
+            port_,
+            book_number,
+            chapter,
+            verse,
+            short_note,
+        )
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__pulpit__update_preaching_record(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         id: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
@@ -5407,6 +6128,19 @@ mod web {
             category,
             color_hex,
             short_note,
+        )
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__study__upsert_highlight_category(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        id: Option<String>,
+        name: String,
+        color_hex: String,
+        sort_order: i32,
+    ) {
+        wire__crate__api__study__upsert_highlight_category_impl(
+            port_, id, name, color_hex, sort_order,
         )
     }
 }

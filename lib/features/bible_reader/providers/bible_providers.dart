@@ -421,6 +421,77 @@ final activeBiblePositionProvider =
       ActiveBiblePositionNotifier.new,
     );
 
+/// Solicitud transitoria para disparar un pulso visual sobre un versículo destino.
+@immutable
+class VersePulseTarget {
+  /// Número de libro MyBible del versículo destino.
+  final int bookNumber;
+
+  /// Capítulo del versículo destino.
+  final int chapter;
+
+  /// Versículo destino (base 1).
+  final int verse;
+
+  /// Identificador incremental para distinguir pulsos consecutivos sobre el mismo versículo.
+  final int tick;
+
+  /// Marca temporal para evitar reproducir pulsos obsoletos al remontar paneles.
+  final DateTime triggeredAt;
+
+  const VersePulseTarget({
+    required this.bookNumber,
+    required this.chapter,
+    required this.verse,
+    required this.tick,
+    required this.triggeredAt,
+  });
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is VersePulseTarget &&
+          runtimeType == other.runtimeType &&
+          bookNumber == other.bookNumber &&
+          chapter == other.chapter &&
+          verse == other.verse &&
+          tick == other.tick;
+
+  @override
+  int get hashCode => Object.hash(bookNumber, chapter, verse, tick);
+}
+
+/// Administra el disparo de pulsos visuales temporales en `BibleChapterView`.
+class VersePulseNotifier extends Notifier<VersePulseTarget?> {
+  @override
+  VersePulseTarget? build() => null;
+
+  /// Dispara un nuevo pulso visual para el versículo indicado.
+  void trigger({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+  }) {
+    if (bookNumber <= 0 || chapter <= 0 || verse <= 0) {
+      return;
+    }
+    final nextTick = (state?.tick ?? 0) + 1;
+    state = VersePulseTarget(
+      bookNumber: bookNumber,
+      chapter: chapter,
+      verse: verse,
+      tick: nextTick,
+      triggeredAt: DateTime.now(),
+    );
+  }
+}
+
+/// Provider global para animar un pulso breve sobre el versículo recién navegado.
+final versePulseProvider =
+    NotifierProvider<VersePulseNotifier, VersePulseTarget?>(
+      VersePulseNotifier.new,
+    );
+
 /// Resuelve el `moduleId` efectivo sin mutar estado durante `build`.
 ///
 /// Usa el módulo seleccionado explícitamente en [activeBiblePositionProvider] o

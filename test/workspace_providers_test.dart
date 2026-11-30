@@ -323,6 +323,7 @@ void main() {
                     verse: 1,
                     plainText: '[$moduleId] $bookNumber:$chapter:1',
                     richHtml: '',
+                    isFavorite: false,
                   ),
                   VerseDto(
                     bookNumber: bookNumber,
@@ -330,6 +331,7 @@ void main() {
                     verse: 2,
                     plainText: '[$moduleId] $bookNumber:$chapter:2',
                     richHtml: '',
+                    isFavorite: false,
                   ),
                 ];
               },

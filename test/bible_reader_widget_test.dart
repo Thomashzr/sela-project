@@ -114,6 +114,7 @@ void main() {
                   plainText:
                       '${prefix}En el principio creó Dios los cielos y la tierra.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
                 VerseDto(
                   bookNumber: 10,
@@ -123,6 +124,7 @@ void main() {
                   richHtml: '',
                   highlightCategory: 'promise',
                   highlightColor: '#4ADE80',
+                  isFavorite: false,
                 ),
               ];
             }
@@ -135,6 +137,7 @@ void main() {
                   plainText:
                       '${prefix}Fueron, pues, acabados los cielos y la tierra.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
               ];
             }
@@ -147,6 +150,7 @@ void main() {
                   plainText:
                       '${prefix}Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
               ];
             }
@@ -157,6 +161,7 @@ void main() {
                 verse: 1,
                 plainText: '${prefix}Texto de prueba $bookNumber:$chapter:1.',
                 richHtml: '',
+                isFavorite: false,
               ),
             ];
           },
@@ -588,6 +593,7 @@ void main() {
                     plainText:
                         'En el principio creó Dios los cielos y la tierra.',
                     richHtml: '',
+                    isFavorite: false,
                   ),
                 ]);
               },
@@ -627,6 +633,7 @@ void main() {
                 ? 'Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito.'
                 : 'Versículo largo de prueba número $verseNumber para asegurar desplazamiento en pantalla.',
             richHtml: '',
+            isFavorite: false,
           );
         });
 
@@ -673,6 +680,7 @@ void main() {
                   verse: 5,
                   plainText: 'Primera ocurrencia del versículo 5.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
                 VerseDto(
                   bookNumber: 10,
@@ -680,6 +688,7 @@ void main() {
                   verse: 5,
                   plainText: 'Segunda ocurrencia duplicada del versículo 5.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
               ],
           parseReference: ({required String input}) => const ParsedReferenceDto(

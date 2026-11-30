@@ -3,7 +3,9 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../src/rust/api/bible.dart' show ParsedReferenceDto;
+import '../../../l10n/app_localizations.dart';
+import '../../../src/rust/api/bible.dart'
+    show ModuleSummary, ParsedReferenceDto;
 import '../../../src/rust/api/study.dart' show SearchFiltersDto, SearchHitDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../commentary/providers/commentary_providers.dart';
@@ -11,6 +13,7 @@ import '../../diagnostics/providers/app_diagnostics_provider.dart';
 import '../../library/providers/library_providers.dart';
 import '../../sabbath_school/providers/sabbath_school_providers.dart';
 import '../../workspace/providers/workspace_providers.dart';
+import 'bible_books_catalog.dart';
 
 /// Categorías de filtro disponibles en la paleta global `Ctrl+K`.
 enum SearchFilterCategory {
@@ -24,13 +27,23 @@ enum SearchFilterCategory {
     sourceTypes: <String>['sabbath_school'],
   );
 
-  /// Etiqueta visible en el chip de filtro.
+  /// Etiqueta visible por defecto en español.
   final String label;
 
   /// Valores de `source_types` enviados a `SearchFiltersDto`.
   final List<String> sourceTypes;
 
   const SearchFilterCategory({required this.label, required this.sourceTypes});
+
+  /// Etiqueta localizada según el idioma activo.
+  String localizedLabel(AppLocalizations l10n) => switch (this) {
+    SearchFilterCategory.all => l10n.searchFilterAll,
+    SearchFilterCategory.bible => l10n.searchFilterBibles,
+    SearchFilterCategory.commentary => l10n.searchFilterCommentaries,
+    SearchFilterCategory.books => l10n.searchFilterBooks,
+    SearchFilterCategory.notes => l10n.searchFilterNotes,
+    SearchFilterCategory.sabbathSchool => l10n.searchFilterSabbathSchool,
+  };
 }
 
 /// Estado inmutable de la paleta global de búsqueda y salto rápido.
@@ -44,6 +57,21 @@ class SearchPaletteState {
   /// Categoría activa para filtrar resultados FTS5.
   final SearchFilterCategory filter;
 
+  /// Filtro opcional de testamento (`null`, `'AT'`, `'NT'`).
+  final String? testament;
+
+  /// Filtro opcional de libro bíblico (`bookNumber` MyBible).
+  final int? bookNumber;
+
+  /// Filtro opcional de módulo específico (`sourceIds`).
+  final String? moduleId;
+
+  /// Si `true`, busca la frase exacta en FTS5.
+  final bool exactPhrase;
+
+  /// Sugerencias de autocompletado de libros bíblicos según [query].
+  final List<CanonicalBibleBook> bookSuggestions;
+
   /// Referencia bíblica detectada al instante cuando [query] es una cita válida.
   final ParsedReferenceDto? quickJumpReference;
 
@@ -56,6 +84,11 @@ class SearchPaletteState {
   const SearchPaletteState({
     this.query = '',
     this.filter = SearchFilterCategory.all,
+    this.testament,
+    this.bookNumber,
+    this.moduleId,
+    this.exactPhrase = false,
+    this.bookSuggestions = const <CanonicalBibleBook>[],
     this.quickJumpReference,
     this.results = const AsyncData<List<SearchHitDto>>(<SearchHitDto>[]),
     this.selectedIndex = 0,
@@ -67,9 +100,21 @@ class SearchPaletteState {
     return (quickJumpReference != null ? 1 : 0) + hitsCount;
   }
 
+  /// Indica si hay algún filtro avanzado activo (testamento, libro, módulo o frase exacta).
+  bool get hasActiveAdvancedFilters =>
+      testament != null ||
+      bookNumber != null ||
+      moduleId != null ||
+      exactPhrase;
+
   SearchPaletteState copyWith({
     String? query,
     SearchFilterCategory? filter,
+    Object? testament = _unset,
+    Object? bookNumber = _unset,
+    Object? moduleId = _unset,
+    bool? exactPhrase,
+    List<CanonicalBibleBook>? bookSuggestions,
     Object? quickJumpReference = _unset,
     AsyncValue<List<SearchHitDto>>? results,
     int? selectedIndex,
@@ -77,6 +122,17 @@ class SearchPaletteState {
     return SearchPaletteState(
       query: query ?? this.query,
       filter: filter ?? this.filter,
+      testament: identical(testament, _unset)
+          ? this.testament
+          : testament as String?,
+      bookNumber: identical(bookNumber, _unset)
+          ? this.bookNumber
+          : bookNumber as int?,
+      moduleId: identical(moduleId, _unset)
+          ? this.moduleId
+          : moduleId as String?,
+      exactPhrase: exactPhrase ?? this.exactPhrase,
+      bookSuggestions: bookSuggestions ?? this.bookSuggestions,
       quickJumpReference: identical(quickJumpReference, _unset)
           ? this.quickJumpReference
           : quickJumpReference as ParsedReferenceDto?,
@@ -85,6 +141,18 @@ class SearchPaletteState {
     );
   }
 }
+
+/// Lista los módulos instalados disponibles para filtrar dentro de la paleta de búsqueda.
+final availableSearchModulesProvider = FutureProvider<List<ModuleSummary>>((
+  ref,
+) async {
+  try {
+    await ref.watch(appDiagnosticsProvider.future);
+    return await ref.watch(bibleBridgeProvider).listModules(moduleType: null);
+  } on Object {
+    return const <ModuleSummary>[];
+  }
+});
 
 /// Controlador de la paleta global `Ctrl+K` (salto rápido + FTS5 con debounce 120ms).
 class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
@@ -106,11 +174,15 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
     return const SearchPaletteState();
   }
 
-  /// Actualiza la consulta de búsqueda, detecta cita bíblica instantánea y
-  /// programa la consulta FTS5 con debounce de 120ms.
+  /// Actualiza la consulta de búsqueda, detecta cita bíblica instantánea,
+  /// calcula sugerencias de libros y programa FTS5 con debounce de 120ms.
   void setQuery(String query) {
     final trimmed = query.trim();
     final quickJump = _tryParseReference(trimmed);
+    final suggestions = suggestBibleBooks(
+      query,
+      testamentFilter: state.testament,
+    );
 
     _debounceTimer?.cancel();
     _requestSeq += 1;
@@ -119,6 +191,7 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
     if (trimmed.isEmpty) {
       state = state.copyWith(
         query: query,
+        bookSuggestions: const <CanonicalBibleBook>[],
         quickJumpReference: null,
         results: const AsyncData<List<SearchHitDto>>(<SearchHitDto>[]),
         selectedIndex: 0,
@@ -128,26 +201,100 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
 
     state = state.copyWith(
       query: query,
+      bookSuggestions: suggestions,
       quickJumpReference: quickJump,
       results: const AsyncLoading<List<SearchHitDto>>(),
       selectedIndex: 0,
     );
 
     _debounceTimer = Timer(debounceDuration, () {
-      _executeSearch(
-        trimmedQuery: trimmed,
-        filter: state.filter,
-        requestId: requestId,
-      );
+      _executeSearchFromState(requestId);
     });
   }
 
-  /// Cambia el chip de filtro activo y re-ejecuta la búsqueda si hay texto.
+  /// Cambia el chip de filtro de tipo de fuente y re-ejecuta la búsqueda si hay texto.
   void setFilter(SearchFilterCategory filter) {
     if (state.filter == filter) {
       return;
     }
+    state = state.copyWith(filter: filter);
+    _retriggerSearchNow();
+  }
 
+  /// Filtra por testamento (`null` = Todo, `'AT'`, `'NT'`).
+  void setTestament(String? testament) {
+    if (state.testament == testament) {
+      return;
+    }
+    var nextBookNumber = state.bookNumber;
+    if (nextBookNumber != null && testament != null) {
+      final book = findCanonicalBookByNumber(nextBookNumber);
+      if (book != null && book.testament != testament) {
+        nextBookNumber = null;
+      }
+    }
+    final suggestions = suggestBibleBooks(
+      state.query,
+      testamentFilter: testament,
+    );
+    state = state.copyWith(
+      testament: testament,
+      bookNumber: nextBookNumber,
+      bookSuggestions: suggestions,
+    );
+    _retriggerSearchNow();
+  }
+
+  /// Filtra por un libro bíblico específico (`null` = todos los libros).
+  void setBookNumber(int? bookNumber) {
+    if (state.bookNumber == bookNumber) {
+      return;
+    }
+    var nextTestament = state.testament;
+    if (bookNumber != null && nextTestament != null) {
+      final book = findCanonicalBookByNumber(bookNumber);
+      if (book != null && book.testament != nextTestament) {
+        nextTestament = book.testament;
+      }
+    }
+    state = state.copyWith(bookNumber: bookNumber, testament: nextTestament);
+    _retriggerSearchNow();
+  }
+
+  /// Filtra por un módulo instalado específico (`null` = todos los módulos).
+  void setModuleId(String? moduleId) {
+    if (state.moduleId == moduleId) {
+      return;
+    }
+    state = state.copyWith(moduleId: moduleId);
+    _retriggerSearchNow();
+  }
+
+  /// Activa o desactiva el modo de búsqueda por frase exacta.
+  void setExactPhrase(bool exactPhrase) {
+    if (state.exactPhrase == exactPhrase) {
+      return;
+    }
+    state = state.copyWith(exactPhrase: exactPhrase);
+    _retriggerSearchNow();
+  }
+
+  /// Limpia todos los filtros avanzados (testamento, libro, módulo, frase exacta).
+  void clearAdvancedFilters() {
+    if (!state.hasActiveAdvancedFilters) {
+      return;
+    }
+    state = state.copyWith(
+      testament: null,
+      bookNumber: null,
+      moduleId: null,
+      exactPhrase: false,
+      bookSuggestions: suggestBibleBooks(state.query),
+    );
+    _retriggerSearchNow();
+  }
+
+  void _retriggerSearchNow() {
     _debounceTimer?.cancel();
     _requestSeq += 1;
     final requestId = _requestSeq;
@@ -155,7 +302,6 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
 
     if (trimmed.isEmpty) {
       state = state.copyWith(
-        filter: filter,
         results: const AsyncData<List<SearchHitDto>>(<SearchHitDto>[]),
         selectedIndex: 0,
       );
@@ -163,12 +309,10 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
     }
 
     state = state.copyWith(
-      filter: filter,
       results: const AsyncLoading<List<SearchHitDto>>(),
       selectedIndex: 0,
     );
-
-    _executeSearch(trimmedQuery: trimmed, filter: filter, requestId: requestId);
+    _executeSearchFromState(requestId);
   }
 
   /// Mueve el foco de selección en la lista de resultados.
@@ -196,17 +340,9 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
   }
 
   /// Resuelve el [LinkSetId] destino (el Link Set activo del primer panel bíblico, o `LinkSetId.a`).
-  LinkSetId resolveTargetLinkSet() {
-    final panels = ref.read(workspacePanelsProvider);
-    for (final panel in panels) {
-      if (panel.type == WorkspacePanelType.bible && panel.linkSetId.isLinked) {
-        return panel.linkSetId;
-      }
-    }
-    return LinkSetId.a;
-  }
+  LinkSetId resolveTargetLinkSet() => resolveActiveBibleLinkSet(ref);
 
-  /// Navega a la referencia de salto rápido en el Link Set activo.
+  /// Navega a la referencia de salto rápido en el Link Set activo y dispara pulso visual.
   void navigateToParsedReference(ParsedReferenceDto parsed) {
     final targetLinkSet = resolveTargetLinkSet();
     ref
@@ -218,6 +354,16 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
           verseEnd: parsed.verseEnd,
           normalizedLabel: parsed.normalizedLabel,
         );
+    final pulseVerse = parsed.verseStart;
+    if (pulseVerse != null && pulseVerse > 0) {
+      ref
+          .read(versePulseProvider.notifier)
+          .trigger(
+            bookNumber: parsed.bookNumber,
+            chapter: parsed.chapter,
+            verse: pulseVerse,
+          );
+    }
   }
 
   /// Navega a la ubicación de un resultado FTS5 bíblico, de comentario o documental (`pdf`/`epub`).
@@ -279,6 +425,15 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
     }
     final targetLinkSet = resolveTargetLinkSet();
     ref.read(linkSetProvider(targetLinkSet).notifier).setReference(parsed);
+    if (parsed.verse != null && parsed.verse! > 0) {
+      ref
+          .read(versePulseProvider.notifier)
+          .trigger(
+            bookNumber: parsed.bookNumber,
+            chapter: parsed.chapter,
+            verse: parsed.verse!,
+          );
+    }
     return true;
   }
 
@@ -304,11 +459,12 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
     }
   }
 
-  Future<void> _executeSearch({
-    required String trimmedQuery,
-    required SearchFilterCategory filter,
-    required int requestId,
-  }) async {
+  Future<void> _executeSearchFromState(int requestId) async {
+    final snapshot = state;
+    final trimmedQuery = snapshot.query.trim();
+    if (trimmedQuery.isEmpty) {
+      return;
+    }
     try {
       await ref.read(appDiagnosticsProvider.future);
       if (_disposed || requestId != _requestSeq) {
@@ -319,10 +475,15 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
           .searchGlobal(
             query: trimmedQuery,
             filters: SearchFiltersDto(
-              sourceTypes: filter.sourceTypes,
-              sourceIds: const <String>[],
+              sourceTypes: snapshot.filter.sourceTypes,
+              sourceIds: snapshot.moduleId != null
+                  ? <String>[snapshot.moduleId!]
+                  : const <String>[],
               limit: defaultSearchLimit,
               offset: 0,
+              bookNumber: snapshot.bookNumber,
+              testament: snapshot.testament,
+              exactPhrase: snapshot.exactPhrase,
             ),
           );
       if (_disposed || requestId != _requestSeq) {

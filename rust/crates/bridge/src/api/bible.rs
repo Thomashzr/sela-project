@@ -48,7 +48,7 @@ impl From<sela_core::BookInfo> for BookInfo {
     }
 }
 
-/// Versículo bíblico hidratado con texto plano, HTML enriquecido y subrayados.
+/// Versículo bíblico hidratado con texto plano, HTML enriquecido, subrayados y favoritos.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct VerseDto {
     pub book_number: i32,
@@ -58,6 +58,8 @@ pub struct VerseDto {
     pub rich_html: String,
     pub highlight_category: Option<String>,
     pub highlight_color: Option<String>,
+    pub is_favorite: bool,
+    pub highlight_category_id: Option<String>,
 }
 
 impl From<sela_core::Verse> for VerseDto {
@@ -70,6 +72,8 @@ impl From<sela_core::Verse> for VerseDto {
             rich_html: value.rich_html,
             highlight_category: value.highlight_category,
             highlight_color: value.highlight_color,
+            is_favorite: value.is_favorite,
+            highlight_category_id: value.highlight_category_id,
         }
     }
 }
@@ -211,6 +215,8 @@ mod tests {
             rich_html: "<p>Porque de tal manera amó Dios al mundo...</p>".to_string(),
             highlight_category: Some("promesa".to_string()),
             highlight_color: Some("#FDE68A".to_string()),
+            is_favorite: true,
+            highlight_category_id: Some("promesa".to_string()),
         };
         let dto_verse = VerseDto::from(core_verse);
         assert_eq!(
@@ -223,6 +229,8 @@ mod tests {
                 rich_html: "<p>Porque de tal manera amó Dios al mundo...</p>".to_string(),
                 highlight_category: Some("promesa".to_string()),
                 highlight_color: Some("#FDE68A".to_string()),
+                is_favorite: true,
+                highlight_category_id: Some("promesa".to_string()),
             }
         );
 

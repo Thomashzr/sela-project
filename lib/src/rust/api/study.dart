@@ -7,7 +7,7 @@ import '../frb_generated.dart';
 
 import 'package:flutter_rust_bridge/flutter_rust_bridge_for_generated.dart';
 
-// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`
+// These function are ignored because they are on traits that is not defined in current crate (put an empty `#[frb]` on it to unignore): `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `assert_fields_are_eq`, `clone`, `clone`, `clone`, `clone`, `clone`, `eq`, `eq`, `eq`, `eq`, `eq`, `fmt`, `fmt`, `fmt`, `fmt`, `fmt`, `from`, `from`, `from`, `from`, `from`, `from`
 
 /// Obtiene los comentarios aplicables a un versículo específico desde los módulos solicitados.
 Future<List<CommentaryEntryDto>> getCommentariesForVerse({
@@ -59,6 +59,58 @@ Future<List<SearchHitDto>> searchGlobal({
   filters: filters,
 );
 
+/// Lista las categorías de resaltado registradas en `user_data.sqlite3`.
+Future<List<HighlightCategoryDto>> listHighlightCategories() =>
+    RustLib.instance.api.crateApiStudyListHighlightCategories();
+
+/// Crea o actualiza una categoría de resaltado en `user_data.sqlite3`.
+Future<HighlightCategoryDto> upsertHighlightCategory({
+  String? id,
+  required String name,
+  required String colorHex,
+  required int sortOrder,
+}) => RustLib.instance.api.crateApiStudyUpsertHighlightCategory(
+  id: id,
+  name: name,
+  colorHex: colorHex,
+  sortOrder: sortOrder,
+);
+
+/// Elimina una categoría de resaltado, reasignando opcionalmente sus subrayados.
+Future<void> deleteHighlightCategory({
+  required String id,
+  String? reassignToId,
+}) => RustLib.instance.api.crateApiStudyDeleteHighlightCategory(
+  id: id,
+  reassignToId: reassignToId,
+);
+
+/// Alterna el estado de favorito de un versículo y devuelve si quedó marcado.
+Future<bool> toggleFavoriteVerse({
+  required int bookNumber,
+  required int chapter,
+  required int verse,
+  String? shortNote,
+}) => RustLib.instance.api.crateApiStudyToggleFavoriteVerse(
+  bookNumber: bookNumber,
+  chapter: chapter,
+  verse: verse,
+  shortNote: shortNote,
+);
+
+/// Lista los versículos guardados (favoritos y/o resaltados) hidratando su texto bíblico.
+Future<List<SavedVerseItemDto>> listSavedVerses({
+  required String bibleModuleId,
+  required bool onlyFavorites,
+  String? categoryId,
+  required String sortBy,
+}) => RustLib.instance.api.crateApiStudyListSavedVerses(
+  bibleModuleId: bibleModuleId,
+  onlyFavorites: onlyFavorites,
+  categoryId: categoryId,
+  sortBy: sortBy,
+);
+
 /// Entrada de comentario bíblico (CBA, EGW, etc.) para un versículo o rango.
 class CommentaryEntryDto {
   final String moduleId;
@@ -91,18 +143,120 @@ class CommentaryEntryDto {
           htmlContent == other.htmlContent;
 }
 
+/// Categoría de resaltado (predefinida o personalizada).
+class HighlightCategoryDto {
+  final String id;
+  final String name;
+  final String colorHex;
+  final int sortOrder;
+  final bool isDefault;
+
+  const HighlightCategoryDto({
+    required this.id,
+    required this.name,
+    required this.colorHex,
+    required this.sortOrder,
+    required this.isDefault,
+  });
+
+  @override
+  int get hashCode =>
+      id.hashCode ^
+      name.hashCode ^
+      colorHex.hashCode ^
+      sortOrder.hashCode ^
+      isDefault.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is HighlightCategoryDto &&
+          runtimeType == other.runtimeType &&
+          id == other.id &&
+          name == other.name &&
+          colorHex == other.colorHex &&
+          sortOrder == other.sortOrder &&
+          isDefault == other.isDefault;
+}
+
+/// Versículo guardado (favorito y/o resaltado) con referencia legible y texto bíblico resuelto.
+class SavedVerseItemDto {
+  final int bookNumber;
+  final int chapter;
+  final int verse;
+  final String referenceLabel;
+  final String verseText;
+  final bool isFavorite;
+  final String? categoryId;
+  final String? categoryName;
+  final String? colorHex;
+  final String? shortNote;
+  final String updatedAt;
+
+  const SavedVerseItemDto({
+    required this.bookNumber,
+    required this.chapter,
+    required this.verse,
+    required this.referenceLabel,
+    required this.verseText,
+    required this.isFavorite,
+    this.categoryId,
+    this.categoryName,
+    this.colorHex,
+    this.shortNote,
+    required this.updatedAt,
+  });
+
+  @override
+  int get hashCode =>
+      bookNumber.hashCode ^
+      chapter.hashCode ^
+      verse.hashCode ^
+      referenceLabel.hashCode ^
+      verseText.hashCode ^
+      isFavorite.hashCode ^
+      categoryId.hashCode ^
+      categoryName.hashCode ^
+      colorHex.hashCode ^
+      shortNote.hashCode ^
+      updatedAt.hashCode;
+
+  @override
+  bool operator ==(Object other) =>
+      identical(this, other) ||
+      other is SavedVerseItemDto &&
+          runtimeType == other.runtimeType &&
+          bookNumber == other.bookNumber &&
+          chapter == other.chapter &&
+          verse == other.verse &&
+          referenceLabel == other.referenceLabel &&
+          verseText == other.verseText &&
+          isFavorite == other.isFavorite &&
+          categoryId == other.categoryId &&
+          categoryName == other.categoryName &&
+          colorHex == other.colorHex &&
+          shortNote == other.shortNote &&
+          updatedAt == other.updatedAt;
+}
+
 /// Filtros para la búsqueda global unificada en FTS5.
 class SearchFiltersDto {
   final List<String> sourceTypes;
   final List<String> sourceIds;
   final int limit;
   final int offset;
+  final int? bookNumber;
+  final String? testament;
+  final bool exactPhrase;
 
   const SearchFiltersDto({
     required this.sourceTypes,
     required this.sourceIds,
     required this.limit,
     required this.offset,
+    this.bookNumber,
+    this.testament,
+    required this.exactPhrase,
   });
 
   @override
@@ -110,7 +264,10 @@ class SearchFiltersDto {
       sourceTypes.hashCode ^
       sourceIds.hashCode ^
       limit.hashCode ^
-      offset.hashCode;
+      offset.hashCode ^
+      bookNumber.hashCode ^
+      testament.hashCode ^
+      exactPhrase.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -120,7 +277,10 @@ class SearchFiltersDto {
           sourceTypes == other.sourceTypes &&
           sourceIds == other.sourceIds &&
           limit == other.limit &&
-          offset == other.offset;
+          offset == other.offset &&
+          bookNumber == other.bookNumber &&
+          testament == other.testament &&
+          exactPhrase == other.exactPhrase;
 }
 
 /// Resultado individual devuelto por la búsqueda global FTS5.

@@ -73,6 +73,7 @@ void main() {
           plainText:
               'Versículo $v del capítulo $chapter con texto suficientemente extenso para ocupar varias líneas en el lector bíblico de escritorio y permitir probar el desplazamiento vertical de forma determinista.',
           richHtml: '',
+          isFavorite: false,
         ),
     ];
   }
@@ -155,6 +156,13 @@ void main() {
       searchGlobal: ({
         required String query,
         required SearchFiltersDto filters,
+      }) async => const [],
+      listHighlightCategories: () async => const [],
+      listSavedVerses: ({
+        required String bibleModuleId,
+        required bool onlyFavorites,
+        String? categoryId,
+        required String sortBy,
       }) async => const [],
     );
   }

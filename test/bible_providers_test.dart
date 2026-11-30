@@ -357,6 +357,7 @@ void main() {
                     verse: 1,
                     plainText: '$moduleId $bookNumber:$chapter:1',
                     richHtml: '<p>$moduleId $bookNumber:$chapter:1</p>',
+                    isFavorite: false,
                   ),
                 ];
               },

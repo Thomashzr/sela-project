@@ -6,7 +6,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../src/rust/api/bible.dart' show ModuleSummary;
 import '../../../src/rust/api/study.dart' as study_api;
 import '../../../src/rust/api/study.dart'
-    show CommentaryEntryDto, SearchFiltersDto, SearchHitDto;
+    show
+        CommentaryEntryDto,
+        HighlightCategoryDto,
+        SavedVerseItemDto,
+        SearchFiltersDto,
+        SearchHitDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
 import '../../settings/providers/settings_provider.dart';
@@ -43,6 +48,40 @@ typedef SearchGlobalFn = Future<List<SearchHitDto>> Function({
   required SearchFiltersDto filters,
 });
 
+/// Firma de función para listar las categorías de resaltado.
+typedef ListHighlightCategoriesFn =
+    Future<List<HighlightCategoryDto>> Function();
+
+/// Firma de función para crear o actualizar una categoría de resaltado.
+typedef UpsertHighlightCategoryFn = Future<HighlightCategoryDto> Function({
+  String? id,
+  required String name,
+  required String colorHex,
+  required int sortOrder,
+});
+
+/// Firma de función para eliminar una categoría de resaltado.
+typedef DeleteHighlightCategoryFn = Future<void> Function({
+  required String id,
+  String? reassignToId,
+});
+
+/// Firma de función para alternar el estado de favorito de un versículo.
+typedef ToggleFavoriteVerseFn = Future<bool> Function({
+  required int bookNumber,
+  required int chapter,
+  required int verse,
+  String? shortNote,
+});
+
+/// Firma de función para listar los versículos guardados (favoritos y/o resaltados).
+typedef ListSavedVersesFn = Future<List<SavedVerseItemDto>> Function({
+  required String bibleModuleId,
+  required bool onlyFavorites,
+  String? categoryId,
+  required String sortBy,
+});
+
 /// Capa fina e inyectable sobre las funciones FFI de `lib/src/rust/api/study.dart`.
 ///
 /// Permite sobrescribir el acceso al puente Rust en `flutter test` sin requerir
@@ -60,12 +99,32 @@ class StudyBridgeClient {
   /// Ejecuta una búsqueda global FTS5 sobre módulos y contenidos indexados.
   final SearchGlobalFn searchGlobal;
 
+  /// Lista las categorías de resaltado registradas en `user_data.sqlite3`.
+  final ListHighlightCategoriesFn listHighlightCategories;
+
+  /// Crea o actualiza una categoría de resaltado.
+  final UpsertHighlightCategoryFn upsertHighlightCategory;
+
+  /// Elimina una categoría de resaltado (con reasignación opcional).
+  final DeleteHighlightCategoryFn deleteHighlightCategory;
+
+  /// Alterna el estado de favorito de un versículo.
+  final ToggleFavoriteVerseFn toggleFavoriteVerse;
+
+  /// Lista los versículos guardados (favoritos y/o resaltados).
+  final ListSavedVersesFn listSavedVerses;
+
   /// Crea un cliente FFI que delega por defecto en `lib/src/rust/api/study.dart`.
   const StudyBridgeClient({
     this.getCommentariesForVerse = study_api.getCommentariesForVerse,
     this.upsertHighlight = study_api.upsertHighlight,
     this.removeHighlight = study_api.removeHighlight,
     this.searchGlobal = study_api.searchGlobal,
+    this.listHighlightCategories = study_api.listHighlightCategories,
+    this.upsertHighlightCategory = study_api.upsertHighlightCategory,
+    this.deleteHighlightCategory = study_api.deleteHighlightCategory,
+    this.toggleFavoriteVerse = study_api.toggleFavoriteVerse,
+    this.listSavedVerses = study_api.listSavedVerses,
   });
 }
 

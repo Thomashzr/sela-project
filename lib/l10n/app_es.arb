@@ -47,6 +47,7 @@
   "panelNotesTitle": "Notas y Sermones",
   "panelLibraryTitle": "Biblioteca",
   "panelSabbathSchoolTitle": "Escuela Sabática",
+  "panelBookmarksTitle": "Favoritos y Resaltados",
   "closePanelTooltip": "Cerrar panel",
   "panelLinkTooltip": "Enlace de panel: {label}",
   "@panelLinkTooltip": {
@@ -141,5 +142,89 @@
     }
   },
   "settingsOpenFolderAction": "Abrir carpeta",
-  "settingsResetDefaultsAction": "Restablecer valores"
+  "settingsResetDefaultsAction": "Restablecer valores",
+  "favoritesSubtitle": "Explora, filtra y organiza tus versículos favoritos y subrayados por categoría.",
+  "favoritesFilterAll": "Todos los marcados",
+  "favoritesFilterOnly": "Solo Favoritos",
+  "favoritesSearchHint": "Filtrar por referencia, texto o nota...",
+  "favoritesSortRecent": "Más recientes",
+  "favoritesSortCanonical": "Orden bíblico",
+  "favoritesManageCategories": "Categorías",
+  "favoritesNewCategory": "Nueva categoría",
+  "favoritesOpenAsPanel": "Abrir como panel",
+  "favoritesEmptyTitle": "No hay versículos guardados",
+  "favoritesEmptySubtitle": "Marca versículos con una estrella (★) o subráyalos desde el lector bíblico para verlos aquí.",
+  "favoritesNoMatchesTitle": "Sin resultados con estos filtros",
+  "favoritesClearFilters": "Limpiar filtros",
+  "favoritesCountLabel": "{count, plural, =1{1 versículo} other{{count} versículos}}",
+  "@favoritesCountLabel": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "favoriteAddTooltip": "Agregar a favoritos",
+  "favoriteRemoveTooltip": "Quitar de favoritos",
+  "favoriteActionLabel": "Favorito",
+  "highlightRemoveAction": "Quitar",
+  "categoryManagerTitle": "Gestionar categorías",
+  "categoryCreateTitle": "Crear categoría",
+  "categoryEditTitle": "Editar categoría",
+  "categoryNameLabel": "Nombre de categoría",
+  "categoryNameHint": "Ej. Cristología",
+  "categoryColorLabel": "Color",
+  "categoryHexLabel": "Hexadecimal (#RRGGBB)",
+  "categorySaveAction": "Guardar",
+  "categoryCancelAction": "Cancelar",
+  "categoryCreateAction": "Crear",
+  "categoryEditAction": "Editar",
+  "categoryDeleteAction": "Eliminar",
+  "categoryDefaultBadge": "Predefinida",
+  "categoryDeleteConfirmTitle": "Eliminar categoría",
+  "categoryDeleteConfirmMessage": "Elige qué hacer con los subrayados de \"{name}\":",
+  "@categoryDeleteConfirmMessage": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeleteWithoutReassign": "Eliminar también sus subrayados",
+  "categoryReassignToLabel": "Reasignar a otra categoría",
+  "categoryInvalidNameError": "Ingresá un nombre para la categoría",
+  "categoryInvalidHexError": "Ingresá un color válido (#RRGGBB)",
+  "searchHint": "Buscar en Biblias, comentarios o ir a cita (ej. Jn 3:16)...",
+  "searchEmptyPrompt": "Escribí una cita bíblica (ej. Jn 3:16, Dan 8:14) o palabras clave",
+  "searchFilterAll": "Todos",
+  "searchFilterBibles": "Biblias",
+  "searchFilterCommentaries": "Comentarios",
+  "searchFilterBooks": "Libros",
+  "searchFilterNotes": "Notas",
+  "searchFilterSabbathSchool": "Esc. Sabática",
+  "searchTestamentAll": "Todo",
+  "searchTestamentOld": "AT",
+  "searchTestamentNew": "NT",
+  "searchBookAll": "Libro: Todos",
+  "searchBookSelected": "Libro: {name}",
+  "@searchBookSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchModuleAll": "Módulo: Todos",
+  "searchModuleSelected": "Módulo: {name}",
+  "@searchModuleSelected": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "searchExactPhrase": "Frase exacta",
+  "searchBookSuggestionsLabel": "Libros:",
+  "searchClearFilters": "Limpiar filtros",
+  "searchKeyboardHint": "↑↓ navegar · Enter ir · Esc cerrar"
 }

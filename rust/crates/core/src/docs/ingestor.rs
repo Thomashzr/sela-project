@@ -1714,9 +1714,8 @@ mod tests {
             "purificacion santuario",
             &SearchFilters {
                 source_types: vec!["epub".to_string()],
-                source_ids: vec![],
                 limit: 10,
-                offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();
@@ -1818,9 +1817,8 @@ mod tests {
             "esperanza profetica",
             &SearchFilters {
                 source_types: vec!["pdf".to_string()],
-                source_ids: vec![],
                 limit: 10,
-                offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();

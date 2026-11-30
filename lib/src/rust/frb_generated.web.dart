@@ -81,6 +81,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double dco_decode_f_32(dynamic raw);
 
   @protected
+  HighlightCategoryDto dco_decode_highlight_category_dto(dynamic raw);
+
+  @protected
   int dco_decode_i_32(dynamic raw);
 
   @protected
@@ -102,6 +105,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw);
 
   @protected
+  List<HighlightCategoryDto> dco_decode_list_highlight_category_dto(
+    dynamic raw,
+  );
+
+  @protected
   List<ModuleSourceDto> dco_decode_list_module_source_dto(dynamic raw);
 
   @protected
@@ -121,6 +129,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<RemoteModuleDto> dco_decode_list_remote_module_dto(dynamic raw);
+
+  @protected
+  List<SavedVerseItemDto> dco_decode_list_saved_verse_item_dto(dynamic raw);
 
   @protected
   List<SearchHitDto> dco_decode_list_search_hit_dto(dynamic raw);
@@ -160,6 +171,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RemoteModuleDto dco_decode_remote_module_dto(dynamic raw);
+
+  @protected
+  SavedVerseItemDto dco_decode_saved_verse_item_dto(dynamic raw);
 
   @protected
   SearchFiltersDto dco_decode_search_filters_dto(dynamic raw);
@@ -245,6 +259,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   double sse_decode_f_32(SseDeserializer deserializer);
 
   @protected
+  HighlightCategoryDto sse_decode_highlight_category_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   int sse_decode_i_32(SseDeserializer deserializer);
 
   @protected
@@ -264,6 +283,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommentaryEntryDto> sse_decode_list_commentary_entry_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<HighlightCategoryDto> sse_decode_list_highlight_category_dto(
     SseDeserializer deserializer,
   );
 
@@ -297,6 +321,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<RemoteModuleDto> sse_decode_list_remote_module_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<SavedVerseItemDto> sse_decode_list_saved_verse_item_dto(
     SseDeserializer deserializer,
   );
 
@@ -346,6 +375,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   RemoteModuleDto sse_decode_remote_module_dto(SseDeserializer deserializer);
+
+  @protected
+  SavedVerseItemDto sse_decode_saved_verse_item_dto(
+    SseDeserializer deserializer,
+  );
 
   @protected
   SearchFiltersDto sse_decode_search_filters_dto(SseDeserializer deserializer);
@@ -504,6 +538,18 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_highlight_category_dto(HighlightCategoryDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.id),
+      cst_encode_String(raw.name),
+      cst_encode_String(raw.colorHex),
+      cst_encode_i_32(raw.sortOrder),
+      cst_encode_bool(raw.isDefault),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_i_64(PlatformInt64 raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return castNativeBigInt(raw);
@@ -546,6 +592,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_list_highlight_category_dto(List<HighlightCategoryDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_highlight_category_dto).toList().jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_list_module_source_dto(List<ModuleSourceDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_module_source_dto).toList().jsify()!;
@@ -585,6 +637,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JSAny cst_encode_list_remote_module_dto(List<RemoteModuleDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_remote_module_dto).toList().jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_saved_verse_item_dto(List<SavedVerseItemDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_saved_verse_item_dto).toList().jsify()!;
   }
 
   @protected
@@ -722,6 +780,24 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_saved_verse_item_dto(SavedVerseItemDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_i_32(raw.bookNumber),
+      cst_encode_i_32(raw.chapter),
+      cst_encode_i_32(raw.verse),
+      cst_encode_String(raw.referenceLabel),
+      cst_encode_String(raw.verseText),
+      cst_encode_bool(raw.isFavorite),
+      cst_encode_opt_String(raw.categoryId),
+      cst_encode_opt_String(raw.categoryName),
+      cst_encode_opt_String(raw.colorHex),
+      cst_encode_opt_String(raw.shortNote),
+      cst_encode_String(raw.updatedAt),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_search_filters_dto(SearchFiltersDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -729,6 +805,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_list_String(raw.sourceIds),
       cst_encode_u_32(raw.limit),
       cst_encode_u_32(raw.offset),
+      cst_encode_opt_box_autoadd_i_32(raw.bookNumber),
+      cst_encode_opt_String(raw.testament),
+      cst_encode_bool(raw.exactPhrase),
     ].jsify()!;
   }
 
@@ -772,6 +851,8 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
       cst_encode_String(raw.richHtml),
       cst_encode_opt_String(raw.highlightCategory),
       cst_encode_opt_String(raw.highlightColor),
+      cst_encode_bool(raw.isFavorite),
+      cst_encode_opt_String(raw.highlightCategoryId),
     ].jsify()!;
   }
 
@@ -866,6 +947,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   void sse_encode_f_32(double self, SseSerializer serializer);
 
   @protected
+  void sse_encode_highlight_category_dto(
+    HighlightCategoryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_i_32(int self, SseSerializer serializer);
 
   @protected
@@ -889,6 +976,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_commentary_entry_dto(
     List<CommentaryEntryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_highlight_category_dto(
+    List<HighlightCategoryDto> self,
     SseSerializer serializer,
   );
 
@@ -931,6 +1024,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_remote_module_dto(
     List<RemoteModuleDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_saved_verse_item_dto(
+    List<SavedVerseItemDto> self,
     SseSerializer serializer,
   );
 
@@ -991,6 +1090,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_remote_module_dto(
     RemoteModuleDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_saved_verse_item_dto(
+    SavedVerseItemDto self,
     SseSerializer serializer,
   );
 
@@ -1056,6 +1161,16 @@ class RustLibWire implements BaseWire {
     location,
     audience_notes,
     duration_mins,
+  );
+
+  void wire__crate__api__study__delete_highlight_category(
+    NativePortType port_,
+    String id,
+    String? reassign_to_id,
+  ) => wasmModule.wire__crate__api__study__delete_highlight_category(
+    port_,
+    id,
+    reassign_to_id,
   );
 
   void wire__crate__api__pulpit__delete_preaching_record(
@@ -1201,6 +1316,10 @@ class RustLibWire implements BaseWire {
     String notes_dir,
   ) => wasmModule.wire__crate__api__app__init_app(port_, data_dir, notes_dir);
 
+  void wire__crate__api__study__list_highlight_categories(
+    NativePortType port_,
+  ) => wasmModule.wire__crate__api__study__list_highlight_categories(port_);
+
   void wire__crate__api__registry__list_module_sources(NativePortType port_) =>
       wasmModule.wire__crate__api__registry__list_module_sources(port_);
 
@@ -1232,6 +1351,20 @@ class RustLibWire implements BaseWire {
         language,
         refresh_remote,
       );
+
+  void wire__crate__api__study__list_saved_verses(
+    NativePortType port_,
+    String bible_module_id,
+    bool only_favorites,
+    String? category_id,
+    String sort_by,
+  ) => wasmModule.wire__crate__api__study__list_saved_verses(
+    port_,
+    bible_module_id,
+    only_favorites,
+    category_id,
+    sort_by,
+  );
 
   JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input) =>
@@ -1309,6 +1442,20 @@ class RustLibWire implements BaseWire {
     value_json,
   );
 
+  void wire__crate__api__study__toggle_favorite_verse(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+    String? short_note,
+  ) => wasmModule.wire__crate__api__study__toggle_favorite_verse(
+    port_,
+    book_number,
+    chapter,
+    verse,
+    short_note,
+  );
+
   void wire__crate__api__pulpit__update_preaching_record(
     NativePortType port_,
     JSAny id,
@@ -1342,6 +1489,20 @@ class RustLibWire implements BaseWire {
     color_hex,
     short_note,
   );
+
+  void wire__crate__api__study__upsert_highlight_category(
+    NativePortType port_,
+    String? id,
+    String name,
+    String color_hex,
+    int sort_order,
+  ) => wasmModule.wire__crate__api__study__upsert_highlight_category(
+    port_,
+    id,
+    name,
+    color_hex,
+    sort_order,
+  );
 }
 
 @JS('wasm_bindgen')
@@ -1364,6 +1525,12 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String location,
     String? audience_notes,
     int? duration_mins,
+  );
+
+  external void wire__crate__api__study__delete_highlight_category(
+    NativePortType port_,
+    String id,
+    String? reassign_to_id,
   );
 
   external void wire__crate__api__pulpit__delete_preaching_record(
@@ -1461,6 +1628,10 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String notes_dir,
   );
 
+  external void wire__crate__api__study__list_highlight_categories(
+    NativePortType port_,
+  );
+
   external void wire__crate__api__registry__list_module_sources(
     NativePortType port_,
   );
@@ -1485,6 +1656,14 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     NativePortType port_,
     String language,
     bool refresh_remote,
+  );
+
+  external void wire__crate__api__study__list_saved_verses(
+    NativePortType port_,
+    String bible_module_id,
+    bool only_favorites,
+    String? category_id,
+    String sort_by,
   );
 
   external JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
@@ -1539,6 +1718,14 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String value_json,
   );
 
+  external void wire__crate__api__study__toggle_favorite_verse(
+    NativePortType port_,
+    int book_number,
+    int chapter,
+    int verse,
+    String? short_note,
+  );
+
   external void wire__crate__api__pulpit__update_preaching_record(
     NativePortType port_,
     JSAny id,
@@ -1556,5 +1743,13 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String category,
     String color_hex,
     String? short_note,
+  );
+
+  external void wire__crate__api__study__upsert_highlight_category(
+    NativePortType port_,
+    String? id,
+    String name,
+    String color_hex,
+    int sort_order,
   );
 }

@@ -89,6 +89,7 @@ void main() {
                     richHtml: '',
                     highlightCategory: storedCategory,
                     highlightColor: storedColorHex,
+                    isFavorite: false,
                   ),
                   const VerseDto(
                     bookNumber: 10,
@@ -98,6 +99,7 @@ void main() {
                     richHtml: '',
                     highlightCategory: 'doctrina',
                     highlightColor: '#60F',
+                    isFavorite: false,
                   ),
                 ];
               },
@@ -283,6 +285,154 @@ void main() {
         expect(removeCalls.single.verse, 1);
         expect(find.byKey(const ValueKey('highlight_remove_1')), findsNothing);
         expect(find.byKey(const ValueKey('highlight_badge_1')), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'muestra categorías personalizadas dinámicas y alterna Favorito (★) desde la barra de versículo',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+
+        var verse1Favorite = false;
+        String? verse1CategoryId;
+        String? verse1Color;
+
+        final bibleBridge = BibleBridgeClient(
+          listModules: ({String? moduleType}) async =>
+              moduleType == 'commentary' ? const [] : const [rv1960],
+          importModule: ({
+            required String sourceFilePath,
+            required String moduleType,
+          }) async => rv1960,
+          getBooks: ({required String moduleId}) async => const [genesis],
+          getChapter:
+              ({
+                required String moduleId,
+                required int bookNumber,
+                required int chapter,
+              }) async => [
+                VerseDto(
+                  bookNumber: 10,
+                  chapter: 1,
+                  verse: 1,
+                  plainText:
+                      'En el principio creó Dios los cielos y la tierra.',
+                  richHtml: '',
+                  highlightCategory: verse1CategoryId,
+                  highlightCategoryId: verse1CategoryId,
+                  highlightColor: verse1Color,
+                  isFavorite: verse1Favorite,
+                ),
+                const VerseDto(
+                  bookNumber: 10,
+                  chapter: 1,
+                  verse: 2,
+                  plainText: 'Y la tierra estaba desordenada y vacía.',
+                  richHtml: '',
+                  isFavorite: false,
+                ),
+              ],
+          parseReference: ({required String input}) => const ParsedReferenceDto(
+            bookNumber: 10,
+            chapter: 1,
+            normalizedLabel: 'Gn 1',
+          ),
+        );
+
+        final studyBridge = StudyBridgeClient(
+          listHighlightCategories: () async => const [
+            HighlightCategoryDto(
+              id: 'promesa',
+              name: 'Promesa',
+              colorHex: '#4ADE80',
+              sortOrder: 0,
+              isDefault: true,
+            ),
+            HighlightCategoryDto(
+              id: 'cristologia',
+              name: 'Cristología',
+              colorHex: '#2DD4BF',
+              sortOrder: 1,
+              isDefault: false,
+            ),
+          ],
+          upsertHighlight:
+              ({
+                required int bookNumber,
+                required int chapter,
+                required int verse,
+                required String category,
+                required String colorHex,
+                String? shortNote,
+              }) async {
+                verse1CategoryId = category;
+                verse1Color = colorHex;
+              },
+          toggleFavoriteVerse:
+              ({
+                required int bookNumber,
+                required int chapter,
+                required int verse,
+                String? shortNote,
+              }) async {
+                verse1Favorite = !verse1Favorite;
+                return verse1Favorite;
+              },
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(bibleBridge),
+              studyBridgeProvider.overrideWithValue(studyBridge),
+            ],
+            child: MaterialApp(
+              theme: AppTheme.light(),
+              home: const Scaffold(body: BibleChapterView()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        // Seleccionar versículo 1
+        await tester.tap(
+          find.byKey(const ValueKey('bible_verse_default_10_1_1')),
+        );
+        await tester.pumpAndSettle();
+
+        // Categoría personalizada aparece en la barra y se puede aplicar.
+        expect(
+          find.byKey(const ValueKey('highlight_category_1_cristologia')),
+          findsOneWidget,
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('highlight_category_1_cristologia')),
+        );
+        await tester.pumpAndSettle();
+        expect(verse1CategoryId, 'cristologia');
+
+        // Toggle de favorito (★)
+        await tester.tap(find.byKey(const ValueKey('favorite_toggle_1')));
+        await tester.pumpAndSettle();
+        expect(verse1Favorite, isTrue);
+
+        // Deseleccionar versículo 1 -> muestra píldora de favorito y de categoría personalizada
+        await tester.tap(
+          find.byKey(const ValueKey('bible_verse_default_10_1_2')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('favorite_badge_1')), findsOneWidget);
+        expect(find.byKey(const ValueKey('highlight_badge_1')), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(const ValueKey('highlight_badge_1')),
+            matching: find.text('Cristología'),
+          ),
+          findsOneWidget,
+        );
       },
     );
   });

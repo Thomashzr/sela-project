@@ -81,6 +81,7 @@ void main() {
               verse: 1,
               plainText: 'En el principio creó Dios los cielos y la tierra.',
               richHtml: '',
+              isFavorite: false,
             ),
           ],
       parseReference: ({required String input}) => const ParsedReferenceDto(

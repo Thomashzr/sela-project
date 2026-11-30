@@ -1966,9 +1966,8 @@ Tampoco debe indexar `Lucas 15:11` dentro de código inline.
             "corintios",
             &SearchFilters {
                 source_types: vec!["note".to_string()],
-                source_ids: vec![],
                 limit: 10,
-                offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();

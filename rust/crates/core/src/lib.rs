@@ -54,14 +54,20 @@ pub use sabbath_school::{
     SABBATH_SCHOOL_FTS_SOURCE_TYPE,
 };
 pub use search::{
-    clear_fts_source, index_documents_in_batches, index_module, sanitize_fts5_query, search_global,
-    FtsDocument, SearchFilters, SearchHit, FTS_BATCH_SIZE,
+    build_fts5_query, clear_fts_source, index_documents_in_batches, index_module,
+    sanitize_fts5_query, search_global, FtsDocument, SearchFilters, SearchHit, FTS_BATCH_SIZE,
+    NEW_TESTAMENT_START_BOOK,
 };
 pub use state::AppState;
 pub use storage::{
-    check_sqlite_health, default_settings_map, get_all_settings, get_all_settings_in_conn,
-    get_highlights_for_chapter, open_user_db, remove_highlight, set_setting, set_setting_in_conn,
-    upsert_highlight, validate_setting_key, HighlightBadge, HighlightRecord, ModuleSummary,
+    check_sqlite_health, default_settings_map, delete_highlight_category,
+    delete_highlight_category_in_conn, get_all_settings, get_all_settings_in_conn,
+    get_chapter_favorites, get_chapter_favorites_in_conn, get_highlights_for_chapter,
+    list_highlight_categories, list_highlight_categories_in_conn, list_saved_verses,
+    list_saved_verses_in_conn, open_user_db, remove_highlight, set_setting, set_setting_in_conn,
+    toggle_favorite_verse, toggle_favorite_verse_in_conn, upsert_highlight,
+    upsert_highlight_category, upsert_highlight_category_in_conn, validate_setting_key,
+    HighlightBadge, HighlightCategory, HighlightRecord, ModuleSummary, SavedVerseItem,
     DEFAULT_DICTIONARY_OPEN_MODE, DEFAULT_EDITOR_AUTOSAVE_MS,
     DEFAULT_READING_COMMENTARY_SCROLL_SYNC, DEFAULT_READING_DEFAULT_BIBLE_ID,
     DEFAULT_READING_FONT_FAMILY, DEFAULT_READING_FONT_SIZE, DEFAULT_READING_LINE_HEIGHT,

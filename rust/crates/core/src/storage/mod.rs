@@ -8,9 +8,14 @@ use tracing::{debug, warn};
 use crate::error::CoreError;
 
 pub use highlights::{
-    get_highlights_for_chapter, get_highlights_for_chapter_in_conn, remove_highlight,
-    remove_highlight_in_conn, upsert_highlight, upsert_highlight_in_conn, validate_color_hex,
-    validate_highlight_category, HighlightRecord, VALID_HIGHLIGHT_CATEGORIES,
+    delete_highlight_category, delete_highlight_category_in_conn, get_chapter_favorites,
+    get_chapter_favorites_in_conn, get_highlights_for_chapter, get_highlights_for_chapter_in_conn,
+    list_highlight_categories, list_highlight_categories_in_conn, list_saved_verses,
+    list_saved_verses_in_conn, remove_highlight, remove_highlight_in_conn, toggle_favorite_verse,
+    toggle_favorite_verse_in_conn, upsert_highlight, upsert_highlight_category,
+    upsert_highlight_category_in_conn, upsert_highlight_in_conn, validate_color_hex,
+    validate_highlight_category, HighlightCategory, HighlightRecord, SavedVerseItem,
+    VALID_HIGHLIGHT_CATEGORIES,
 };
 pub use settings::{
     default_settings_map, get_all_settings, get_all_settings_in_conn, set_setting,

@@ -104,6 +104,7 @@ void main() {
               plainText:
                   'Porque de tal manera amó Dios al mundo ($bookNumber:$chapter:16).',
               richHtml: '',
+              isFavorite: false,
             ),
           ],
       parseReference: ({required String input}) => const ParsedReferenceDto(

@@ -82,6 +82,7 @@ void main() {
               verse: 1,
               plainText: 'Texto $bookNumber:$chapter:1',
               richHtml: '',
+              isFavorite: false,
             ),
           ],
       parseReference: ({required String input}) {
@@ -457,6 +458,187 @@ void main() {
         await tester.sendKeyUpEvent(LogicalKeyboardKey.escape);
         await tester.pumpAndSettle();
 
+        expect(find.byType(CommandPaletteDialog), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'autocompleta libros bíblicos ("1 co" -> "1 Corintios"), aplica filtros AT/NT, libro, módulo y frase exacta, y dispara pulso visual',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+        final recordedFilters = <SearchFiltersDto>[];
+
+        const nvi = ModuleSummary(
+          id: 'nvi',
+          moduleType: 'bible',
+          title: 'Nueva Versión Internacional',
+          shortName: 'NVI',
+          language: 'es',
+          isIndexed: true,
+        );
+
+        final bibleBridge = BibleBridgeClient(
+          listModules: ({String? moduleType}) async {
+            if (moduleType == 'commentary') {
+              return const [];
+            }
+            return const [rv1960, nvi];
+          },
+          importModule: ({
+            required String sourceFilePath,
+            required String moduleType,
+          }) async => rv1960,
+          getBooks: ({required String moduleId}) async => const [
+            genesis,
+            john,
+            romans,
+          ],
+          getChapter:
+              ({
+                required String moduleId,
+                required int bookNumber,
+                required int chapter,
+              }) async => [
+                VerseDto(
+                  bookNumber: bookNumber,
+                  chapter: chapter,
+                  verse: 16,
+                  plainText: 'Texto $bookNumber:$chapter:16',
+                  richHtml: '',
+                  isFavorite: false,
+                ),
+                VerseDto(
+                  bookNumber: bookNumber,
+                  chapter: chapter,
+                  verse: 1,
+                  plainText: 'Texto $bookNumber:$chapter:1',
+                  richHtml: '',
+                  isFavorite: false,
+                ),
+              ],
+          parseReference: ({required String input}) {
+            if (input.trim().toLowerCase() == 'jn 3:16') {
+              return const ParsedReferenceDto(
+                bookNumber: 430,
+                chapter: 3,
+                verseStart: 16,
+                verseEnd: 16,
+                normalizedLabel: 'Jn 3:16',
+              );
+            }
+            throw Exception('No es referencia: $input');
+          },
+        );
+
+        final studyBridge = StudyBridgeClient(
+          searchGlobal:
+              ({
+                required String query,
+                required SearchFiltersDto filters,
+              }) async {
+                recordedFilters.add(filters);
+                return const [
+                  SearchHitDto(
+                    sourceType: 'bible',
+                    sourceId: 'rv1960',
+                    locationKey: '500:3:16',
+                    titleLabel: 'Juan 3:16',
+                    snippetHtml: 'De tal manera <mark>amó</mark> Dios.',
+                  ),
+                ];
+              },
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(bibleBridge),
+              studyBridgeProvider.overrideWithValue(studyBridge),
+            ],
+            child: const SelaApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(WorkspaceShell)),
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('workspace_command_palette_button')),
+        );
+        await tester.pumpAndSettle();
+
+        // 1) Autocompletado de libros: escribir "1 co" -> sugiere "1 Corintios"
+        final searchField = find.byKey(
+          const ValueKey('command_palette_search_field'),
+        );
+        await tester.enterText(searchField, '1 co');
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('command_palette_book_suggestions_bar')),
+          findsOneWidget,
+        );
+        final corinthiansChip = find.byKey(
+          const ValueKey('command_palette_book_suggestion_530'),
+        );
+        expect(corinthiansChip, findsOneWidget);
+        expect(find.textContaining('1 Corintios'), findsOneWidget);
+
+        // Tocar la sugerencia completa "1 Corintios " en el campo de búsqueda.
+        await tester.tap(corinthiansChip);
+        await tester.pumpAndSettle();
+        final textFieldWidget = tester.widget<TextField>(searchField);
+        expect(textFieldWidget.controller?.text, '1 Corintios ');
+
+        // 2) Escribir palabra clave y aplicar filtros M3: NT, Libro Juan, Módulo rv1960 y Frase exacta.
+        await tester.enterText(searchField, 'de tal manera');
+        await tester.pump(const Duration(milliseconds: 130));
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('command_palette_testament_NT')),
+        );
+        await tester.pumpAndSettle();
+        expect(recordedFilters.last.testament, 'NT');
+
+        await tester.tap(
+          find.byKey(const ValueKey('command_palette_exact_phrase_chip')),
+        );
+        await tester.pumpAndSettle();
+        expect(recordedFilters.last.exactPhrase, isTrue);
+
+        await tester.tap(
+          find.byKey(const ValueKey('command_palette_book_filter_button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Juan').last);
+        await tester.pumpAndSettle();
+        expect(recordedFilters.last.bookNumber, 500);
+
+        await tester.tap(
+          find.byKey(const ValueKey('command_palette_module_filter_button')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('RV1960 · Reina-Valera 1960').last);
+        await tester.pumpAndSettle();
+        expect(recordedFilters.last.sourceIds, const ['rv1960']);
+
+        // 3) Seleccionar resultado navega y dispara pulso visual.
+        await tester.tap(find.byKey(const ValueKey('command_palette_hit_0')));
+        await tester.pump();
+
+        final pulse = container.read(versePulseProvider);
+        expect(pulse, isNotNull);
+        expect(pulse!.bookNumber, 500);
+        expect(pulse.chapter, 3);
+        expect(pulse.verse, 16);
+
+        await tester.pumpAndSettle();
         expect(find.byType(CommandPaletteDialog), findsNothing);
       },
     );

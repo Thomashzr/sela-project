@@ -344,7 +344,10 @@ enum WorkspacePanelType {
   library,
 
   /// Lector offline de Escuela Sabática con citas bíblicas clicables.
-  sabbathSchool;
+  sabbathSchool,
+
+  /// Explorador de versículos favoritos y resaltados por categoría.
+  bookmarks;
 
   /// Título corto por defecto para la cabecera del panel.
   String get defaultTitle => switch (this) {
@@ -353,6 +356,7 @@ enum WorkspacePanelType {
     WorkspacePanelType.notes => 'Notas y Sermones',
     WorkspacePanelType.library => 'Biblioteca',
     WorkspacePanelType.sabbathSchool => 'Escuela Sabática',
+    WorkspacePanelType.bookmarks => 'Favoritos y Resaltados',
   };
 }
 
@@ -779,6 +783,18 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
     return target;
   }
 
+  /// Devuelve un panel de Favoritos y Resaltados existente o crea uno nuevo.
+  WorkspacePanelConfig openOrFocusBookmarksPanel({
+    LinkSetId linkSetId = LinkSetId.a,
+  }) {
+    for (final panel in state) {
+      if (panel.type == WorkspacePanelType.bookmarks) {
+        return panel;
+      }
+    }
+    return addPanel(WorkspacePanelType.bookmarks, linkSetId: linkSetId);
+  }
+
   /// Cierra un panel por su [panelId], garantizando que siempre quede al menos 1 panel.
   ///
   /// Devuelve `true` si el panel fue removido, o `false` si no existía o era el último.
@@ -835,6 +851,7 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
       WorkspacePanelType.notes => 'panel_notes',
       WorkspacePanelType.library => 'panel_library',
       WorkspacePanelType.sabbathSchool => 'panel_sabbath_school',
+      WorkspacePanelType.bookmarks => 'panel_bookmarks',
     };
     while (true) {
       final candidate = '${prefix}_$_nextPanelSeq';
@@ -1200,3 +1217,14 @@ final panelNavigationControllerProvider =
     Provider.family<PanelNavigationController, String>(
       PanelNavigationController.new,
     );
+
+/// Resuelve el [LinkSetId] activo del primer panel bíblico vinculado, o `LinkSetId.a`.
+LinkSetId resolveActiveBibleLinkSet(Ref ref) {
+  final panels = ref.read(workspacePanelsProvider);
+  for (final panel in panels) {
+    if (panel.type == WorkspacePanelType.bible && panel.linkSetId.isLinked) {
+      return panel.linkSetId;
+    }
+  }
+  return LinkSetId.a;
+}

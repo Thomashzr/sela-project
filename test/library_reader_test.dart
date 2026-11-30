@@ -158,6 +158,7 @@ void main() {
               verse: 1,
               plainText: 'En el principio creó Dios los cielos y la tierra.',
               richHtml: '',
+              isFavorite: false,
             ),
           ],
       parseReference: ({required String input}) => const ParsedReferenceDto(
@@ -964,10 +965,7 @@ void main() {
       );
       addTearDown(container.dispose);
 
-      final subscription = container.listen(
-        searchPaletteProvider,
-        (_, _) {},
-      );
+      final subscription = container.listen(searchPaletteProvider, (_, _) {});
       addTearDown(subscription.close);
 
       final notifier = container.read(searchPaletteProvider.notifier);

@@ -339,6 +339,12 @@ abstract class AppLocalizations {
   /// **'Escuela Sabática'**
   String get panelSabbathSchoolTitle;
 
+  /// No description provided for @panelBookmarksTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Favoritos y Resaltados'**
+  String get panelBookmarksTitle;
+
   /// No description provided for @closePanelTooltip.
   ///
   /// In es, this message translates to:
@@ -782,6 +788,342 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Restablecer valores'**
   String get settingsResetDefaultsAction;
+
+  /// No description provided for @favoritesSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Explora, filtra y organiza tus versículos favoritos y subrayados por categoría.'**
+  String get favoritesSubtitle;
+
+  /// No description provided for @favoritesFilterAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los marcados'**
+  String get favoritesFilterAll;
+
+  /// No description provided for @favoritesFilterOnly.
+  ///
+  /// In es, this message translates to:
+  /// **'Solo Favoritos'**
+  String get favoritesFilterOnly;
+
+  /// No description provided for @favoritesSearchHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Filtrar por referencia, texto o nota...'**
+  String get favoritesSearchHint;
+
+  /// No description provided for @favoritesSortRecent.
+  ///
+  /// In es, this message translates to:
+  /// **'Más recientes'**
+  String get favoritesSortRecent;
+
+  /// No description provided for @favoritesSortCanonical.
+  ///
+  /// In es, this message translates to:
+  /// **'Orden bíblico'**
+  String get favoritesSortCanonical;
+
+  /// No description provided for @favoritesManageCategories.
+  ///
+  /// In es, this message translates to:
+  /// **'Categorías'**
+  String get favoritesManageCategories;
+
+  /// No description provided for @favoritesNewCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Nueva categoría'**
+  String get favoritesNewCategory;
+
+  /// No description provided for @favoritesOpenAsPanel.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir como panel'**
+  String get favoritesOpenAsPanel;
+
+  /// No description provided for @favoritesEmptyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay versículos guardados'**
+  String get favoritesEmptyTitle;
+
+  /// No description provided for @favoritesEmptySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Marca versículos con una estrella (★) o subráyalos desde el lector bíblico para verlos aquí.'**
+  String get favoritesEmptySubtitle;
+
+  /// No description provided for @favoritesNoMatchesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin resultados con estos filtros'**
+  String get favoritesNoMatchesTitle;
+
+  /// No description provided for @favoritesClearFilters.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar filtros'**
+  String get favoritesClearFilters;
+
+  /// No description provided for @favoritesCountLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'{count, plural, =1{1 versículo} other{{count} versículos}}'**
+  String favoritesCountLabel(int count);
+
+  /// No description provided for @favoriteAddTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar a favoritos'**
+  String get favoriteAddTooltip;
+
+  /// No description provided for @favoriteRemoveTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar de favoritos'**
+  String get favoriteRemoveTooltip;
+
+  /// No description provided for @favoriteActionLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Favorito'**
+  String get favoriteActionLabel;
+
+  /// No description provided for @highlightRemoveAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar'**
+  String get highlightRemoveAction;
+
+  /// No description provided for @categoryManagerTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Gestionar categorías'**
+  String get categoryManagerTitle;
+
+  /// No description provided for @categoryCreateTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear categoría'**
+  String get categoryCreateTitle;
+
+  /// No description provided for @categoryEditTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar categoría'**
+  String get categoryEditTitle;
+
+  /// No description provided for @categoryNameLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Nombre de categoría'**
+  String get categoryNameLabel;
+
+  /// No description provided for @categoryNameHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Ej. Cristología'**
+  String get categoryNameHint;
+
+  /// No description provided for @categoryColorLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Color'**
+  String get categoryColorLabel;
+
+  /// No description provided for @categoryHexLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Hexadecimal (#RRGGBB)'**
+  String get categoryHexLabel;
+
+  /// No description provided for @categorySaveAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Guardar'**
+  String get categorySaveAction;
+
+  /// No description provided for @categoryCancelAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Cancelar'**
+  String get categoryCancelAction;
+
+  /// No description provided for @categoryCreateAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear'**
+  String get categoryCreateAction;
+
+  /// No description provided for @categoryEditAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Editar'**
+  String get categoryEditAction;
+
+  /// No description provided for @categoryDeleteAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar'**
+  String get categoryDeleteAction;
+
+  /// No description provided for @categoryDefaultBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Predefinida'**
+  String get categoryDefaultBadge;
+
+  /// No description provided for @categoryDeleteConfirmTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar categoría'**
+  String get categoryDeleteConfirmTitle;
+
+  /// No description provided for @categoryDeleteConfirmMessage.
+  ///
+  /// In es, this message translates to:
+  /// **'Elige qué hacer con los subrayados de \"{name}\":'**
+  String categoryDeleteConfirmMessage(String name);
+
+  /// No description provided for @categoryDeleteWithoutReassign.
+  ///
+  /// In es, this message translates to:
+  /// **'Eliminar también sus subrayados'**
+  String get categoryDeleteWithoutReassign;
+
+  /// No description provided for @categoryReassignToLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Reasignar a otra categoría'**
+  String get categoryReassignToLabel;
+
+  /// No description provided for @categoryInvalidNameError.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresá un nombre para la categoría'**
+  String get categoryInvalidNameError;
+
+  /// No description provided for @categoryInvalidHexError.
+  ///
+  /// In es, this message translates to:
+  /// **'Ingresá un color válido (#RRGGBB)'**
+  String get categoryInvalidHexError;
+
+  /// No description provided for @searchHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar en Biblias, comentarios o ir a cita (ej. Jn 3:16)...'**
+  String get searchHint;
+
+  /// No description provided for @searchEmptyPrompt.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribí una cita bíblica (ej. Jn 3:16, Dan 8:14) o palabras clave'**
+  String get searchEmptyPrompt;
+
+  /// No description provided for @searchFilterAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos'**
+  String get searchFilterAll;
+
+  /// No description provided for @searchFilterBibles.
+  ///
+  /// In es, this message translates to:
+  /// **'Biblias'**
+  String get searchFilterBibles;
+
+  /// No description provided for @searchFilterCommentaries.
+  ///
+  /// In es, this message translates to:
+  /// **'Comentarios'**
+  String get searchFilterCommentaries;
+
+  /// No description provided for @searchFilterBooks.
+  ///
+  /// In es, this message translates to:
+  /// **'Libros'**
+  String get searchFilterBooks;
+
+  /// No description provided for @searchFilterNotes.
+  ///
+  /// In es, this message translates to:
+  /// **'Notas'**
+  String get searchFilterNotes;
+
+  /// No description provided for @searchFilterSabbathSchool.
+  ///
+  /// In es, this message translates to:
+  /// **'Esc. Sabática'**
+  String get searchFilterSabbathSchool;
+
+  /// No description provided for @searchTestamentAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Todo'**
+  String get searchTestamentAll;
+
+  /// No description provided for @searchTestamentOld.
+  ///
+  /// In es, this message translates to:
+  /// **'AT'**
+  String get searchTestamentOld;
+
+  /// No description provided for @searchTestamentNew.
+  ///
+  /// In es, this message translates to:
+  /// **'NT'**
+  String get searchTestamentNew;
+
+  /// No description provided for @searchBookAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Libro: Todos'**
+  String get searchBookAll;
+
+  /// No description provided for @searchBookSelected.
+  ///
+  /// In es, this message translates to:
+  /// **'Libro: {name}'**
+  String searchBookSelected(String name);
+
+  /// No description provided for @searchModuleAll.
+  ///
+  /// In es, this message translates to:
+  /// **'Módulo: Todos'**
+  String get searchModuleAll;
+
+  /// No description provided for @searchModuleSelected.
+  ///
+  /// In es, this message translates to:
+  /// **'Módulo: {name}'**
+  String searchModuleSelected(String name);
+
+  /// No description provided for @searchExactPhrase.
+  ///
+  /// In es, this message translates to:
+  /// **'Frase exacta'**
+  String get searchExactPhrase;
+
+  /// No description provided for @searchBookSuggestionsLabel.
+  ///
+  /// In es, this message translates to:
+  /// **'Libros:'**
+  String get searchBookSuggestionsLabel;
+
+  /// No description provided for @searchClearFilters.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar filtros'**
+  String get searchClearFilters;
+
+  /// No description provided for @searchKeyboardHint.
+  ///
+  /// In es, this message translates to:
+  /// **'↑↓ navegar · Enter ir · Esc cerrar'**
+  String get searchKeyboardHint;
 }
 
 class _AppLocalizationsDelegate

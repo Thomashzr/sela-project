@@ -90,5 +90,7 @@ async fn bible_bridge_end_to_end_import_list_books_and_chapter() {
     assert!(verses[0].plain_text.contains("Porque de tal manera"));
     assert!(verses[0].highlight_category.is_none());
     assert!(verses[0].highlight_color.is_none());
+    assert!(!verses[0].is_favorite);
+    assert!(verses[0].highlight_category_id.is_none());
     assert_eq!(verses[1].verse, 17);
 }

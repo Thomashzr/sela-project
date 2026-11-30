@@ -67,19 +67,21 @@ void main() {
           chapterCount: 50,
         ),
       ],
-      getChapter: ({
-        required String moduleId,
-        required int bookNumber,
-        required int chapter,
-      }) async => [
-        VerseDto(
-          bookNumber: bookNumber,
-          chapter: chapter,
-          verse: 1,
-          plainText: 'En el principio creó Dios los cielos y la tierra.',
-          richHtml: '',
-        ),
-      ],
+      getChapter:
+          ({
+            required String moduleId,
+            required int bookNumber,
+            required int chapter,
+          }) async => [
+            VerseDto(
+              bookNumber: bookNumber,
+              chapter: chapter,
+              verse: 1,
+              plainText: 'En el principio creó Dios los cielos y la tierra.',
+              richHtml: '',
+              isFavorite: false,
+            ),
+          ],
       parseReference: ({required String input}) => const ParsedReferenceDto(
         bookNumber: 10,
         chapter: 1,
@@ -140,68 +142,71 @@ void main() {
   }
 
   group('AppSettingsState y SettingsNotifier', () {
-    test('fromJsonString parsea JSON válido y tolera campos parciales o inválidos', () {
-      final parsed = AppSettingsState.fromJsonString(
-        jsonEncode({
-          'ui.theme_mode': 'dark',
-          'ui.seed_color': '#4a7c59',
-          'ui.locale': 'en',
-          'reading.font_family': 'Merriweather',
-          'reading.font_size': 22.0,
-          'reading.line_height': 1.85,
-          'reading.default_bible_id': 'nvi',
-          'reading.commentary_scroll_sync': false,
-          'dictionary.open_mode': 'both',
-          'editor.autosave_ms': 1500,
-        }),
-      );
+    test(
+      'fromJsonString parsea JSON válido y tolera campos parciales o inválidos',
+      () {
+        final parsed = AppSettingsState.fromJsonString(
+          jsonEncode({
+            'ui.theme_mode': 'dark',
+            'ui.seed_color': '#4a7c59',
+            'ui.locale': 'en',
+            'reading.font_family': 'Merriweather',
+            'reading.font_size': 22.0,
+            'reading.line_height': 1.85,
+            'reading.default_bible_id': 'nvi',
+            'reading.commentary_scroll_sync': false,
+            'dictionary.open_mode': 'both',
+            'editor.autosave_ms': 1500,
+          }),
+        );
 
-      expect(parsed.themeMode, ThemeMode.dark);
-      expect(parsed.seedColorHex, '#4A7C59');
-      expect(parsed.localeCode, 'en');
-      expect(parsed.fontFamily, 'Merriweather');
-      expect(parsed.fontSize, 22.0);
-      expect(parsed.lineHeight, 1.85);
-      expect(parsed.defaultBibleId, 'nvi');
-      expect(parsed.commentaryScrollSync, isFalse);
-      expect(parsed.dictionaryOpenMode, DictionaryOpenMode.both);
-      expect(parsed.autosaveMs, 1500);
-      expect(parsed.isLoaded, isTrue);
+        expect(parsed.themeMode, ThemeMode.dark);
+        expect(parsed.seedColorHex, '#4A7C59');
+        expect(parsed.localeCode, 'en');
+        expect(parsed.fontFamily, 'Merriweather');
+        expect(parsed.fontSize, 22.0);
+        expect(parsed.lineHeight, 1.85);
+        expect(parsed.defaultBibleId, 'nvi');
+        expect(parsed.commentaryScrollSync, isFalse);
+        expect(parsed.dictionaryOpenMode, DictionaryOpenMode.both);
+        expect(parsed.autosaveMs, 1500);
+        expect(parsed.isLoaded, isTrue);
 
-      final fallback = AppSettingsState.fromJsonString('{malformed-json');
-      expect(fallback.themeMode, ThemeMode.system);
-      expect(fallback.seedColorHex, '#3F51B5');
-      expect(fallback.localeCode, 'es');
-      expect(fallback.fontFamily, 'Literata');
-      expect(fallback.fontSize, 17.0);
-      expect(fallback.lineHeight, 1.65);
-      expect(fallback.defaultBibleId, 'rv1909');
-      expect(fallback.commentaryScrollSync, isTrue);
-      expect(fallback.dictionaryOpenMode, DictionaryOpenMode.popover);
-      expect(fallback.autosaveMs, 800);
+        final fallback = AppSettingsState.fromJsonString('{malformed-json');
+        expect(fallback.themeMode, ThemeMode.system);
+        expect(fallback.seedColorHex, '#3F51B5');
+        expect(fallback.localeCode, 'es');
+        expect(fallback.fontFamily, 'Literata');
+        expect(fallback.fontSize, 17.0);
+        expect(fallback.lineHeight, 1.65);
+        expect(fallback.defaultBibleId, 'rv1909');
+        expect(fallback.commentaryScrollSync, isTrue);
+        expect(fallback.dictionaryOpenMode, DictionaryOpenMode.popover);
+        expect(fallback.autosaveMs, 800);
 
-      final clamped = AppSettingsState.fromJsonString(
-        jsonEncode({
-          'ui.theme_mode': 'unknown',
-          'ui.seed_color': 'not-a-color',
-          'ui.locale': 'fr',
-          'reading.font_family': 'ComicSans',
-          'reading.font_size': 99.0,
-          'reading.line_height': 0.5,
-          'dictionary.open_mode': 'invalid',
-          'editor.autosave_ms': 999999,
-        }),
-      );
+        final clamped = AppSettingsState.fromJsonString(
+          jsonEncode({
+            'ui.theme_mode': 'unknown',
+            'ui.seed_color': 'not-a-color',
+            'ui.locale': 'fr',
+            'reading.font_family': 'ComicSans',
+            'reading.font_size': 99.0,
+            'reading.line_height': 0.5,
+            'dictionary.open_mode': 'invalid',
+            'editor.autosave_ms': 999999,
+          }),
+        );
 
-      expect(clamped.themeMode, ThemeMode.system);
-      expect(clamped.seedColorHex, '#3F51B5');
-      expect(clamped.localeCode, 'es');
-      expect(clamped.fontFamily, 'Literata');
-      expect(clamped.fontSize, 28.0);
-      expect(clamped.lineHeight, 1.3);
-      expect(clamped.dictionaryOpenMode, DictionaryOpenMode.popover);
-      expect(clamped.autosaveMs, 30000);
-    });
+        expect(clamped.themeMode, ThemeMode.system);
+        expect(clamped.seedColorHex, '#3F51B5');
+        expect(clamped.localeCode, 'es');
+        expect(clamped.fontFamily, 'Literata');
+        expect(clamped.fontSize, 28.0);
+        expect(clamped.lineHeight, 1.3);
+        expect(clamped.dictionaryOpenMode, DictionaryOpenMode.popover);
+        expect(clamped.autosaveMs, 30000);
+      },
+    );
 
     test('hidrata desde getAllSettings, sincroniza providers y persiste con setSetting', () async {
       final persistedCalls = <({String key, String valueJson})>[];
@@ -223,9 +228,10 @@ void main() {
                 'dictionary.open_mode': 'panel',
                 'editor.autosave_ms': 1500,
               }),
-              setSetting: ({required String key, required String valueJson}) async {
-                persistedCalls.add((key: key, valueJson: valueJson));
-              },
+              setSetting:
+                  ({required String key, required String valueJson}) async {
+                    persistedCalls.add((key: key, valueJson: valueJson));
+                  },
             ),
           ),
         ],
@@ -288,24 +294,30 @@ void main() {
       ]);
     });
 
-    test('tolera fallo de getAllSettings sin romper estado ni lanzar excepción', () async {
-      final container = ProviderContainer(
-        overrides: [
-          appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
-          settingsBridgeProvider.overrideWithValue(
-            SettingsBridgeClient(
-              getAllSettings: () async => throw StateError('Bridge offline'),
-              setSetting: ({required String key, required String valueJson}) async {},
+    test(
+      'tolera fallo de getAllSettings sin romper estado ni lanzar excepción',
+      () async {
+        final container = ProviderContainer(
+          overrides: [
+            appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
+            settingsBridgeProvider.overrideWithValue(
+              SettingsBridgeClient(
+                getAllSettings: () async => throw StateError('Bridge offline'),
+                setSetting: ({
+                  required String key,
+                  required String valueJson,
+                }) async {},
+              ),
             ),
-          ),
-        ],
-      );
-      addTearDown(container.dispose);
+          ],
+        );
+        addTearDown(container.dispose);
 
-      final initial = container.read(settingsProvider);
-      await Future<void>.delayed(const Duration(milliseconds: 20));
-      expect(container.read(settingsProvider), initial);
-    });
+        final initial = container.read(settingsProvider);
+        await Future<void>.delayed(const Duration(milliseconds: 20));
+        expect(container.read(settingsProvider), initial);
+      },
+    );
 
     test('hidratación parcial preserva mutaciones locales sin descartar otras claves y serializa escrituras', () async {
       final getCompleter = Completer<String>();
@@ -318,13 +330,14 @@ void main() {
           settingsBridgeProvider.overrideWithValue(
             SettingsBridgeClient(
               getAllSettings: () => getCompleter.future,
-              setSetting: ({required String key, required String valueJson}) async {
-                writeEvents.add('start:$key=$valueJson');
-                if (writeEvents.length == 1) {
-                  await firstWriteGate.future;
-                }
-                writeEvents.add('end:$key=$valueJson');
-              },
+              setSetting:
+                  ({required String key, required String valueJson}) async {
+                    writeEvents.add('start:$key=$valueJson');
+                    if (writeEvents.length == 1) {
+                      await firstWriteGate.future;
+                    }
+                    writeEvents.add('end:$key=$valueJson');
+                  },
             ),
           ),
         ],
@@ -377,10 +390,12 @@ void main() {
           bibleBridgeProvider.overrideWithValue(createFakeBibleBridge()),
           settingsBridgeProvider.overrideWithValue(
             SettingsBridgeClient(
-              getAllSettings: () async => jsonEncode({
-                'reading.default_bible_id': 'nvi',
-              }),
-              setSetting: ({required String key, required String valueJson}) async {},
+              getAllSettings: () async =>
+                  jsonEncode({'reading.default_bible_id': 'nvi'}),
+              setSetting: ({
+                required String key,
+                required String valueJson,
+              }) async {},
             ),
           ),
         ],
@@ -447,9 +462,10 @@ void main() {
                     'dictionary.open_mode': 'popover',
                     'editor.autosave_ms': 800,
                   }),
-              setSetting: ({required String key, required String valueJson}) async {
-                persistedCalls.add((key: key, valueJson: valueJson));
-              },
+              setSetting:
+                  ({required String key, required String valueJson}) async {
+                    persistedCalls.add((key: key, valueJson: valueJson));
+                  },
             ),
           ),
         ],
@@ -537,9 +553,14 @@ void main() {
         // 1A. Apariencia: Tema oscuro, preset Salvia y hex personalizado + validación.
         await tester.tap(find.text('Modo oscuro'));
         await tester.pumpAndSettle();
-        expect(persistedCalls.last, (key: 'ui.theme_mode', valueJson: '"dark"'));
+        expect(persistedCalls.last, (
+          key: 'ui.theme_mode',
+          valueJson: '"dark"',
+        ));
 
-        await tester.tap(find.byKey(const ValueKey('settings_seed_preset_sage')));
+        await tester.tap(
+          find.byKey(const ValueKey('settings_seed_preset_sage')),
+        );
         await tester.pumpAndSettle();
         expect(persistedCalls.last, (
           key: 'ui.seed_color',
@@ -688,17 +709,17 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
               bibleBridgeProvider.overrideWithValue(createFakeBibleBridge()),
               settingsBridgeProvider.overrideWithValue(
                 SettingsBridgeClient(
                   getAllSettings: () => settingsCompleter.future,
-                  setSetting: ({
-                    required String key,
-                    required String valueJson,
-                  }) async {
-                    persistedCalls.add((key: key, valueJson: valueJson));
-                  },
+                  setSetting:
+                      ({required String key, required String valueJson}) async {
+                        persistedCalls.add((key: key, valueJson: valueJson));
+                      },
                 ),
               ),
             ],
@@ -759,10 +780,9 @@ void main() {
 
         slider.onChangeEnd?.call(23.0);
         await tester.pumpAndSettle();
-        expect(
-          persistedCalls.where((c) => c.key == 'reading.font_size'),
-          [(key: 'reading.font_size', valueJson: '23.0')],
-        );
+        expect(persistedCalls.where((c) => c.key == 'reading.font_size'), [
+          (key: 'reading.font_size', valueJson: '23.0'),
+        ]);
       },
     );
 
@@ -798,12 +818,10 @@ void main() {
                     'dictionary.open_mode': 'popover',
                     'editor.autosave_ms': 800,
                   }),
-                  setSetting: ({
-                    required String key,
-                    required String valueJson,
-                  }) async {
-                    persistedCalls.add((key: key, valueJson: valueJson));
-                  },
+                  setSetting:
+                      ({required String key, required String valueJson}) async {
+                        persistedCalls.add((key: key, valueJson: valueJson));
+                      },
                 ),
               ),
             ],
@@ -832,7 +850,10 @@ void main() {
           find.byKey(const ValueKey('workspace_theme_toggle_button')),
         );
         await tester.pumpAndSettle();
-        expect(persistedCalls, contains((key: 'ui.theme_mode', valueJson: '"dark"')));
+        expect(
+          persistedCalls,
+          contains((key: 'ui.theme_mode', valueJson: '"dark"')),
+        );
 
         // A+ en topbar persiste reading.font_size vía settingsProvider.
         await tester.tap(find.text('A+'));

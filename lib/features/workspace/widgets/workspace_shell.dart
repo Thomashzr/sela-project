@@ -12,6 +12,7 @@ import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../bible_reader/widgets/bible_reader_view.dart';
 import '../../commentary/widgets/commentary_panel_view.dart';
+import '../../favorites/widgets/favorites_and_highlights_view.dart';
 import '../../library/providers/library_providers.dart';
 import '../../library/widgets/library_panel_view.dart';
 import '../../library/widgets/library_reader_helpers.dart';
@@ -479,13 +480,14 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
           },
         ),
       ),
-      WorkspaceSection.bookmarks => _WorkspacePlaceholderView(
-        key: const ValueKey('workspace_bookmarks_placeholder'),
-        icon: Icons.bookmarks_outlined,
-        title: l10n.bookmarksPlaceholderTitle,
-        subtitle: l10n.bookmarksPlaceholderSubtitle,
-        badgeText: l10n.bookmarksPlaceholderBadge,
+      WorkspaceSection.bookmarks => FavoritesAndHighlightsView(
         onBackToStudy: () => _selectSection(WorkspaceSection.study),
+        onOpenAsPanel: () {
+          ref
+              .read(workspacePanelsProvider.notifier)
+              .openOrFocusBookmarksPanel();
+          _selectSection(WorkspaceSection.study);
+        },
       ),
       WorkspaceSection.dictionary => _WorkspacePlaceholderView(
         key: const ValueKey('workspace_dictionary_placeholder'),
@@ -1149,6 +1151,10 @@ class _WorkspacePanelContainer extends ConsumerWidget {
                 panelId: panel.id,
                 linkSetId: panel.linkSetId,
               ),
+              WorkspacePanelType.bookmarks => FavoritesAndHighlightsView(
+                panelId: panel.id,
+                linkSetId: panel.linkSetId,
+              ),
             },
           ),
         ],
@@ -1202,6 +1208,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       WorkspacePanelType.notes => l10n.panelNotesTitle,
       WorkspacePanelType.library => l10n.panelLibraryTitle,
       WorkspacePanelType.sabbathSchool => l10n.panelSabbathSchoolTitle,
+      WorkspacePanelType.bookmarks => l10n.panelBookmarksTitle,
     };
 
     final title = moduleShortName != null
@@ -1214,6 +1221,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       WorkspacePanelType.notes => Icons.edit_note_outlined,
       WorkspacePanelType.library => Icons.local_library_outlined,
       WorkspacePanelType.sabbathSchool => Icons.auto_stories_outlined,
+      WorkspacePanelType.bookmarks => Icons.bookmarks_outlined,
     };
 
     return Container(

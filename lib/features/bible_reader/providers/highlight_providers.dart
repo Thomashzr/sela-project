@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../src/rust/api/study.dart' show HighlightCategoryDto;
 import '../../commentary/providers/commentary_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../favorites/providers/favorites_providers.dart';
 import 'bible_providers.dart';
 
 /// Categoría semántica inmutable para subrayar versículos bíblicos.
@@ -71,6 +73,15 @@ class SemanticHighlightCategory {
     investigar,
   ];
 
+  /// Convierte esta categoría estática en su equivalente [HighlightCategoryDto].
+  HighlightCategoryDto toDto({int sortOrder = 0}) => HighlightCategoryDto(
+    id: key,
+    name: label,
+    colorHex: colorHex,
+    sortOrder: sortOrder,
+    isDefault: true,
+  );
+
   /// Busca una categoría por su clave normalizada (`null` si no coincide).
   static SemanticHighlightCategory? fromKey(String? raw) {
     if (raw == null) {
@@ -99,13 +110,74 @@ class SemanticHighlightCategory {
   int get hashCode => Object.hash(key, label, colorHex, color);
 }
 
-/// Controlador de acciones para crear, actualizar y quitar subrayados semánticos.
+/// Las 5 categorías semánticas por defecto convertidas a [HighlightCategoryDto].
+final List<HighlightCategoryDto> defaultHighlightCategories = [
+  for (var i = 0; i < SemanticHighlightCategory.values.length; i++)
+    SemanticHighlightCategory.values[i].toDto(sortOrder: i),
+];
+
+/// Paleta curada de colores hexadecimales sobrios para categorías personalizadas.
+const List<String> highlightCategoryColorPalette = <String>[
+  '#4ADE80',
+  '#FBBF24',
+  '#60A5FA',
+  '#A78BFA',
+  '#FB7185',
+  '#2DD4BF',
+  '#FB923C',
+  '#818CF8',
+  '#F472B6',
+  '#94A3B8',
+];
+
+/// Parsea una cadena hexadecimal (`#RGB`, `#RRGGBB`, `#AARRGGBB`, `0x...`) a [Color].
+Color? parseHighlightColorHex(String? raw) {
+  if (raw == null) {
+    return null;
+  }
+  var cleaned = raw.trim();
+  if (cleaned.isEmpty) {
+    return null;
+  }
+  if (cleaned.startsWith('#')) {
+    cleaned = cleaned.substring(1);
+  } else if (cleaned.startsWith('0x') || cleaned.startsWith('0X')) {
+    cleaned = cleaned.substring(2);
+  }
+  if (cleaned.length == 3) {
+    final r = cleaned[0];
+    final g = cleaned[1];
+    final b = cleaned[2];
+    cleaned = 'FF$r$r$g$g$b$b';
+  } else if (cleaned.length == 6) {
+    cleaned = 'FF$cleaned';
+  }
+  if (cleaned.length != 8) {
+    return null;
+  }
+  final value = int.tryParse(cleaned, radix: 16);
+  return value == null ? null : Color(value);
+}
+
+/// Normaliza un código hexadecimal a formato `#RRGGBB` en mayúsculas, o `null` si es inválido.
+String? normalizeHighlightHex(String raw) {
+  var cleaned = raw.trim();
+  if (cleaned.startsWith('#')) {
+    cleaned = cleaned.substring(1);
+  }
+  if (!RegExp(r'^[0-9a-fA-F]{6}$').hasMatch(cleaned)) {
+    return null;
+  }
+  return '#${cleaned.toUpperCase()}';
+}
+
+/// Controlador de acciones para crear, actualizar y quitar subrayados y favoritos.
 class HighlightController {
   final Ref _ref;
 
   const HighlightController(this._ref);
 
-  /// Aplica o actualiza el subrayado semántico de un versículo y refresca la vista.
+  /// Aplica o actualiza el subrayado semántico (categoría fija) y refresca la vista.
   Future<void> applyHighlight({
     required int bookNumber,
     required int chapter,
@@ -124,7 +196,29 @@ class HighlightController {
           colorHex: category.colorHex,
           shortNote: shortNote,
         );
-    _invalidateChapterProviders();
+    _invalidateChapterAndSavedProviders();
+  }
+
+  /// Aplica o actualiza el subrayado usando una categoría dinámica [HighlightCategoryDto].
+  Future<void> applyCategoryHighlight({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+    required HighlightCategoryDto category,
+    String? shortNote,
+  }) async {
+    await _ref.read(appDiagnosticsProvider.future);
+    await _ref
+        .read(studyBridgeProvider)
+        .upsertHighlight(
+          bookNumber: bookNumber,
+          chapter: chapter,
+          verse: verse,
+          category: category.id,
+          colorHex: category.colorHex,
+          shortNote: shortNote,
+        );
+    _invalidateChapterAndSavedProviders();
   }
 
   /// Elimina el subrayado semántico de un versículo y refresca la vista.
@@ -141,12 +235,33 @@ class HighlightController {
           chapter: chapter,
           verse: verse,
         );
-    _invalidateChapterProviders();
+    _invalidateChapterAndSavedProviders();
   }
 
-  void _invalidateChapterProviders() {
+  /// Alterna el estado de favorito (★) de un versículo y refresca capítulos y lista guardada.
+  Future<bool> toggleFavorite({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+    String? shortNote,
+  }) async {
+    await _ref.read(appDiagnosticsProvider.future);
+    final isFavorite = await _ref
+        .read(studyBridgeProvider)
+        .toggleFavoriteVerse(
+          bookNumber: bookNumber,
+          chapter: chapter,
+          verse: verse,
+          shortNote: shortNote,
+        );
+    _invalidateChapterAndSavedProviders();
+    return isFavorite;
+  }
+
+  void _invalidateChapterAndSavedProviders() {
     _ref.invalidate(bibleChapterByKeyProvider);
     _ref.invalidate(currentChapterProvider);
+    _ref.invalidate(savedVersesProvider);
   }
 }
 

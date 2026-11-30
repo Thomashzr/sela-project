@@ -8,12 +8,13 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 9;
+pub const CURRENT_SCHEMA_VERSION: i32 = 10;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
 PRAGMA synchronous = NORMAL;
 PRAGMA foreign_keys = ON;
+PRAGMA cache_size = -16000;
 PRAGMA temp_store = MEMORY;
 PRAGMA busy_timeout = 5000;
 "#;
@@ -150,6 +151,54 @@ CREATE TABLE IF NOT EXISTS app_settings (
     value_json      TEXT NOT NULL,
     updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
 );
+"#;
+
+const MIGRATION_V10_BASE_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS highlight_categories (
+    id          TEXT PRIMARY KEY,
+    name        TEXT NOT NULL,
+    color_hex   TEXT NOT NULL,
+    sort_order  INTEGER NOT NULL DEFAULT 0,
+    is_default  INTEGER NOT NULL DEFAULT 0,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
+INSERT OR IGNORE INTO highlight_categories (id, name, color_hex, sort_order, is_default) VALUES
+    ('promesa',    'Promesa',    '#4ADE80', 0, 1),
+    ('profecia',   'Profecía',   '#FBBF24', 1, 1),
+    ('doctrina',   'Doctrina',   '#60A5FA', 2, 1),
+    ('aplicacion', 'Aplicación', '#A78BFA', 3, 1),
+    ('investigar', 'Investigar', '#FB7185', 4, 1);
+
+CREATE TABLE IF NOT EXISTS favorite_verses (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    book_number INTEGER NOT NULL,
+    chapter     INTEGER NOT NULL,
+    verse       INTEGER NOT NULL,
+    short_note  TEXT,
+    created_at  TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(book_number, chapter, verse)
+);
+
+CREATE INDEX IF NOT EXISTS idx_favorites_ref ON favorite_verses(book_number, chapter, verse);
+"#;
+
+const HIGHLIGHTS_V10_CREATE_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS highlights (
+    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+    book_number     INTEGER NOT NULL,
+    chapter         INTEGER NOT NULL,
+    verse           INTEGER NOT NULL,
+    category_id     TEXT NOT NULL REFERENCES highlight_categories(id) ON DELETE RESTRICT,
+    color_hex       TEXT NOT NULL,
+    short_note      TEXT,
+    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
+    UNIQUE(book_number, chapter, verse)
+);
+
+CREATE INDEX IF NOT EXISTS idx_highlights_ref ON highlights(book_number, chapter, verse);
+CREATE INDEX IF NOT EXISTS idx_highlights_cat ON highlights(category_id);
 "#;
 
 /// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
@@ -308,6 +357,11 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         debug!("Migración v9 aplicada en user_data.sqlite3 (app_settings)");
     }
 
+    if current_version < 10 {
+        migrate_to_v10(conn)?;
+        debug!("Migración v10 aplicada en user_data.sqlite3 (highlight_categories y favorite_verses)");
+    }
+
     Ok(())
 }
 
@@ -380,6 +434,142 @@ fn migrate_to_v8(conn: &mut Connection) -> CoreResult<()> {
     tx.execute_batch("PRAGMA user_version = 8;")?;
     tx.commit()?;
     Ok(())
+}
+
+fn migrate_to_v10(conn: &mut Connection) -> CoreResult<()> {
+    let mut highlight_columns = Vec::new();
+    {
+        let mut stmt = conn.prepare("PRAGMA table_info(highlights)")?;
+        let rows = stmt.query_map([], |row| row.get::<_, String>(1))?;
+        for col in rows {
+            highlight_columns.push(col?.to_ascii_lowercase());
+        }
+    }
+
+    let highlights_exists = !highlight_columns.is_empty();
+    let has_legacy_category = highlight_columns.iter().any(|c| c == "category");
+    let has_category_id = highlight_columns.iter().any(|c| c == "category_id");
+
+    conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+    let migration_result: CoreResult<()> = (|| {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V10_BASE_SQL)?;
+
+        if !highlights_exists {
+            tx.execute_batch(HIGHLIGHTS_V10_CREATE_SQL)?;
+        } else if has_legacy_category && !has_category_id {
+            // Preservar cualquier categoría heredada (ej. 'otro' o valores previos personalizados)
+            // insertándola en `highlight_categories` antes de reconstruir `highlights` con FK.
+            let mut legacy_cats: Vec<(String, String)> = Vec::new();
+            {
+                let mut stmt = tx.prepare(
+                    r#"
+                    SELECT
+                        CASE WHEN trim(COALESCE(category, '')) = ''
+                             THEN 'promesa'
+                             ELSE lower(trim(category))
+                        END AS cat_id,
+                        COALESCE(NULLIF(trim(color_hex), ''), '#9CA3AF') AS cat_color
+                    FROM highlights
+                    GROUP BY cat_id
+                    "#,
+                )?;
+                let rows = stmt.query_map([], |row| {
+                    let cat_id: String = row.get(0)?;
+                    let cat_color: String = row.get(1)?;
+                    Ok((cat_id, cat_color))
+                })?;
+                for row in rows {
+                    legacy_cats.push(row?);
+                }
+            }
+
+            for (sort_idx, (cat_id, cat_color)) in (100_i32..).zip(legacy_cats) {
+                let display_name = legacy_category_display_name(&cat_id);
+                tx.execute(
+                    r#"
+                    INSERT OR IGNORE INTO highlight_categories (id, name, color_hex, sort_order, is_default)
+                    VALUES (?1, ?2, ?3, ?4, 0)
+                    "#,
+                    params![cat_id, display_name, cat_color, sort_idx],
+                )?;
+            }
+
+            tx.execute_batch(
+                r#"
+                CREATE TABLE highlights_v10 (
+                    id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                    book_number     INTEGER NOT NULL,
+                    chapter         INTEGER NOT NULL,
+                    verse           INTEGER NOT NULL,
+                    category_id     TEXT NOT NULL REFERENCES highlight_categories(id) ON DELETE RESTRICT,
+                    color_hex       TEXT NOT NULL,
+                    short_note      TEXT,
+                    created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+                    updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
+                    UNIQUE(book_number, chapter, verse)
+                );
+
+                INSERT INTO highlights_v10 (
+                    id, book_number, chapter, verse, category_id, color_hex, short_note, created_at, updated_at
+                )
+                SELECT
+                    id,
+                    book_number,
+                    chapter,
+                    verse,
+                    CASE WHEN trim(COALESCE(category, '')) = ''
+                         THEN 'promesa'
+                         ELSE lower(trim(category))
+                    END,
+                    color_hex,
+                    short_note,
+                    created_at,
+                    updated_at
+                FROM highlights;
+
+                DROP TABLE highlights;
+                ALTER TABLE highlights_v10 RENAME TO highlights;
+
+                CREATE INDEX IF NOT EXISTS idx_highlights_ref ON highlights(book_number, chapter, verse);
+                CREATE INDEX IF NOT EXISTS idx_highlights_cat ON highlights(category_id);
+                "#,
+            )?;
+        } else {
+            tx.execute_batch(
+                r#"
+                CREATE INDEX IF NOT EXISTS idx_highlights_ref ON highlights(book_number, chapter, verse);
+                CREATE INDEX IF NOT EXISTS idx_highlights_cat ON highlights(category_id);
+                "#,
+            )?;
+        }
+
+        tx.execute_batch("PRAGMA user_version = 10;")?;
+        tx.commit()?;
+        Ok(())
+    })();
+
+    let fk_restore = conn.execute_batch("PRAGMA foreign_keys = ON;");
+    migration_result?;
+    fk_restore?;
+    Ok(())
+}
+
+fn legacy_category_display_name(cat_id: &str) -> String {
+    match cat_id {
+        "otro" => "Otro".to_string(),
+        other => {
+            let mut chars = other.chars();
+            match chars.next() {
+                Some(first) => {
+                    let mut label: String = first.to_uppercase().collect();
+                    label.push_str(chars.as_str());
+                    label
+                }
+                None => "Otro".to_string(),
+            }
+        }
+    }
 }
 
 /// Inserta o actualiza un módulo instalado en la tabla `modules`.
@@ -513,9 +703,10 @@ pub fn get_chapter_highlights(
 ) -> CoreResult<HashMap<i32, HighlightBadge>> {
     let mut stmt = conn.prepare(
         r#"
-        SELECT verse, category, color_hex
-        FROM highlights
-        WHERE book_number = ?1 AND chapter = ?2
+        SELECT h.verse, h.category_id, COALESCE(NULLIF(h.color_hex, ''), hc.color_hex)
+        FROM highlights h
+        JOIN highlight_categories hc ON hc.id = h.category_id
+        WHERE h.book_number = ?1 AND h.chapter = ?2
         "#,
     )?;
     let rows = stmt.query_map(params![book_number, chapter], |row| {
@@ -597,7 +788,9 @@ mod tests {
         for table in [
             "module_sources",
             "modules",
+            "highlight_categories",
             "highlights",
+            "favorite_verses",
             "global_fts",
             "notes_index",
             "note_backlinks",
@@ -619,6 +812,7 @@ mod tests {
         for index in [
             "idx_highlights_ref",
             "idx_highlights_cat",
+            "idx_favorites_ref",
             "idx_backlinks_ref",
             "idx_backlinks_note",
             "idx_doc_chunks_mod",
@@ -710,7 +904,7 @@ mod tests {
 
         conn.execute(
             r#"
-            INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note)
+            INSERT INTO highlights (book_number, chapter, verse, category_id, color_hex, short_note)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             "#,
             params![500, 3, 16, "promesa", "#EAB308", "Amor de Dios"],
@@ -718,7 +912,7 @@ mod tests {
         .unwrap();
         conn.execute(
             r#"
-            INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note)
+            INSERT INTO highlights (book_number, chapter, verse, category_id, color_hex, short_note)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             "#,
             params![500, 3, 17, "doctrina", "#3B82F6", None::<String>],
@@ -726,10 +920,10 @@ mod tests {
         .unwrap();
         conn.execute(
             r#"
-            INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note)
+            INSERT INTO highlights (book_number, chapter, verse, category_id, color_hex, short_note)
             VALUES (?1, ?2, ?3, ?4, ?5, ?6)
             "#,
-            params![500, 4, 1, "otro", "#9CA3AF", None::<String>],
+            params![500, 4, 1, "investigar", "#FB7185", None::<String>],
         )
         .unwrap();
 
@@ -1196,5 +1390,134 @@ mod tests {
             )
             .unwrap();
         assert_eq!(preserved, "\"dark\"");
+    }
+
+    #[test]
+    fn migration_v10_migrates_legacy_highlights_and_creates_categories_and_favorites() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(PRAGMAS_SQL).unwrap();
+
+        // Simular una base real de v1.0 (esquema v9) con tabla highlights antigua y datos previos.
+        conn.execute_batch(
+            r#"
+            CREATE TABLE highlights (
+                id              INTEGER PRIMARY KEY AUTOINCREMENT,
+                book_number     INTEGER NOT NULL,
+                chapter         INTEGER NOT NULL,
+                verse           INTEGER NOT NULL,
+                category        TEXT NOT NULL CHECK (category IN (
+                                    'promesa', 'profecia', 'doctrina', 'aplicacion', 'investigar', 'otro'
+                                )),
+                color_hex       TEXT NOT NULL,
+                short_note      TEXT,
+                created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at      TEXT NOT NULL DEFAULT (datetime('now')),
+                UNIQUE(book_number, chapter, verse)
+            );
+            CREATE INDEX idx_highlights_ref ON highlights(book_number, chapter, verse);
+            CREATE INDEX idx_highlights_cat ON highlights(category);
+
+            INSERT INTO highlights (book_number, chapter, verse, category, color_hex, short_note, created_at, updated_at)
+            VALUES
+                (500, 3, 16, 'promesa', '#4ADE80', 'Verso central', '2026-01-01 10:00:00', '2026-01-01 10:00:00'),
+                (340, 8, 14, 'profecia', '#FBBF24', '2300 tardes y mañanas', '2026-01-02 10:00:00', '2026-01-02 10:00:00'),
+                (230, 23, 1, 'otro', '#9CA3AF', 'Salmo favorito', '2026-01-03 10:00:00', '2026-01-03 10:00:00');
+            PRAGMA user_version = 9;
+            "#,
+        )
+        .unwrap();
+
+        migrate_user_db(&mut conn).unwrap();
+
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+
+        // Verificar integridad de claves foráneas tras reconstrucción.
+        let fk_violations: Vec<String> = {
+            let mut fk_stmt = conn.prepare("PRAGMA foreign_key_check").unwrap();
+            fk_stmt
+                .query_map([], |r| r.get::<_, String>(0))
+                .unwrap()
+                .map(|r| r.unwrap())
+                .collect()
+        };
+        assert!(fk_violations.is_empty());
+
+        // Verificar que las 5 categorías iniciales existen con is_default = 1 y la heredada 'otro' se preservó.
+        let default_count: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM highlight_categories WHERE is_default = 1",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(default_count, 5);
+
+        let otro_name: String = conn
+            .query_row(
+                "SELECT name FROM highlight_categories WHERE id = 'otro' AND is_default = 0",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(otro_name, "Otro");
+
+        // Verificar que los 3 subrayados previos sobrevivieron intactos en `category_id`.
+        let rows: Vec<(i32, i32, i32, String, String, Option<String>)> = {
+            let mut stmt = conn
+                .prepare(
+                    "SELECT book_number, chapter, verse, category_id, color_hex, short_note FROM highlights ORDER BY id ASC",
+                )
+                .unwrap();
+            stmt.query_map([], |r| {
+                Ok((
+                    r.get(0)?,
+                    r.get(1)?,
+                    r.get(2)?,
+                    r.get(3)?,
+                    r.get(4)?,
+                    r.get(5)?,
+                ))
+            })
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect()
+        };
+        assert_eq!(rows.len(), 3);
+        assert_eq!(rows[0], (500, 3, 16, "promesa".to_string(), "#4ADE80".to_string(), Some("Verso central".to_string())));
+        assert_eq!(rows[1], (340, 8, 14, "profecia".to_string(), "#FBBF24".to_string(), Some("2300 tardes y mañanas".to_string())));
+        assert_eq!(rows[2], (230, 23, 1, "otro".to_string(), "#9CA3AF".to_string(), Some("Salmo favorito".to_string())));
+
+        // Verificar restricción FK ON DELETE RESTRICT en highlights.category_id.
+        let bad_insert = conn.execute(
+            "INSERT INTO highlights (book_number, chapter, verse, category_id, color_hex) VALUES (10, 1, 1, 'no_existe', '#FFFFFF')",
+            [],
+        );
+        assert!(bad_insert.is_err());
+
+        let restricted_delete =
+            conn.execute("DELETE FROM highlight_categories WHERE id = 'promesa'", []);
+        assert!(restricted_delete.is_err());
+
+        // Verificar tabla favorite_verses y UNIQUE(book_number, chapter, verse).
+        conn.execute(
+            "INSERT INTO favorite_verses (book_number, chapter, verse, short_note) VALUES (500, 3, 16, 'Favorito')",
+            [],
+        )
+        .unwrap();
+        let dup_fav = conn.execute(
+            "INSERT INTO favorite_verses (book_number, chapter, verse) VALUES (500, 3, 16)",
+            [],
+        );
+        assert!(dup_fav.is_err());
+
+        // Idempotencia al volver a migrar.
+        migrate_user_db(&mut conn).unwrap();
+        let count_after: i64 = conn
+            .query_row("SELECT count(*) FROM highlights", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count_after, 3);
     }
 }

@@ -149,7 +149,7 @@ class ParsedReferenceDto {
           normalizedLabel == other.normalizedLabel;
 }
 
-/// Versículo bíblico hidratado con texto plano, HTML enriquecido y subrayados.
+/// Versículo bíblico hidratado con texto plano, HTML enriquecido, subrayados y favoritos.
 class VerseDto {
   final int bookNumber;
   final int chapter;
@@ -158,6 +158,8 @@ class VerseDto {
   final String richHtml;
   final String? highlightCategory;
   final String? highlightColor;
+  final bool isFavorite;
+  final String? highlightCategoryId;
 
   const VerseDto({
     required this.bookNumber,
@@ -167,6 +169,8 @@ class VerseDto {
     required this.richHtml,
     this.highlightCategory,
     this.highlightColor,
+    required this.isFavorite,
+    this.highlightCategoryId,
   });
 
   @override
@@ -177,7 +181,9 @@ class VerseDto {
       plainText.hashCode ^
       richHtml.hashCode ^
       highlightCategory.hashCode ^
-      highlightColor.hashCode;
+      highlightColor.hashCode ^
+      isFavorite.hashCode ^
+      highlightCategoryId.hashCode;
 
   @override
   bool operator ==(Object other) =>
@@ -190,5 +196,7 @@ class VerseDto {
           plainText == other.plainText &&
           richHtml == other.richHtml &&
           highlightCategory == other.highlightCategory &&
-          highlightColor == other.highlightColor;
+          highlightColor == other.highlightColor &&
+          isFavorite == other.isFavorite &&
+          highlightCategoryId == other.highlightCategoryId;
 }

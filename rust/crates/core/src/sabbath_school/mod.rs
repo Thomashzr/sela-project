@@ -1408,9 +1408,8 @@ Código literal que no debe enlazarse: `Jn. 3:16`.\r\n\
             "doxologia",
             &SearchFilters {
                 source_types: vec!["sabbath_school".to_string()],
-                source_ids: vec![],
                 limit: 20,
-                offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();
@@ -1427,9 +1426,8 @@ Código literal que no debe enlazarse: `Jn. 3:16`.\r\n\
             "xss",
             &SearchFilters {
                 source_types: vec!["sabbath_school".to_string()],
-                source_ids: vec![],
                 limit: 20,
-                offset: 0,
+                ..SearchFilters::default()
             },
         )
         .unwrap();

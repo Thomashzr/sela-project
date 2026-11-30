@@ -87,6 +87,7 @@ void main() {
                   plainText:
                       '${prefix}En el principio creó Dios los cielos y la tierra.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
                 VerseDto(
                   bookNumber: 10,
@@ -94,6 +95,7 @@ void main() {
                   verse: 2,
                   plainText: '${prefix}Y la tierra estaba desordenada y vacía.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
               ];
             }
@@ -106,6 +108,7 @@ void main() {
                   plainText:
                       '${prefix}Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
                 VerseDto(
                   bookNumber: 430,
@@ -114,6 +117,7 @@ void main() {
                   plainText:
                       '${prefix}Porque no envió Dios a su Hijo al mundo para condenar al mundo.',
                   richHtml: '',
+                  isFavorite: false,
                 ),
               ];
             }
@@ -124,6 +128,7 @@ void main() {
                 verse: 1,
                 plainText: '${prefix}Texto de prueba $bookNumber:$chapter:1.',
                 richHtml: '',
+                isFavorite: false,
               ),
             ];
           },
@@ -185,6 +190,13 @@ void main() {
       searchGlobal: ({
         required String query,
         required SearchFiltersDto filters,
+      }) async => const [],
+      listHighlightCategories: () async => const [],
+      listSavedVerses: ({
+        required String bibleModuleId,
+        required bool onlyFavorites,
+        String? categoryId,
+        required String sortBy,
       }) async => const [],
     );
   }
@@ -628,7 +640,7 @@ void main() {
         await tester.tap(find.byKey(const ValueKey('workspace_nav_bookmarks')));
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('workspace_bookmarks_placeholder')),
+          find.byKey(const ValueKey('favorites_and_highlights_view')),
           findsOneWidget,
         );
         expect(find.text('Favoritos y Resaltados'), findsOneWidget);
@@ -638,7 +650,9 @@ void main() {
         expect(find.byType(MultiSplitView), findsOneWidget);
 
         // Navegar a Diccionario.
-        await tester.tap(find.byKey(const ValueKey('workspace_nav_dictionary')));
+        await tester.tap(
+          find.byKey(const ValueKey('workspace_nav_dictionary')),
+        );
         await tester.pumpAndSettle();
         expect(
           find.byKey(const ValueKey('workspace_dictionary_placeholder')),

@@ -4,7 +4,9 @@ use rusqlite::Connection;
 use sela_bridge::api::app::init_app;
 use sela_bridge::api::bible::{get_chapter, import_module};
 use sela_bridge::api::study::{
-    get_commentaries_for_verse, remove_highlight, search_global, upsert_highlight, SearchFiltersDto,
+    delete_highlight_category, get_commentaries_for_verse, list_highlight_categories,
+    list_saved_verses, remove_highlight, search_global, toggle_favorite_verse, upsert_highlight,
+    upsert_highlight_category, SearchFiltersDto,
 };
 use tempfile::tempdir;
 
@@ -24,6 +26,7 @@ fn create_synthetic_bible_sqlite(path: &Path) {
             long_name TEXT
         );
         INSERT INTO books (book_number, short_name, long_name) VALUES
+            (10, 'Gn', 'Génesis'),
             (500, 'Jn', 'Juan');
 
         CREATE TABLE verses (
@@ -33,6 +36,7 @@ fn create_synthetic_bible_sqlite(path: &Path) {
             text TEXT
         );
         INSERT INTO verses (book_number, chapter, verse, text) VALUES
+            (10, 1, 1, 'En el principio creó Dios los cielos y la tierra.'),
             (500, 3, 16, 'Porque de tal manera amó Dios al mundo.');
         "#,
     )
@@ -140,22 +144,111 @@ async fn study_bridge_end_to_end_commentary_highlight_and_search() {
         Some("promesa")
     );
     assert_eq!(
+        highlighted_chapter[0].highlight_category_id.as_deref(),
+        Some("promesa")
+    );
+    assert_eq!(
         highlighted_chapter[0].highlight_color.as_deref(),
         Some("#FDE68A")
     );
+    assert!(!highlighted_chapter[0].is_favorite);
+
+    // Categorías personalizadas: listar por defecto, crear, reasignar y eliminar.
+    let initial_categories = list_highlight_categories()
+        .await
+        .expect("list_highlight_categories debe listar las 5 predefinidas");
+    assert!(initial_categories.len() >= 5);
+    assert!(initial_categories.iter().any(|c| c.id == "promesa" && c.is_default));
+
+    let custom_category = upsert_highlight_category(
+        Some("cristologia".to_string()),
+        "Cristología".to_string(),
+        "#60A5FA".to_string(),
+        6,
+    )
+    .await
+    .expect("upsert_highlight_category debe crear categoría personalizada");
+    assert_eq!(custom_category.id, "cristologia");
+    assert!(!custom_category.is_default);
+
+    upsert_highlight(
+        10,
+        1,
+        1,
+        "cristologia".to_string(),
+        "#60A5FA".to_string(),
+        Some("Creación".to_string()),
+    )
+    .await
+    .expect("upsert_highlight debe aceptar categoría personalizada");
+
+    delete_highlight_category("cristologia".to_string(), Some("promesa".to_string()))
+        .await
+        .expect("delete_highlight_category debe reasignar y eliminar");
+
+    let genesis_chapter = get_chapter(bible.id.clone(), 10, 1)
+        .await
+        .expect("get_chapter debe reflejar reasignación de categoría");
+    assert_eq!(
+        genesis_chapter[0].highlight_category_id.as_deref(),
+        Some("promesa")
+    );
+
+    // Favoritos + list_saved_verses
+    let is_fav_now = toggle_favorite_verse(500, 3, 16, Some("Versículo clave".to_string()))
+        .await
+        .expect("toggle_favorite_verse debe marcar favorito");
+    assert!(is_fav_now);
+
+    let fav_chapter = get_chapter(bible.id.clone(), 500, 3)
+        .await
+        .expect("get_chapter debe hidratar is_favorite");
+    assert!(fav_chapter[0].is_favorite);
+
+    let saved_favorites = list_saved_verses(bible.id.clone(), true, None, "canonical".to_string())
+        .await
+        .expect("list_saved_verses debe devolver favoritos");
+    assert_eq!(saved_favorites.len(), 1);
+    assert_eq!(saved_favorites[0].book_number, 500);
+    assert_eq!(saved_favorites[0].reference_label, "Juan 3:16");
+    assert!(saved_favorites[0].is_favorite);
+    assert!(saved_favorites[0].verse_text.contains("amó Dios"));
+
+    let saved_promesas = list_saved_verses(
+        bible.id.clone(),
+        false,
+        Some("promesa".to_string()),
+        "canonical".to_string(),
+    )
+    .await
+    .expect("list_saved_verses debe filtrar por categoría");
+    assert_eq!(saved_promesas.len(), 2);
+
+    let is_fav_after_unmark = toggle_favorite_verse(500, 3, 16, None)
+        .await
+        .expect("toggle_favorite_verse debe desmarcar favorito");
+    assert!(!is_fav_after_unmark);
 
     remove_highlight(500, 3, 16)
         .await
         .expect("remove_highlight debe eliminar el subrayado");
+    remove_highlight(10, 1, 1)
+        .await
+        .expect("remove_highlight debe eliminar el subrayado de Génesis");
 
     let unhighlighted_chapter = get_chapter(bible.id.clone(), 500, 3)
         .await
         .expect("get_chapter debe reflejar subrayado eliminado");
     assert!(unhighlighted_chapter[0].highlight_category.is_none());
+    assert!(unhighlighted_chapter[0].highlight_category_id.is_none());
     assert!(unhighlighted_chapter[0].highlight_color.is_none());
+    assert!(!unhighlighted_chapter[0].is_favorite);
 
     let (core_state, _, _) =
         sela_core::AppState::init(data_dir, notes_dir).expect("abrir AppState para indexar");
+    let indexed_bible_rows =
+        sela_core::index_module(&core_state, &bible.id).expect("index_module Biblia en FTS5");
+    assert_eq!(indexed_bible_rows, 2);
     let indexed_rows =
         sela_core::index_module(&core_state, &commentary.id).expect("index_module en FTS5");
     assert_eq!(indexed_rows, 1);
@@ -167,6 +260,9 @@ async fn study_bridge_end_to_end_commentary_highlight_and_search() {
             source_ids: vec![],
             limit: 20,
             offset: 0,
+            book_number: None,
+            testament: None,
+            exact_phrase: false,
         },
     )
     .await
@@ -175,4 +271,39 @@ async fn study_bridge_end_to_end_commentary_highlight_and_search() {
     assert_eq!(hits[0].source_type, "commentary");
     assert_eq!(hits[0].source_id, commentary.id);
     assert!(hits[0].snippet_html.contains("<mark>"));
+
+    // Búsqueda filtrada por testamento / libro / frase exacta
+    let nt_hits = search_global(
+        "tal manera".to_string(),
+        SearchFiltersDto {
+            source_types: vec!["bible".to_string()],
+            source_ids: vec![bible.id.clone()],
+            limit: 20,
+            offset: 0,
+            book_number: Some(500),
+            testament: Some("NT".to_string()),
+            exact_phrase: true,
+        },
+    )
+    .await
+    .expect("search_global con filtros NT y frase exacta");
+    assert_eq!(nt_hits.len(), 1);
+    assert_eq!(nt_hits[0].location_key, "500:3:16");
+
+    let at_only_hits = search_global(
+        "Dios".to_string(),
+        SearchFiltersDto {
+            source_types: vec!["bible".to_string()],
+            source_ids: vec![bible.id.clone()],
+            limit: 20,
+            offset: 0,
+            book_number: None,
+            testament: Some("AT".to_string()),
+            exact_phrase: false,
+        },
+    )
+    .await
+    .expect("search_global filtrando por AT");
+    assert_eq!(at_only_hits.len(), 1);
+    assert_eq!(at_only_hits[0].location_key, "10:1:1");
 }
