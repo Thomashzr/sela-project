@@ -7,6 +7,7 @@ import '../../../src/rust/api/bible.dart' as bible_api;
 import '../../../src/rust/api/bible.dart'
     show BookInfo, ModuleSummary, ParsedReferenceDto, VerseDto;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 
 /// Firma de función para listar módulos instalados.
 typedef ListModulesFn = Future<List<ModuleSummary>> Function({
@@ -358,7 +359,10 @@ final effectiveModuleIdProvider = Provider<String?>((ref) {
   if (modules == null || modules.isEmpty) {
     return null;
   }
-  return modules.first.id;
+  final defaultBibleId = ref.watch(
+    settingsProvider.select((s) => s.defaultBibleId),
+  );
+  return pickPreferredBibleModuleId(modules, defaultBibleId: defaultBibleId);
 });
 
 Future<String?> _resolveEffectiveModuleId(Ref ref) async {
@@ -374,7 +378,10 @@ Future<String?> _resolveEffectiveModuleId(Ref ref) async {
   if (modules.isEmpty) {
     return null;
   }
-  return modules.first.id;
+  final defaultBibleId = ref.watch(
+    settingsProvider.select((s) => s.defaultBibleId),
+  );
+  return pickPreferredBibleModuleId(modules, defaultBibleId: defaultBibleId);
 }
 
 /// Clave inmutable para consultar un capítulo específico de un módulo bíblico.
@@ -492,9 +499,9 @@ final currentChapterProvider = FutureProvider<List<VerseDto>>((ref) async {
 
 /// Administra el tamaño de fuente de lectura bíblica dentro de un rango acotado.
 class ReadingFontSizeNotifier extends Notifier<double> {
-  static const double defaultSize = 18.0;
-  static const double minSize = 13.0;
-  static const double maxSize = 30.0;
+  static const double defaultSize = AppSettingsState.defaultFontSize;
+  static const double minSize = AppSettingsState.minFontSize;
+  static const double maxSize = AppSettingsState.maxFontSize;
   static const double step = 1.5;
 
   @override
@@ -525,6 +532,14 @@ class ReadingFontSizeNotifier extends Notifier<double> {
   /// Restablece el tamaño de fuente a [defaultSize].
   void reset() {
     state = defaultSize;
+  }
+
+  /// Establece explícitamente el tamaño de fuente dentro del rango válido.
+  void setSize(double value) {
+    if (!value.isFinite) {
+      return;
+    }
+    state = value.clamp(minSize, maxSize).toDouble();
   }
 }
 

@@ -4,6 +4,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../src/rust/api/bible.dart' show BookInfo, VerseDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 
 /// Grupo de sincronización (*Link Set*) para coordinar paneles en paralelo.
 enum LinkSetId {
@@ -775,7 +776,10 @@ final panelEffectiveModuleIdProvider = Provider.family<String?, String>((
   if (modules == null || modules.isEmpty) {
     return null;
   }
-  return modules.first.id;
+  final defaultBibleId = ref.watch(
+    settingsProvider.select((s) => s.defaultBibleId),
+  );
+  return pickPreferredBibleModuleId(modules, defaultBibleId: defaultBibleId);
 });
 
 Future<String?> _resolvePanelEffectiveModuleId(Ref ref, String panelId) async {
@@ -791,7 +795,10 @@ Future<String?> _resolvePanelEffectiveModuleId(Ref ref, String panelId) async {
   if (modules.isEmpty) {
     return null;
   }
-  return modules.first.id;
+  final defaultBibleId = ref.watch(
+    settingsProvider.select((s) => s.defaultBibleId),
+  );
+  return pickPreferredBibleModuleId(modules, defaultBibleId: defaultBibleId);
 }
 
 /// Lista los libros del módulo bíblico efectivo para [panelId].

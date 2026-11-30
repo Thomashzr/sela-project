@@ -5,6 +5,7 @@ import '../../../app/theme/app_theme.dart';
 import '../../../src/rust/api/bible.dart'
     show BookInfo, ModuleSummary, VerseDto;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/bible_providers.dart';
 import '../providers/highlight_providers.dart';
@@ -310,6 +311,16 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     }
 
     final fontSize = ref.watch(readingFontSizeProvider);
+    final fontFamilySetting = ref.watch(
+      settingsProvider.select((s) => s.fontFamily),
+    );
+    final lineHeight = ref.watch(settingsProvider.select((s) => s.lineHeight));
+    final resolvedFontFamily =
+        fontFamilySetting == 'System' ? null : fontFamilySetting;
+    final resolvedFontFallback =
+        (fontFamilySetting == 'System' || fontFamilySetting == 'Inter')
+        ? null
+        : bibleReadingSerifFallback;
     final colors = context.appColors;
 
     final bookIndex = books.indexWhere(
@@ -357,6 +368,8 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
                   chapter: position.chapter,
                   moduleShortName: activeModule.shortName,
                   fontSize: fontSize,
+                  fontFamily: resolvedFontFamily,
+                  fontFamilyFallback: resolvedFontFallback,
                 ),
                 const SizedBox(height: 20),
                 if (verses.isEmpty)
@@ -382,6 +395,9 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
                           : null,
                       verse: verse,
                       fontSize: fontSize,
+                      fontFamily: resolvedFontFamily,
+                      fontFamilyFallback: resolvedFontFallback,
+                      lineHeight: lineHeight,
                       isTargeted: isTargeted,
                       showHighlightSelector: isFirstOccurrence && isTargeted,
                       isHighlightBusy: _isUpdatingHighlight,
@@ -476,12 +492,16 @@ class _ChapterHeader extends StatelessWidget {
   final int chapter;
   final String moduleShortName;
   final double fontSize;
+  final String? fontFamily;
+  final List<String>? fontFamilyFallback;
 
   const _ChapterHeader({
     required this.bookTitle,
     required this.chapter,
     required this.moduleShortName,
     required this.fontSize,
+    this.fontFamily,
+    this.fontFamilyFallback,
   });
 
   @override
@@ -503,8 +523,8 @@ class _ChapterHeader extends StatelessWidget {
             child: Text(
               '$bookTitle $chapter',
               style: TextStyle(
-                fontFamily: 'Literata',
-                fontFamilyFallback: bibleReadingSerifFallback,
+                fontFamily: fontFamily,
+                fontFamilyFallback: fontFamilyFallback,
                 fontSize: (fontSize + 8).clamp(22.0, 38.0),
                 fontWeight: FontWeight.w600,
                 color: colors.textPrimary,
@@ -539,6 +559,9 @@ class _VerseTile extends StatelessWidget {
   final Key? tapKey;
   final VerseDto verse;
   final double fontSize;
+  final String? fontFamily;
+  final List<String>? fontFamilyFallback;
+  final double lineHeight;
   final bool isTargeted;
   final bool showHighlightSelector;
   final bool isHighlightBusy;
@@ -552,6 +575,9 @@ class _VerseTile extends StatelessWidget {
     this.tapKey,
     required this.verse,
     required this.fontSize,
+    this.fontFamily,
+    this.fontFamilyFallback,
+    required this.lineHeight,
     required this.isTargeted,
     required this.showHighlightSelector,
     required this.isHighlightBusy,
@@ -630,10 +656,10 @@ class _VerseTile extends StatelessWidget {
                     TextSpan(
                       text: verse.plainText,
                       style: TextStyle(
-                        fontFamily: 'Literata',
-                        fontFamilyFallback: bibleReadingSerifFallback,
+                        fontFamily: fontFamily,
+                        fontFamilyFallback: fontFamilyFallback,
                         fontSize: fontSize,
-                        height: 1.65,
+                        height: lineHeight,
                         color: colors.textPrimary,
                       ),
                     ),

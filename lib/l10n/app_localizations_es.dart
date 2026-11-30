@@ -1,0 +1,380 @@
+// ignore_for_file: deprecated_member_use
+
+// ignore: unused_import
+import 'package:intl/intl.dart' as intl;
+
+import 'app_localizations.dart';
+
+// ignore_for_file: type=lint
+
+/// The translations for Spanish Castilian (`es`).
+class AppLocalizationsEs extends AppLocalizations {
+  AppLocalizationsEs([String locale = 'es']) : super(locale);
+
+  @override
+  String get appName => 'Sela';
+
+  @override
+  String workspacePanelCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count paneles',
+      one: '1 panel',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get railToggleExpand => 'Expandir barra lateral';
+
+  @override
+  String get railToggleCollapse => 'Contraer barra lateral';
+
+  @override
+  String get navStudy => 'Estudio';
+
+  @override
+  String get navBookmarks => 'Favoritos';
+
+  @override
+  String get navBookmarksFull => 'Favoritos y Resaltados';
+
+  @override
+  String get navSermons => 'Sermones';
+
+  @override
+  String get navDictionary => 'Diccionario';
+
+  @override
+  String get navSabbathSchool => 'Esc. Sabática';
+
+  @override
+  String get navSabbathSchoolFull => 'Escuela Sabática';
+
+  @override
+  String get navModules => 'Módulos';
+
+  @override
+  String get navSettings => 'Configuración';
+
+  @override
+  String get searchAction => 'Buscar';
+
+  @override
+  String get searchShortcut => 'Ctrl+K';
+
+  @override
+  String get searchTooltip => 'Buscar o ir a cita bíblica (Ctrl+K)';
+
+  @override
+  String get modulesAction => 'Módulos';
+
+  @override
+  String get modulesTooltip => 'Gestor de descargas de módulos y repositorios';
+
+  @override
+  String get bibleAction => 'Biblia';
+
+  @override
+  String get addBibleTooltip => 'Agregar panel de Biblia paralela (Ctrl+\\)';
+
+  @override
+  String get commentariesAction => 'Comentarios';
+
+  @override
+  String get addCommentaryTooltip => 'Agregar panel de Comentarios';
+
+  @override
+  String get notesAction => 'Notas';
+
+  @override
+  String get openNotesTooltip => 'Abrir panel de Notas y Sermones';
+
+  @override
+  String get libraryAction => 'Biblioteca';
+
+  @override
+  String get openLibraryTooltip => 'Abrir panel de Biblioteca (PDF / EPUB)';
+
+  @override
+  String get sabbathSchoolShortAction => 'Esc. Sabática';
+
+  @override
+  String get openSabbathSchoolTooltip => 'Abrir panel de Escuela Sabática';
+
+  @override
+  String get pulpitAction => 'Púlpito';
+
+  @override
+  String get pulpitTooltip => 'Modo Púlpito (F11)';
+
+  @override
+  String get fontDecreaseTooltip => 'Reducir tamaño de fuente (Ctrl+-)';
+
+  @override
+  String get fontIncreaseTooltip => 'Aumentar tamaño de fuente (Ctrl++)';
+
+  @override
+  String get themeLightMode => 'Modo claro';
+
+  @override
+  String get themeDarkMode => 'Modo oscuro';
+
+  @override
+  String get themeSystemMode => 'Sistema';
+
+  @override
+  String get panelBibleTitle => 'Biblia';
+
+  @override
+  String get panelCommentaryTitle => 'Comentarios';
+
+  @override
+  String get panelNotesTitle => 'Notas y Sermones';
+
+  @override
+  String get panelLibraryTitle => 'Biblioteca';
+
+  @override
+  String get panelSabbathSchoolTitle => 'Escuela Sabática';
+
+  @override
+  String get closePanelTooltip => 'Cerrar panel';
+
+  @override
+  String panelLinkTooltip(String label) {
+    return 'Enlace de panel: $label';
+  }
+
+  @override
+  String get linkSetNone => 'Sin enlace (—)';
+
+  @override
+  String get linkSetA => 'Link Set A';
+
+  @override
+  String get linkSetB => 'Link Set B';
+
+  @override
+  String get linkSetC => 'Link Set C';
+
+  @override
+  String get backToStudy => 'Volver al estudio';
+
+  @override
+  String get bookmarksPlaceholderTitle => 'Favoritos y Resaltados';
+
+  @override
+  String get bookmarksPlaceholderSubtitle =>
+      'Aquí podrás explorar y filtrar tus versículos resaltados por categoría semántica, favoritos y notas rápidas.';
+
+  @override
+  String get bookmarksPlaceholderBadge => 'Próximamente · Fase 8';
+
+  @override
+  String get dictionaryPlaceholderTitle => 'Diccionario Bíblico y Concordancia';
+
+  @override
+  String get dictionaryPlaceholderSubtitle =>
+      'Consulta definiciones léxicas, códigos Strong y términos teológicos sin perder el contexto del estudio.';
+
+  @override
+  String get dictionaryPlaceholderBadge => 'Próximamente · Fase 7';
+
+  @override
+  String get settingsPlaceholderSubtitle =>
+      'Personaliza la apariencia Material Design 3, tipografía de lectura, idioma, comandos y almacenamiento.';
+
+  @override
+  String get colorPresetIndigo => 'Índigo';
+
+  @override
+  String get colorPresetSage => 'Salvia';
+
+  @override
+  String get colorPresetTerracotta => 'Terracota';
+
+  @override
+  String get colorPresetSlate => 'Pizarra';
+
+  @override
+  String get colorPresetDeepBlue => 'Azul Profundo';
+
+  @override
+  String get colorPresetAmber => 'Ámbar';
+
+  @override
+  String get colorPresetGraphite => 'Grafito';
+
+  @override
+  String get settingsTitle => 'Configuración';
+
+  @override
+  String get settingsSectionAppearance => 'Apariencia y Colores';
+
+  @override
+  String get settingsSectionReading => 'Lectura y Tipografía';
+
+  @override
+  String get settingsSectionDictionary => 'Diccionario';
+
+  @override
+  String get settingsSectionLanguage => 'Idioma de la Interfaz';
+
+  @override
+  String get settingsSectionShortcuts => 'Comandos y Atajos';
+
+  @override
+  String get settingsSectionData => 'Datos y Almacenamiento';
+
+  @override
+  String get settingsThemeModeLabel => 'Modo de tema';
+
+  @override
+  String get settingsSeedColorLabel => 'Color de énfasis';
+
+  @override
+  String get settingsCustomHexLabel => 'Color hexadecimal personalizado';
+
+  @override
+  String get settingsCustomHexHint => '#3F51B5';
+
+  @override
+  String get settingsApplyColorAction => 'Aplicar';
+
+  @override
+  String get settingsInvalidHexError =>
+      'Ingresá un color válido en formato #RRGGBB';
+
+  @override
+  String get settingsFontFamilyLabel => 'Tipografía de lectura';
+
+  @override
+  String get settingsFontSystemOption => 'Sistema';
+
+  @override
+  String get settingsFontSizeLabel => 'Tamaño de fuente';
+
+  @override
+  String get settingsLineHeightLabel => 'Interlineado';
+
+  @override
+  String get settingsPreviewLabel => 'Vista previa';
+
+  @override
+  String get settingsPreviewReference => 'Juan 3:16';
+
+  @override
+  String get settingsPreviewVerse =>
+      'Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito, para que todo aquel que en él cree, no se pierda, mas tenga vida eterna.';
+
+  @override
+  String get settingsDefaultBibleLabel => 'Versión bíblica por defecto';
+
+  @override
+  String settingsDefaultBibleFallback(String id) {
+    return 'Predeterminada ($id)';
+  }
+
+  @override
+  String get settingsCommentaryScrollSyncTitle =>
+      'Sincronizar comentarios al hacer scroll';
+
+  @override
+  String get settingsCommentaryScrollSyncSubtitle =>
+      'Mantiene los comentarios alineados automáticamente con el versículo visible.';
+
+  @override
+  String get settingsDictionaryOpenModeLabel =>
+      'Comportamiento al consultar Strong o palabras';
+
+  @override
+  String get settingsDictionaryPopover => 'Popover flotante';
+
+  @override
+  String get settingsDictionaryPanel => 'Panel lateral';
+
+  @override
+  String get settingsDictionaryBoth => 'Ambos';
+
+  @override
+  String get settingsLanguageLabel => 'Idioma';
+
+  @override
+  String get settingsLanguageSubtitle =>
+      'Cambia el idioma de los menús, paneles y configuraciones al instante.';
+
+  @override
+  String get languageSpanish => 'Español';
+
+  @override
+  String get languageEnglish => 'Inglés';
+
+  @override
+  String get settingsShortcutsSubtitle =>
+      'Atajos globales del teclado y comandos slash del editor de sermones.';
+
+  @override
+  String get settingsKeyboardShortcutsHeader => 'Atajos de teclado';
+
+  @override
+  String get settingsSlashCommandsHeader => 'Comandos slash del editor';
+
+  @override
+  String get shortcutSearchLabel => 'Abrir búsqueda y salto rápido';
+
+  @override
+  String get shortcutSplitBibleLabel => 'Agregar panel de Biblia paralela';
+
+  @override
+  String get shortcutPulpitLabel => 'Alternar Modo Púlpito';
+
+  @override
+  String get shortcutExitPulpitLabel =>
+      'Salir del Modo Púlpito / cerrar diálogo';
+
+  @override
+  String get shortcutFontSizeLabel => 'Aumentar o reducir tamaño de fuente';
+
+  @override
+  String get shortcutFontResetLabel => 'Restablecer tamaño de fuente';
+
+  @override
+  String get slashBibleLabel => 'Inserta el pasaje bíblico citado';
+
+  @override
+  String get slashCbaLabel => 'Inserta el comentario del CBA';
+
+  @override
+  String get slashEgwLabel => 'Inserta citas de Elena de White';
+
+  @override
+  String get settingsDataDirLabel => 'Directorio de datos';
+
+  @override
+  String get settingsNotesDirLabel => 'Directorio de notas';
+
+  @override
+  String get settingsCopyPathTooltip => 'Copiar ruta al portapapeles';
+
+  @override
+  String get settingsPathCopiedMessage => 'Ruta copiada al portapapeles';
+
+  @override
+  String get settingsLoadingPaths => 'Cargando rutas del motor...';
+
+  @override
+  String get settingsAutosaveLabel => 'Auto-guardado del editor';
+
+  @override
+  String settingsAutosaveMsOption(int ms) {
+    return '$ms ms';
+  }
+
+  @override
+  String get settingsOpenFolderAction => 'Abrir carpeta';
+
+  @override
+  String get settingsResetDefaultsAction => 'Restablecer valores';
+}

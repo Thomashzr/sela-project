@@ -6,8 +6,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:multi_split_view/multi_split_view.dart';
 
-import '../../../app/theme/app_theme.dart';
-import '../../../app/theme/theme_provider.dart';
+import '../../../l10n/l10n.dart';
 import '../../../src/rust/api/bible.dart' show ModuleSummary;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
@@ -23,6 +22,8 @@ import '../../pulpit_mode/providers/pulpit_providers.dart';
 import '../../pulpit_mode/widgets/pulpit_mode_view.dart';
 import '../../sabbath_school/widgets/sabbath_school_panel.dart';
 import '../../search/widgets/command_palette_dialog.dart';
+import '../../settings/providers/settings_provider.dart';
+import '../../settings/widgets/settings_view.dart';
 import '../providers/workspace_providers.dart';
 
 /// Builder inyectable para el panel de comentarios.
@@ -31,6 +32,14 @@ typedef CommentaryPanelBuilder = Widget Function(
   String panelId,
   LinkSetId linkSetId,
 );
+
+/// Secciones principales visibles desde el [NavigationRail] de Sela.
+enum WorkspaceSection {
+  study,
+  bookmarks,
+  dictionary,
+  settings,
+}
 
 /// Contenedor principal del workspace multi-panel con sincronización por Link Sets.
 class WorkspaceShell extends ConsumerStatefulWidget {
@@ -52,6 +61,9 @@ class WorkspaceShell extends ConsumerStatefulWidget {
   /// Callback opcional para seleccionar la ruta de exportación de diapositivas `.html`.
   final PickSlideSavePathFn? onPickSlideSavePath;
 
+  /// Builder opcional para inyectar la vista de Configuración completa.
+  final WidgetBuilder? settingsViewBuilder;
+
   const WorkspaceShell({
     super.key,
     this.onPickBibleFile,
@@ -60,6 +72,7 @@ class WorkspaceShell extends ConsumerStatefulWidget {
     this.onPickDocumentFile,
     this.pdfCanvasBuilder,
     this.onPickSlideSavePath,
+    this.settingsViewBuilder,
   });
 
   @override
@@ -70,6 +83,8 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
   late final MultiSplitViewController _splitController;
   bool _isSyncingWeightsFromDrag = false;
   bool _isCommandPaletteOpen = false;
+  bool _isRailExpanded = false;
+  WorkspaceSection _activeSection = WorkspaceSection.study;
 
   @override
   void initState() {
@@ -155,6 +170,42 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     }
   }
 
+  void _selectSection(WorkspaceSection section) {
+    if (_activeSection == section) {
+      return;
+    }
+    setState(() => _activeSection = section);
+  }
+
+  int get _railSelectedIndex => switch (_activeSection) {
+    WorkspaceSection.study => 0,
+    WorkspaceSection.bookmarks => 1,
+    WorkspaceSection.dictionary => 3,
+    WorkspaceSection.settings => 6,
+  };
+
+  void _onRailDestinationSelected(int index) {
+    final panelsNotifier = ref.read(workspacePanelsProvider.notifier);
+    switch (index) {
+      case 0:
+        _selectSection(WorkspaceSection.study);
+      case 1:
+        _selectSection(WorkspaceSection.bookmarks);
+      case 2:
+        panelsNotifier.openOrFocusNotesPanel();
+        _selectSection(WorkspaceSection.study);
+      case 3:
+        _selectSection(WorkspaceSection.dictionary);
+      case 4:
+        panelsNotifier.openOrFocusSabbathSchoolPanel();
+        _selectSection(WorkspaceSection.study);
+      case 5:
+        unawaited(showModuleStoreDialog(context));
+      case 6:
+        _selectSection(WorkspaceSection.settings);
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     ref.listen<List<WorkspacePanelConfig>>(workspacePanelsProvider, (
@@ -169,14 +220,45 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       }
     });
 
-    final colors = context.appColors;
+    final colorScheme = Theme.of(context).colorScheme;
     final panels = ref.watch(workspacePanelsProvider);
     final isPulpitActive = ref.watch(
       pulpitModeProvider.select((s) => s.isActive),
     );
     final fontNotifier = ref.read(readingFontSizeProvider.notifier);
+    final settingsNotifier = ref.read(settingsProvider.notifier);
     final panelsNotifier = ref.read(workspacePanelsProvider.notifier);
     final pulpitNotifier = ref.read(pulpitModeProvider.notifier);
+
+    void increaseFontAndPersist() {
+      fontNotifier.increase();
+      unawaited(
+        settingsNotifier.setFontSize(
+          ref.read(readingFontSizeProvider),
+          syncReadingProvider: false,
+        ),
+      );
+    }
+
+    void decreaseFontAndPersist() {
+      fontNotifier.decrease();
+      unawaited(
+        settingsNotifier.setFontSize(
+          ref.read(readingFontSizeProvider),
+          syncReadingProvider: false,
+        ),
+      );
+    }
+
+    void resetFontAndPersist() {
+      fontNotifier.reset();
+      unawaited(
+        settingsNotifier.setFontSize(
+          ref.read(readingFontSizeProvider),
+          syncReadingProvider: false,
+        ),
+      );
+    }
 
     return CallbackShortcuts(
       bindings: <ShortcutActivator, VoidCallback>{
@@ -187,43 +269,43 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         const SingleActivator(LogicalKeyboardKey.keyK, meta: true):
             _openCommandPalette,
         const SingleActivator(LogicalKeyboardKey.equal, control: true):
-            fontNotifier.increase,
+            increaseFontAndPersist,
         const SingleActivator(
           LogicalKeyboardKey.equal,
           control: true,
           shift: true,
-        ): fontNotifier.increase,
+        ): increaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.add, control: true):
-            fontNotifier.increase,
+            increaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.numpadAdd, control: true):
-            fontNotifier.increase,
+            increaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.equal, meta: true):
-            fontNotifier.increase,
+            increaseFontAndPersist,
         const SingleActivator(
           LogicalKeyboardKey.equal,
           meta: true,
           shift: true,
-        ): fontNotifier.increase,
+        ): increaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.add, meta: true):
-            fontNotifier.increase,
+            increaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.numpadAdd, meta: true):
-            fontNotifier.increase,
+            increaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.minus, control: true):
-            fontNotifier.decrease,
+            decreaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.numpadSubtract, control: true):
-            fontNotifier.decrease,
+            decreaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.minus, meta: true):
-            fontNotifier.decrease,
+            decreaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.numpadSubtract, meta: true):
-            fontNotifier.decrease,
+            decreaseFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.digit0, control: true):
-            fontNotifier.reset,
+            resetFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.numpad0, control: true):
-            fontNotifier.reset,
+            resetFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.digit0, meta: true):
-            fontNotifier.reset,
+            resetFontAndPersist,
         const SingleActivator(LogicalKeyboardKey.numpad0, meta: true):
-            fontNotifier.reset,
+            resetFontAndPersist,
         const SingleActivator(
           LogicalKeyboardKey.backslash,
           control: true,
@@ -235,7 +317,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       child: Focus(
         autofocus: true,
         child: Scaffold(
-          backgroundColor: colors.bgCanvas,
+          backgroundColor: colorScheme.surfaceContainer,
           body: Stack(
             children: [
               ExcludeFocus(
@@ -246,39 +328,29 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                     children: [
                       _WorkspaceTopBar(
                         onOpenCommandPalette: _openCommandPalette,
+                        onEnsureStudySection: () =>
+                            _selectSection(WorkspaceSection.study),
                       ),
                       Expanded(
-                        child: MultiSplitViewTheme(
-                          data: MultiSplitViewThemeData(
-                            dividerThickness: 1.0,
-                            dividerHandleBuffer: 3.0,
-                            dividerPainter: DividerPainters.background(
-                              color: colors.borderSubtle,
-                              highlightedColor: colors.accentNeutral,
-                              animationEnabled: false,
+                        child: Row(
+                          children: [
+                            _WorkspaceNavigationRail(
+                              isExpanded: _isRailExpanded,
+                              selectedIndex: _railSelectedIndex,
+                              onToggleExpand: () => setState(
+                                () => _isRailExpanded = !_isRailExpanded,
+                              ),
+                              onDestinationSelected: _onRailDestinationSelected,
                             ),
-                          ),
-                          child: MultiSplitView(
-                            axis: Axis.horizontal,
-                            controller: _splitController,
-                            onDividerDragEnd: (_) => _syncWeightsToProvider(),
-                            builder: (context, area) {
-                              final panelId = area.data as String;
-                              return _WorkspacePanelContainer(
-                                key: ValueKey('workspace_panel_$panelId'),
-                                panelId: panelId,
-                                canClose: panels.length > 1,
-                                onPickBibleFile: widget.onPickBibleFile,
-                                onPickCommentaryFile:
-                                    widget.onPickCommentaryFile,
-                                commentaryPanelBuilder:
-                                    widget.commentaryPanelBuilder,
-                                onPickDocumentFile: widget.onPickDocumentFile,
-                                pdfCanvasBuilder: widget.pdfCanvasBuilder,
-                                onPickSlideSavePath: widget.onPickSlideSavePath,
-                              );
-                            },
-                          ),
+                            VerticalDivider(
+                              width: 1,
+                              thickness: 1,
+                              color: colorScheme.outlineVariant,
+                            ),
+                            Expanded(
+                              child: _buildSectionBody(context, panels),
+                            ),
+                          ],
                         ),
                       ),
                     ],
@@ -297,19 +369,222 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
       ),
     );
   }
+
+  Widget _buildSectionBody(
+    BuildContext context,
+    List<WorkspacePanelConfig> panels,
+  ) {
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return switch (_activeSection) {
+      WorkspaceSection.study => MultiSplitViewTheme(
+        data: MultiSplitViewThemeData(
+          dividerThickness: 1.0,
+          dividerHandleBuffer: 3.0,
+          dividerPainter: DividerPainters.background(
+            color: colorScheme.outlineVariant,
+            highlightedColor: colorScheme.primary,
+            animationEnabled: false,
+          ),
+        ),
+        child: MultiSplitView(
+          axis: Axis.horizontal,
+          controller: _splitController,
+          onDividerDragEnd: (_) => _syncWeightsToProvider(),
+          builder: (context, area) {
+            final panelId = area.data as String;
+            return _WorkspacePanelContainer(
+              key: ValueKey('workspace_panel_$panelId'),
+              panelId: panelId,
+              canClose: panels.length > 1,
+              onPickBibleFile: widget.onPickBibleFile,
+              onPickCommentaryFile: widget.onPickCommentaryFile,
+              commentaryPanelBuilder: widget.commentaryPanelBuilder,
+              onPickDocumentFile: widget.onPickDocumentFile,
+              pdfCanvasBuilder: widget.pdfCanvasBuilder,
+              onPickSlideSavePath: widget.onPickSlideSavePath,
+            );
+          },
+        ),
+      ),
+      WorkspaceSection.bookmarks => _WorkspacePlaceholderView(
+        key: const ValueKey('workspace_bookmarks_placeholder'),
+        icon: Icons.bookmarks_outlined,
+        title: l10n.bookmarksPlaceholderTitle,
+        subtitle: l10n.bookmarksPlaceholderSubtitle,
+        badgeText: l10n.bookmarksPlaceholderBadge,
+        onBackToStudy: () => _selectSection(WorkspaceSection.study),
+      ),
+      WorkspaceSection.dictionary => _WorkspacePlaceholderView(
+        key: const ValueKey('workspace_dictionary_placeholder'),
+        icon: Icons.find_in_page_outlined,
+        title: l10n.dictionaryPlaceholderTitle,
+        subtitle: l10n.dictionaryPlaceholderSubtitle,
+        badgeText: l10n.dictionaryPlaceholderBadge,
+        onBackToStudy: () => _selectSection(WorkspaceSection.study),
+      ),
+      WorkspaceSection.settings =>
+        widget.settingsViewBuilder != null
+            ? widget.settingsViewBuilder!(context)
+            : const SettingsView(),
+    };
+  }
+}
+
+class _WorkspaceNavigationRail extends StatelessWidget {
+  final bool isExpanded;
+  final int selectedIndex;
+  final VoidCallback onToggleExpand;
+  final ValueChanged<int> onDestinationSelected;
+
+  const _WorkspaceNavigationRail({
+    required this.isExpanded,
+    required this.selectedIndex,
+    required this.onToggleExpand,
+    required this.onDestinationSelected,
+  });
+
+  NavigationRailDestination _buildDestination({
+    required String keyName,
+    required IconData icon,
+    required IconData selectedIcon,
+    required String label,
+  }) {
+    Widget wrapIcon(IconData iconData) {
+      final iconWidget = KeyedSubtree(
+        key: ValueKey(keyName),
+        child: Icon(iconData, size: 20),
+      );
+      if (isExpanded) {
+        return iconWidget;
+      }
+      return Tooltip(message: label, child: iconWidget);
+    }
+
+    return NavigationRailDestination(
+      icon: wrapIcon(icon),
+      selectedIcon: wrapIcon(selectedIcon),
+      label: Text(label),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return ColoredBox(
+      color: colorScheme.surfaceContainerLow,
+      child: LayoutBuilder(
+        builder: (context, constraints) {
+          return SingleChildScrollView(
+            child: ConstrainedBox(
+              constraints: BoxConstraints(minHeight: constraints.maxHeight),
+              child: IntrinsicHeight(
+                child: NavigationRail(
+                  key: const ValueKey('workspace_navigation_rail'),
+                  extended: isExpanded,
+                  minWidth: 64,
+                  minExtendedWidth: 196,
+                  selectedIndex: selectedIndex,
+                  labelType: NavigationRailLabelType.none,
+                  backgroundColor: colorScheme.surfaceContainerLow,
+                  indicatorColor: colorScheme.secondaryContainer,
+                  onDestinationSelected: onDestinationSelected,
+                  leading: Padding(
+                    padding: const EdgeInsets.only(top: 6, bottom: 8),
+                    child: Align(
+                      alignment: isExpanded
+                          ? Alignment.centerLeft
+                          : Alignment.center,
+                      child: Padding(
+                        padding: EdgeInsets.symmetric(
+                          horizontal: isExpanded ? 12 : 0,
+                        ),
+                        child: IconButton(
+                          key: const ValueKey('workspace_rail_toggle_button'),
+                          tooltip: isExpanded
+                              ? l10n.railToggleCollapse
+                              : l10n.railToggleExpand,
+                          onPressed: onToggleExpand,
+                          icon: Icon(
+                            isExpanded ? Icons.menu_open : Icons.menu,
+                            size: 20,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                  destinations: [
+                    _buildDestination(
+                      keyName: 'workspace_nav_study',
+                      icon: Icons.menu_book_outlined,
+                      selectedIcon: Icons.menu_book,
+                      label: l10n.navStudy,
+                    ),
+                    _buildDestination(
+                      keyName: 'workspace_nav_bookmarks',
+                      icon: Icons.bookmarks_outlined,
+                      selectedIcon: Icons.bookmarks,
+                      label: l10n.navBookmarks,
+                    ),
+                    _buildDestination(
+                      keyName: 'workspace_nav_sermons',
+                      icon: Icons.edit_note_outlined,
+                      selectedIcon: Icons.edit_note,
+                      label: l10n.navSermons,
+                    ),
+                    _buildDestination(
+                      keyName: 'workspace_nav_dictionary',
+                      icon: Icons.find_in_page_outlined,
+                      selectedIcon: Icons.find_in_page,
+                      label: l10n.navDictionary,
+                    ),
+                    _buildDestination(
+                      keyName: 'workspace_nav_sabbath_school',
+                      icon: Icons.auto_stories_outlined,
+                      selectedIcon: Icons.auto_stories,
+                      label: l10n.navSabbathSchool,
+                    ),
+                    _buildDestination(
+                      keyName: 'workspace_nav_modules',
+                      icon: Icons.extension_outlined,
+                      selectedIcon: Icons.extension,
+                      label: l10n.navModules,
+                    ),
+                    _buildDestination(
+                      keyName: 'workspace_nav_settings',
+                      icon: Icons.settings_outlined,
+                      selectedIcon: Icons.settings,
+                      label: l10n.navSettings,
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          );
+        },
+      ),
+    );
+  }
 }
 
 class _WorkspaceTopBar extends ConsumerWidget {
   final VoidCallback onOpenCommandPalette;
+  final VoidCallback onEnsureStudySection;
 
-  const _WorkspaceTopBar({required this.onOpenCommandPalette});
+  const _WorkspaceTopBar({
+    required this.onOpenCommandPalette,
+    required this.onEnsureStudySection,
+  });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.appColors;
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
-    final themeMode = ref.watch(themeModeProvider);
-    final isDark = themeMode == ThemeMode.dark;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     final fontSize = ref.watch(readingFontSizeProvider);
     final panelCount = ref.watch(
       workspacePanelsProvider.select((panels) => panels.length),
@@ -321,38 +596,39 @@ class _WorkspaceTopBar extends ConsumerWidget {
     final panelsNotifier = ref.read(workspacePanelsProvider.notifier);
 
     return Container(
-      constraints: const BoxConstraints(minHeight: 44),
+      constraints: const BoxConstraints(minHeight: 46),
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
       decoration: BoxDecoration(
-        color: colors.bgCanvas,
+        color: colorScheme.surfaceContainerLow,
         border: Border(
-          bottom: BorderSide(color: colors.borderSubtle, width: 1),
+          bottom: BorderSide(color: colorScheme.outlineVariant, width: 1),
         ),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           Text(
-            'Sela',
+            l10n.appName,
             style: textTheme.titleMedium?.copyWith(
-              fontSize: 14,
+              fontSize: 15,
               fontWeight: FontWeight.w600,
               letterSpacing: -0.2,
+              color: colorScheme.onSurface,
             ),
           ),
           const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
-              color: colors.bgElevated,
-              borderRadius: BorderRadius.circular(4),
-              border: Border.all(color: colors.borderSubtle, width: 1),
+              color: colorScheme.surfaceContainerHigh,
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: colorScheme.outlineVariant, width: 1),
             ),
             child: Text(
-              panelCount == 1 ? '1 panel' : '$panelCount paneles',
+              l10n.workspacePanelCount(panelCount),
               style: textTheme.labelSmall?.copyWith(
-                color: colors.textSecondary,
+                color: colorScheme.onSurfaceVariant,
                 fontSize: 11,
               ),
             ),
@@ -368,54 +644,66 @@ class _WorkspaceTopBar extends ConsumerWidget {
                 _TopBarCommandPaletteButton(onPressed: onOpenCommandPalette),
                 _TopBarActionButton(
                   key: const ValueKey('workspace_module_store_button'),
-                  tooltip: 'Gestor de descargas de módulos y repositorios',
+                  tooltip: l10n.modulesTooltip,
                   icon: Icons.download_outlined,
-                  label: 'Módulos',
+                  label: l10n.modulesAction,
                   onPressed: () => showModuleStoreDialog(context),
                 ),
                 _TopBarActionButton(
                   key: const ValueKey('workspace_add_bible_button'),
-                  tooltip: 'Agregar panel de Biblia paralela (Ctrl+\\)',
+                  tooltip: l10n.addBibleTooltip,
                   icon: Icons.add,
-                  label: 'Biblia',
-                  onPressed: () =>
-                      panelsNotifier.addPanel(WorkspacePanelType.bible),
+                  label: l10n.bibleAction,
+                  onPressed: () {
+                    panelsNotifier.addPanel(WorkspacePanelType.bible);
+                    onEnsureStudySection();
+                  },
                 ),
                 _TopBarActionButton(
                   key: const ValueKey('workspace_add_commentary_button'),
-                  tooltip: 'Agregar panel de Comentarios',
+                  tooltip: l10n.addCommentaryTooltip,
                   icon: Icons.add,
-                  label: 'Comentarios',
-                  onPressed: () =>
-                      panelsNotifier.addPanel(WorkspacePanelType.commentary),
+                  label: l10n.commentariesAction,
+                  onPressed: () {
+                    panelsNotifier.addPanel(WorkspacePanelType.commentary);
+                    onEnsureStudySection();
+                  },
                 ),
                 _TopBarActionButton(
                   key: const ValueKey('workspace_add_notes_button'),
-                  tooltip: 'Abrir panel de Notas y Sermones',
+                  tooltip: l10n.openNotesTooltip,
                   icon: Icons.add,
-                  label: 'Notas',
-                  onPressed: () => panelsNotifier.openOrFocusNotesPanel(),
+                  label: l10n.notesAction,
+                  onPressed: () {
+                    panelsNotifier.openOrFocusNotesPanel();
+                    onEnsureStudySection();
+                  },
                 ),
                 _TopBarActionButton(
                   key: const ValueKey('workspace_add_library_button'),
-                  tooltip: 'Abrir panel de Biblioteca (PDF / EPUB)',
+                  tooltip: l10n.openLibraryTooltip,
                   icon: Icons.add,
-                  label: 'Biblioteca',
-                  onPressed: () => panelsNotifier.openOrFocusLibraryPanel(),
+                  label: l10n.libraryAction,
+                  onPressed: () {
+                    panelsNotifier.openOrFocusLibraryPanel();
+                    onEnsureStudySection();
+                  },
                 ),
                 _TopBarActionButton(
                   key: const ValueKey('workspace_add_sabbath_school_button'),
-                  tooltip: 'Abrir panel de Escuela Sabática',
+                  tooltip: l10n.openSabbathSchoolTooltip,
                   icon: Icons.add,
-                  label: 'Esc. Sabática',
-                  onPressed: () =>
-                      panelsNotifier.openOrFocusSabbathSchoolPanel(),
+                  label: l10n.sabbathSchoolShortAction,
+                  onPressed: () {
+                    panelsNotifier.openOrFocusSabbathSchoolPanel();
+                    onEnsureStudySection();
+                  },
                 ),
-                _TopBarActionButton(
+                _TopBarTonalActionButton(
                   key: const ValueKey('workspace_pulpit_mode_button'),
-                  tooltip: 'Modo Púlpito (F11)',
+                  tooltip: l10n.pulpitTooltip,
                   icon: Icons.present_to_all_outlined,
-                  label: 'Púlpito',
+                  label: l10n.pulpitAction,
                   onPressed: () => unawaited(
                     ref.read(pulpitModeProvider.notifier).enterPulpitMode(),
                   ),
@@ -427,29 +715,47 @@ class _WorkspaceTopBar extends ConsumerWidget {
           _WorkspaceFontSizeGroup(
             canDecrease: canDecreaseFont,
             canIncrease: canIncreaseFont,
-            onDecrease: fontNotifier.decrease,
-            onIncrease: fontNotifier.increase,
+            onDecrease: () {
+              fontNotifier.decrease();
+              unawaited(
+                ref.read(settingsProvider.notifier).setFontSize(
+                  ref.read(readingFontSizeProvider),
+                  syncReadingProvider: false,
+                ),
+              );
+            },
+            onIncrease: () {
+              fontNotifier.increase();
+              unawaited(
+                ref.read(settingsProvider.notifier).setFontSize(
+                  ref.read(readingFontSizeProvider),
+                  syncReadingProvider: false,
+                ),
+              );
+            },
           ),
-          const SizedBox(width: 8),
-          Container(
-            width: 30,
-            height: 30,
-            decoration: BoxDecoration(
-              color: colors.bgSurface,
-              borderRadius: BorderRadius.circular(6),
-              border: Border.all(color: colors.borderSubtle, width: 1),
-            ),
-            child: IconButton(
-              key: const ValueKey('workspace_theme_toggle_button'),
-              tooltip: isDark ? 'Modo claro' : 'Modo oscuro',
-              onPressed: () => ref.read(themeModeProvider.notifier).toggle(),
+          const SizedBox(width: 6),
+          IconButton.filledTonal(
+            key: const ValueKey('workspace_theme_toggle_button'),
+            tooltip: isDark ? l10n.themeLightMode : l10n.themeDarkMode,
+            onPressed: () {
+              final nextMode = isDark ? ThemeMode.light : ThemeMode.dark;
+              unawaited(
+                ref.read(settingsProvider.notifier).setThemeMode(nextMode),
+              );
+            },
+            style: IconButton.styleFrom(
+              minimumSize: const Size(32, 32),
+              fixedSize: const Size(32, 32),
               padding: EdgeInsets.zero,
-              constraints: const BoxConstraints.tightFor(width: 30, height: 30),
-              iconSize: 16,
-              color: colors.textPrimary,
-              icon: Icon(
-                isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(8),
+                side: BorderSide(color: colorScheme.outlineVariant, width: 1),
               ),
+            ),
+            iconSize: 16,
+            icon: Icon(
+              isDark ? Icons.light_mode_outlined : Icons.dark_mode_outlined,
             ),
           ),
         ],
@@ -465,37 +771,38 @@ class _TopBarCommandPaletteButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
     return Tooltip(
-      message: 'Buscar o ir a cita bíblica (Ctrl+K)',
+      message: l10n.searchTooltip,
       child: SizedBox(
-        height: 30,
-        child: OutlinedButton(
+        height: 32,
+        child: FilledButton.tonal(
           key: const ValueKey('workspace_command_palette_button'),
           onPressed: onPressed,
-          style: OutlinedButton.styleFrom(
+          style: FilledButton.styleFrom(
             elevation: 0,
-            backgroundColor: colors.bgSurface,
-            foregroundColor: colors.textPrimary,
-            side: BorderSide(color: colors.borderSubtle, width: 1),
-            padding: const EdgeInsets.symmetric(horizontal: 8),
-            minimumSize: const Size(0, 30),
+            backgroundColor: colorScheme.surfaceContainerHigh,
+            foregroundColor: colorScheme.onSurface,
+            side: BorderSide(color: colorScheme.outlineVariant, width: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(0, 32),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
             ),
           ),
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(Icons.search, size: 14, color: colors.textSecondary),
+              Icon(Icons.search, size: 15, color: colorScheme.onSurfaceVariant),
               const SizedBox(width: 6),
               Text(
-                'Buscar',
+                l10n.searchAction,
                 style: textTheme.labelMedium?.copyWith(
                   fontSize: 12,
-                  color: colors.textPrimary,
+                  color: colorScheme.onSurface,
                   fontWeight: FontWeight.w500,
                 ),
               ),
@@ -503,15 +810,18 @@ class _TopBarCommandPaletteButton extends StatelessWidget {
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 1),
                 decoration: BoxDecoration(
-                  color: colors.bgElevated,
+                  color: colorScheme.surface,
                   borderRadius: BorderRadius.circular(4),
-                  border: Border.all(color: colors.borderSubtle, width: 1),
+                  border: Border.all(
+                    color: colorScheme.outlineVariant,
+                    width: 1,
+                  ),
                 ),
                 child: Text(
-                  'Ctrl+K',
+                  l10n.searchShortcut,
                   style: textTheme.labelSmall?.copyWith(
                     fontSize: 10,
-                    color: colors.textSecondary,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -539,23 +849,23 @@ class _TopBarActionButton extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return Tooltip(
       message: tooltip,
       child: SizedBox(
-        height: 30,
+        height: 32,
         child: OutlinedButton(
           onPressed: onPressed,
           style: OutlinedButton.styleFrom(
             elevation: 0,
-            backgroundColor: colors.bgSurface,
-            foregroundColor: colors.textPrimary,
-            side: BorderSide(color: colors.borderSubtle, width: 1),
-            padding: const EdgeInsets.symmetric(horizontal: 7),
-            minimumSize: const Size(0, 30),
+            backgroundColor: colorScheme.surface,
+            foregroundColor: colorScheme.onSurface,
+            side: BorderSide(color: colorScheme.outlineVariant, width: 1),
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            minimumSize: const Size(0, 32),
             shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(6),
+              borderRadius: BorderRadius.circular(8),
             ),
             textStyle: const TextStyle(
               fontFamily: 'Inter',
@@ -566,8 +876,61 @@ class _TopBarActionButton extends StatelessWidget {
           child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(icon, size: 13, color: colors.textSecondary),
+              Icon(icon, size: 14, color: colorScheme.onSurfaceVariant),
               const SizedBox(width: 4),
+              Text(label),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _TopBarTonalActionButton extends StatelessWidget {
+  final String tooltip;
+  final IconData icon;
+  final String label;
+  final VoidCallback onPressed;
+
+  const _TopBarTonalActionButton({
+    super.key,
+    required this.tooltip,
+    required this.icon,
+    required this.label,
+    required this.onPressed,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colorScheme = Theme.of(context).colorScheme;
+
+    return Tooltip(
+      message: tooltip,
+      child: SizedBox(
+        height: 32,
+        child: FilledButton.tonal(
+          onPressed: onPressed,
+          style: FilledButton.styleFrom(
+            elevation: 0,
+            backgroundColor: colorScheme.secondaryContainer,
+            foregroundColor: colorScheme.onSecondaryContainer,
+            padding: const EdgeInsets.symmetric(horizontal: 10),
+            minimumSize: const Size(0, 32),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(8),
+            ),
+            textStyle: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12,
+              fontWeight: FontWeight.w600,
+            ),
+          ),
+          child: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(icon, size: 14),
+              const SizedBox(width: 5),
               Text(label),
             ],
           ),
@@ -592,13 +955,16 @@ class _WorkspaceFontSizeGroup extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
     final buttonStyle = TextButton.styleFrom(
-      minimumSize: const Size(32, 28),
+      minimumSize: const Size(32, 30),
       padding: const EdgeInsets.symmetric(horizontal: 8),
       shape: const RoundedRectangleBorder(),
-      foregroundColor: colors.textPrimary,
-      disabledForegroundColor: colors.textSecondary.withValues(alpha: 0.4),
+      foregroundColor: colorScheme.onSurface,
+      disabledForegroundColor: colorScheme.onSurfaceVariant.withValues(
+        alpha: 0.4,
+      ),
       textStyle: const TextStyle(
         fontFamily: 'Inter',
         fontSize: 11,
@@ -607,26 +973,26 @@ class _WorkspaceFontSizeGroup extends StatelessWidget {
     );
 
     return Container(
-      height: 30,
+      height: 32,
       decoration: BoxDecoration(
-        color: colors.bgSurface,
-        borderRadius: BorderRadius.circular(6),
-        border: Border.all(color: colors.borderSubtle, width: 1),
+        color: colorScheme.surface,
+        borderRadius: BorderRadius.circular(8),
+        border: Border.all(color: colorScheme.outlineVariant, width: 1),
       ),
       child: Row(
         mainAxisSize: MainAxisSize.min,
         children: [
           Tooltip(
-            message: 'Reducir tamaño de fuente (Ctrl+-)',
+            message: l10n.fontDecreaseTooltip,
             child: TextButton(
               onPressed: canDecrease ? onDecrease : null,
               style: buttonStyle,
               child: const Text('A-'),
             ),
           ),
-          Container(width: 1, height: 16, color: colors.borderSubtle),
+          Container(width: 1, height: 18, color: colorScheme.outlineVariant),
           Tooltip(
-            message: 'Aumentar tamaño de fuente (Ctrl++)',
+            message: l10n.fontIncreaseTooltip,
             child: TextButton(
               onPressed: canIncrease ? onIncrease : null,
               style: buttonStyle,
@@ -668,10 +1034,10 @@ class _WorkspacePanelContainer extends ConsumerWidget {
       return const SizedBox.shrink();
     }
 
-    final colors = context.appColors;
+    final colorScheme = Theme.of(context).colorScheme;
 
     return ColoredBox(
-      color: colors.bgCanvas,
+      color: colorScheme.surface,
       child: Column(
         children: [
           _WorkspacePanelHeader(panel: panel, canClose: canClose),
@@ -724,7 +1090,8 @@ class _WorkspacePanelHeader extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.appColors;
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
     String? moduleShortName;
@@ -756,9 +1123,17 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       }
     }
 
+    final baseTitle = switch (panel.type) {
+      WorkspacePanelType.bible => l10n.panelBibleTitle,
+      WorkspacePanelType.commentary => l10n.panelCommentaryTitle,
+      WorkspacePanelType.notes => l10n.panelNotesTitle,
+      WorkspacePanelType.library => l10n.panelLibraryTitle,
+      WorkspacePanelType.sabbathSchool => l10n.panelSabbathSchoolTitle,
+    };
+
     final title = moduleShortName != null
-        ? '${panel.type.defaultTitle} · $moduleShortName'
-        : panel.type.defaultTitle;
+        ? '$baseTitle · $moduleShortName'
+        : baseTitle;
 
     final icon = switch (panel.type) {
       WorkspacePanelType.bible => Icons.menu_book_outlined,
@@ -773,14 +1148,14 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       width: double.infinity,
       padding: const EdgeInsets.symmetric(horizontal: 12),
       decoration: BoxDecoration(
-        color: colors.bgSurface,
+        color: colorScheme.surfaceContainerLow,
         border: Border(
-          bottom: BorderSide(color: colors.borderSubtle, width: 1),
+          bottom: BorderSide(color: colorScheme.outlineVariant, width: 1),
         ),
       ),
       child: Row(
         children: [
-          Icon(icon, size: 14, color: colors.textSecondary),
+          Icon(icon, size: 15, color: colorScheme.onSurfaceVariant),
           const SizedBox(width: 7),
           Expanded(
             child: Text(
@@ -788,7 +1163,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: textTheme.labelMedium?.copyWith(
-                color: colors.textPrimary,
+                color: colorScheme.onSurface,
                 fontWeight: FontWeight.w600,
               ),
             ),
@@ -798,7 +1173,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
           if (canClose) ...[
             const SizedBox(width: 4),
             Tooltip(
-              message: 'Cerrar panel',
+              message: l10n.closePanelTooltip,
               child: InkWell(
                 key: ValueKey('panel_close_button_${panel.id}'),
                 borderRadius: BorderRadius.circular(4),
@@ -810,7 +1185,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
                   child: Icon(
                     Icons.close,
                     size: 14,
-                    color: colors.textSecondary,
+                    color: colorScheme.onSurfaceVariant,
                   ),
                 ),
               ),
@@ -831,14 +1206,25 @@ class _LinkSetBadgeMenu extends ConsumerWidget {
     required this.currentLinkSet,
   });
 
+  String _localizedLinkSetLabel(AppLocalizations l10n, LinkSetId linkSet) =>
+      switch (linkSet) {
+        LinkSetId.none => l10n.linkSetNone,
+        LinkSetId.a => l10n.linkSetA,
+        LinkSetId.b => l10n.linkSetB,
+        LinkSetId.c => l10n.linkSetC,
+      };
+
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final colors = context.appColors;
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
     return PopupMenuButton<LinkSetId>(
       key: ValueKey('panel_link_set_badge_$panelId'),
-      tooltip: 'Enlace de panel: ${currentLinkSet.displayLabel}',
+      tooltip: l10n.panelLinkTooltip(
+        _localizedLinkSetLabel(l10n, currentLinkSet),
+      ),
       initialValue: currentLinkSet,
       padding: EdgeInsets.zero,
       elevation: 0,
@@ -858,7 +1244,7 @@ class _LinkSetBadgeMenu extends ConsumerWidget {
                 const SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    linkSet.displayLabel,
+                    _localizedLinkSetLabel(l10n, linkSet),
                     style: textTheme.bodyMedium?.copyWith(
                       fontWeight: linkSet == currentLinkSet
                           ? FontWeight.w600
@@ -867,7 +1253,7 @@ class _LinkSetBadgeMenu extends ConsumerWidget {
                   ),
                 ),
                 if (linkSet == currentLinkSet)
-                  Icon(Icons.check, size: 15, color: colors.accentNeutral),
+                  Icon(Icons.check, size: 15, color: colorScheme.primary),
               ],
             ),
           ),
@@ -887,27 +1273,26 @@ class _LinkSetCircleBadge extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final colors = context.appColors;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final colorScheme = Theme.of(context).colorScheme;
     final isLinked = linkSetId.isLinked;
 
     final backgroundColor = switch (linkSetId) {
-      LinkSetId.none => colors.bgElevated,
-      LinkSetId.a => colors.accentNeutral,
-      LinkSetId.b => colors.textSecondary,
-      LinkSetId.c => colors.bgSurface,
+      LinkSetId.none => colorScheme.surfaceContainerHigh,
+      LinkSetId.a => colorScheme.primary,
+      LinkSetId.b => colorScheme.secondary,
+      LinkSetId.c => colorScheme.surface,
     };
 
     final foregroundColor = switch (linkSetId) {
-      LinkSetId.none => colors.textSecondary,
-      LinkSetId.a => isDark ? colors.bgCanvas : colors.bgSurface,
-      LinkSetId.b => isDark ? colors.bgCanvas : colors.bgSurface,
-      LinkSetId.c => colors.textPrimary,
+      LinkSetId.none => colorScheme.onSurfaceVariant,
+      LinkSetId.a => colorScheme.onPrimary,
+      LinkSetId.b => colorScheme.onSecondary,
+      LinkSetId.c => colorScheme.primary,
     };
 
     final borderColor = switch (linkSetId) {
-      LinkSetId.c => colors.accentNeutral,
-      _ => isLinked ? backgroundColor : colors.borderSubtle,
+      LinkSetId.c => colorScheme.primary,
+      _ => isLinked ? backgroundColor : colorScheme.outlineVariant,
     };
 
     return Container(
@@ -932,3 +1317,111 @@ class _LinkSetCircleBadge extends StatelessWidget {
     );
   }
 }
+
+class _WorkspacePlaceholderView extends StatelessWidget {
+  final IconData icon;
+  final String title;
+  final String subtitle;
+  final String badgeText;
+  final VoidCallback onBackToStudy;
+
+  const _WorkspacePlaceholderView({
+    super.key,
+    required this.icon,
+    required this.title,
+    required this.subtitle,
+    required this.badgeText,
+    required this.onBackToStudy,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final l10n = context.l10n;
+    final colorScheme = Theme.of(context).colorScheme;
+    final textTheme = Theme.of(context).textTheme;
+
+    return ColoredBox(
+      color: colorScheme.surfaceContainer,
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 520),
+          child: Padding(
+            padding: const EdgeInsets.all(24),
+            child: Card(
+              child: Padding(
+                padding: const EdgeInsets.all(28),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 44,
+                          height: 44,
+                          decoration: BoxDecoration(
+                            color: colorScheme.secondaryContainer,
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: Icon(
+                            icon,
+                            size: 22,
+                            color: colorScheme.onSecondaryContainer,
+                          ),
+                        ),
+                        const SizedBox(width: 14),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(title, style: textTheme.titleLarge),
+                              const SizedBox(height: 4),
+                              Container(
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 8,
+                                  vertical: 2,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: colorScheme.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(6),
+                                  border: Border.all(
+                                    color: colorScheme.outlineVariant,
+                                    width: 1,
+                                  ),
+                                ),
+                                child: Text(
+                                  badgeText,
+                                  style: textTheme.labelSmall?.copyWith(
+                                    color: colorScheme.onSurfaceVariant,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      subtitle,
+                      style: textTheme.bodyMedium?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.tonalIcon(
+                      onPressed: onBackToStudy,
+                      icon: const Icon(Icons.arrow_back, size: 16),
+                      label: Text(l10n.backToStudy),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}
+

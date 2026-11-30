@@ -10,6 +10,7 @@ import 'api/notes.dart';
 import 'api/pulpit.dart';
 import 'api/registry.dart';
 import 'api/sabbath_school.dart';
+import 'api/settings.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -74,7 +75,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => 1345071524;
+  int get rustContentHash => -2066275297;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -124,6 +125,8 @@ abstract class RustLibApi extends BaseApi {
     required String title,
     required String markdownBody,
   });
+
+  Future<String> crateApiSettingsGetAllSettings();
 
   Future<List<BacklinkDto>> crateApiNotesGetBacklinksForVerse({
     required int bookNumber,
@@ -215,6 +218,11 @@ abstract class RustLibApi extends BaseApi {
   Future<List<SearchHitDto>> crateApiStudySearchGlobal({
     required String query,
     required SearchFiltersDto filters,
+  });
+
+  Future<void> crateApiSettingsSetSetting({
+    required String key,
+    required String valueJson,
   });
 
   Future<PreachingRecordDto> crateApiPulpitUpdatePreachingRecord({
@@ -527,6 +535,27 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
         debugName: "generate_sermon_slides_html",
         argNames: ["title", "markdownBody"],
       );
+
+  @override
+  Future<String> crateApiSettingsGetAllSettings() {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          return wire.wire__crate__api__settings__get_all_settings(port_);
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_String,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSettingsGetAllSettingsConstMeta,
+        argValues: [],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsGetAllSettingsConstMeta =>
+      const TaskConstMeta(debugName: "get_all_settings", argNames: []);
 
   @override
   Future<List<BacklinkDto>> crateApiNotesGetBacklinksForVerse({
@@ -1171,6 +1200,38 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   TaskConstMeta get kCrateApiStudySearchGlobalConstMeta => const TaskConstMeta(
     debugName: "search_global",
     argNames: ["query", "filters"],
+  );
+
+  @override
+  Future<void> crateApiSettingsSetSetting({
+    required String key,
+    required String valueJson,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(key);
+          var arg1 = cst_encode_String(valueJson);
+          return wire.wire__crate__api__settings__set_setting(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_unit,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiSettingsSetSettingConstMeta,
+        argValues: [key, valueJson],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiSettingsSetSettingConstMeta => const TaskConstMeta(
+    debugName: "set_setting",
+    argNames: ["key", "valueJson"],
   );
 
   @override

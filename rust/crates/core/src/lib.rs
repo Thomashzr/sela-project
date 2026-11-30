@@ -59,8 +59,18 @@ pub use search::{
 };
 pub use state::AppState;
 pub use storage::{
-    check_sqlite_health, get_highlights_for_chapter, open_user_db, remove_highlight,
-    upsert_highlight, HighlightBadge, HighlightRecord, ModuleSummary, VALID_HIGHLIGHT_CATEGORIES,
+    check_sqlite_health, default_settings_map, get_all_settings, get_all_settings_in_conn,
+    get_highlights_for_chapter, open_user_db, remove_highlight, set_setting, set_setting_in_conn,
+    upsert_highlight, validate_setting_key, HighlightBadge, HighlightRecord, ModuleSummary,
+    DEFAULT_DICTIONARY_OPEN_MODE, DEFAULT_EDITOR_AUTOSAVE_MS,
+    DEFAULT_READING_COMMENTARY_SCROLL_SYNC, DEFAULT_READING_DEFAULT_BIBLE_ID,
+    DEFAULT_READING_FONT_FAMILY, DEFAULT_READING_FONT_SIZE, DEFAULT_READING_LINE_HEIGHT,
+    DEFAULT_UI_LOCALE, DEFAULT_UI_SEED_COLOR, DEFAULT_UI_THEME_MODE,
+    SETTING_DICTIONARY_OPEN_MODE, SETTING_EDITOR_AUTOSAVE_MS,
+    SETTING_READING_COMMENTARY_SCROLL_SYNC, SETTING_READING_DEFAULT_BIBLE_ID,
+    SETTING_READING_FONT_FAMILY, SETTING_READING_FONT_SIZE, SETTING_READING_LINE_HEIGHT,
+    SETTING_UI_LOCALE, SETTING_UI_SEED_COLOR, SETTING_UI_THEME_MODE, VALID_DICTIONARY_OPEN_MODES,
+    VALID_FONT_FAMILIES, VALID_HIGHLIGHT_CATEGORIES, VALID_LOCALES, VALID_THEME_MODES,
 };
 
 /// Versión actual del motor `sela_core`.

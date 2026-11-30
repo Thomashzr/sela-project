@@ -13,6 +13,7 @@ import 'api/notes.dart';
 import 'api/pulpit.dart';
 import 'api/registry.dart';
 import 'api/sabbath_school.dart';
+import 'api/settings.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -1110,6 +1111,9 @@ class RustLibWire implements BaseWire {
     markdown_body,
   );
 
+  void wire__crate__api__settings__get_all_settings(NativePortType port_) =>
+      wasmModule.wire__crate__api__settings__get_all_settings(port_);
+
   void wire__crate__api__notes__get_backlinks_for_verse(
     NativePortType port_,
     int book_number,
@@ -1295,6 +1299,16 @@ class RustLibWire implements BaseWire {
     JSAny filters,
   ) => wasmModule.wire__crate__api__study__search_global(port_, query, filters);
 
+  void wire__crate__api__settings__set_setting(
+    NativePortType port_,
+    String key,
+    String value_json,
+  ) => wasmModule.wire__crate__api__settings__set_setting(
+    port_,
+    key,
+    value_json,
+  );
+
   void wire__crate__api__pulpit__update_preaching_record(
     NativePortType port_,
     JSAny id,
@@ -1384,6 +1398,10 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     NativePortType port_,
     String title,
     String markdown_body,
+  );
+
+  external void wire__crate__api__settings__get_all_settings(
+    NativePortType port_,
   );
 
   external void wire__crate__api__notes__get_backlinks_for_verse(
@@ -1513,6 +1531,12 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     NativePortType port_,
     String query,
     JSAny filters,
+  );
+
+  external void wire__crate__api__settings__set_setting(
+    NativePortType port_,
+    String key,
+    String value_json,
   );
 
   external void wire__crate__api__pulpit__update_preaching_record(

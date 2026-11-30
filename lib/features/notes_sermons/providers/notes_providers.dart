@@ -8,6 +8,7 @@ import '../../../src/rust/api/notes.dart'
     show BacklinkDto, CitationResolutionDto, NoteDetailDto, NoteSummaryDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 
 /// Firma de función para listar notas indexadas en `user_data.sqlite3`.
 typedef ListNotesFn = Future<List<NoteSummaryDto>> Function({String? noteType});
@@ -590,13 +591,19 @@ class NoteEditorController extends Notifier<NoteEditorState> {
   }
 
   Future<String> _resolveDefaultBibleId() async {
+    final preferredId = ref.read(settingsProvider).defaultBibleId;
     final cached = ref.read(bibleModulesProvider).value;
     if (cached != null) {
-      return cached.isNotEmpty ? cached.first.id : '';
+      return pickPreferredBibleModuleId(cached, defaultBibleId: preferredId) ??
+          '';
     }
     try {
       final modules = await ref.read(bibleModulesProvider.future);
-      return modules.isNotEmpty ? modules.first.id : '';
+      return pickPreferredBibleModuleId(
+            modules,
+            defaultBibleId: preferredId,
+          ) ??
+          '';
     } catch (_) {
       return '';
     }
@@ -608,7 +615,8 @@ class NoteEditorController extends Notifier<NoteEditorState> {
     if (_inFlightSave != null) {
       _dirtyWhileSaving = true;
     }
-    _debounceTimer = Timer(autoSaveDebounce, () {
+    final autosaveMs = ref.read(settingsProvider).autosaveMs;
+    _debounceTimer = Timer(Duration(milliseconds: autosaveMs), () {
       _debounceTimer = null;
       unawaited(saveNow());
     });

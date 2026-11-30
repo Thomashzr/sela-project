@@ -334,7 +334,10 @@ void main() {
           verseNumberWidget.style?.fontFeatures,
           contains(const FontFeature.tabularFigures()),
         );
-        expect(verseNumberWidget.style?.color, AppColors.light.textSecondary);
+        expect(
+          verseNumberWidget.style?.color,
+          AppTheme.light().extension<AppColors>()!.textSecondary,
+        );
       },
     );
 
@@ -495,7 +498,10 @@ void main() {
 
       expect(container.read(themeModeProvider), ThemeMode.dark);
       final scaffold = tester.widget<Scaffold>(find.byType(Scaffold));
-      expect(scaffold.backgroundColor, AppColors.dark.bgCanvas);
+      expect(
+        scaffold.backgroundColor,
+        AppTheme.dark().extension<AppColors>()!.bgCanvas,
+      );
     });
 
     testWidgets(

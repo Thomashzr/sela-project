@@ -5,4 +5,5 @@ pub mod notes;
 pub mod pulpit;
 pub mod registry;
 pub mod sabbath_school;
+pub mod settings;
 pub mod study;

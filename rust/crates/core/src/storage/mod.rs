@@ -1,4 +1,5 @@
 pub mod highlights;
+pub mod settings;
 pub mod user_db;
 
 use rusqlite::{params, Connection};
@@ -10,6 +11,21 @@ pub use highlights::{
     get_highlights_for_chapter, get_highlights_for_chapter_in_conn, remove_highlight,
     remove_highlight_in_conn, upsert_highlight, upsert_highlight_in_conn, validate_color_hex,
     validate_highlight_category, HighlightRecord, VALID_HIGHLIGHT_CATEGORIES,
+};
+pub use settings::{
+    default_settings_map, get_all_settings, get_all_settings_in_conn, set_setting,
+    set_setting_in_conn, validate_setting_key, DEFAULT_DICTIONARY_OPEN_MODE,
+    DEFAULT_EDITOR_AUTOSAVE_MS, DEFAULT_READING_COMMENTARY_SCROLL_SYNC,
+    DEFAULT_READING_DEFAULT_BIBLE_ID, DEFAULT_READING_FONT_FAMILY, DEFAULT_READING_FONT_SIZE,
+    DEFAULT_READING_LINE_HEIGHT, DEFAULT_UI_LOCALE, DEFAULT_UI_SEED_COLOR, DEFAULT_UI_THEME_MODE,
+    MAX_EDITOR_AUTOSAVE_MS, MAX_READING_FONT_SIZE, MAX_READING_LINE_HEIGHT, MAX_SETTING_KEY_LEN,
+    MAX_SETTING_VALUE_BYTES, MIN_EDITOR_AUTOSAVE_MS, MIN_READING_FONT_SIZE,
+    MIN_READING_LINE_HEIGHT,
+    SETTING_DICTIONARY_OPEN_MODE, SETTING_EDITOR_AUTOSAVE_MS,
+    SETTING_READING_COMMENTARY_SCROLL_SYNC, SETTING_READING_DEFAULT_BIBLE_ID,
+    SETTING_READING_FONT_FAMILY, SETTING_READING_FONT_SIZE, SETTING_READING_LINE_HEIGHT,
+    SETTING_UI_LOCALE, SETTING_UI_SEED_COLOR, SETTING_UI_THEME_MODE, VALID_DICTIONARY_OPEN_MODES,
+    VALID_FONT_FAMILIES, VALID_LOCALES, VALID_THEME_MODES,
 };
 pub use user_db::{
     get_chapter_highlights, get_module_by_hash, get_module_by_id, insert_or_update_module,

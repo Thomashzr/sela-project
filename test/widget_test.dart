@@ -7,6 +7,8 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:sela/app/sela_app.dart';
 import 'package:sela/app/theme/app_theme.dart';
 import 'package:sela/app/theme/theme_provider.dart';
+import 'package:sela/l10n/app_localizations_en.dart';
+import 'package:sela/l10n/app_localizations_es.dart';
 import 'package:sela/features/bible_reader/providers/bible_providers.dart';
 import 'package:sela/features/bible_reader/widgets/bible_reader_view.dart';
 import 'package:sela/features/commentary/providers/commentary_providers.dart';
@@ -61,7 +63,7 @@ void main() {
     });
 
     test(
-      'AppTheme.light() y dark() usan Material 3 neutro con elevation 0',
+      'AppTheme.light() y dark() usan Material 3 con ColorScheme.fromSeed y elevation 0',
       () {
         final lightTheme = AppTheme.light();
         final darkTheme = AppTheme.dark();
@@ -75,16 +77,71 @@ void main() {
         expect(lightTheme.cardTheme.elevation, 0);
         expect(lightTheme.dialogTheme.elevation, 0);
         expect(lightTheme.popupMenuTheme.elevation, 0);
+        expect(lightTheme.navigationRailTheme.elevation, 0);
 
         expect(darkTheme.appBarTheme.elevation, 0);
         expect(darkTheme.cardTheme.elevation, 0);
         expect(darkTheme.dialogTheme.elevation, 0);
         expect(darkTheme.popupMenuTheme.elevation, 0);
+        expect(darkTheme.navigationRailTheme.elevation, 0);
 
-        expect(lightTheme.extension<AppColors>(), AppColors.light);
-        expect(darkTheme.extension<AppColors>(), AppColors.dark);
+        expect(
+          lightTheme.navigationRailTheme.backgroundColor,
+          lightTheme.colorScheme.surfaceContainerLow,
+        );
+        expect(
+          lightTheme.navigationRailTheme.indicatorColor,
+          lightTheme.colorScheme.secondaryContainer,
+        );
+        expect(
+          lightTheme.cardTheme.color,
+          lightTheme.colorScheme.surfaceContainerHigh,
+        );
+        expect(
+          lightTheme.dialogTheme.backgroundColor,
+          lightTheme.colorScheme.surfaceContainerHigh,
+        );
+
+        expect(
+          lightTheme.extension<AppColors>(),
+          AppColors.fromColorScheme(lightTheme.colorScheme),
+        );
+        expect(
+          darkTheme.extension<AppColors>(),
+          AppColors.fromColorScheme(darkTheme.colorScheme),
+        );
+
+        final sageTheme = AppTheme.light(seedColor: SelaColorPreset.sage.color);
+        expect(
+          sageTheme.colorScheme.primary,
+          isNot(lightTheme.colorScheme.primary),
+        );
       },
     );
+
+    test('SelaColorPreset define los 7 presets sobrios y parseSeedColor funciona', () {
+      expect(SelaColorPreset.values, hasLength(7));
+      expect(SelaColorPreset.indigo.hex, '#3F51B5');
+      expect(SelaColorPreset.indigo.color, defaultSeedColor);
+      expect(SelaColorPreset.sage.hex, '#4A7C59');
+      expect(SelaColorPreset.terracotta.hex, '#B85D43');
+      expect(SelaColorPreset.slate.hex, '#475569');
+      expect(SelaColorPreset.deepBlue.hex, '#1E40AF');
+      expect(SelaColorPreset.amber.hex, '#B45309');
+      expect(SelaColorPreset.graphite.hex, '#52525B');
+
+      expect(parseSeedColor('#4A7C59'), const Color(0xFF4A7C59));
+      expect(parseSeedColor('b85d43'), const Color(0xFFB85D43));
+      expect(parseSeedColor('0xFF1E40AF'), const Color(0xFF1E40AF));
+      expect(parseSeedColor('invalid-hex'), defaultSeedColor);
+
+      final es = AppLocalizationsEs();
+      final en = AppLocalizationsEn();
+      expect(SelaColorPreset.indigo.localizedLabel(es), 'Índigo');
+      expect(SelaColorPreset.indigo.localizedLabel(en), 'Indigo');
+      expect(SelaColorPreset.sage.localizedLabel(es), 'Salvia');
+      expect(SelaColorPreset.sage.localizedLabel(en), 'Sage');
+    });
   });
 
   group('DiagnosticsScreen', () {
@@ -146,7 +203,10 @@ void main() {
 
       final scaffoldTheme = Theme.of(tester.element(find.byType(Scaffold)));
       expect(scaffoldTheme.brightness, Brightness.dark);
-      expect(scaffoldTheme.extension<AppColors>(), AppColors.dark);
+      expect(
+        scaffoldTheme.extension<AppColors>(),
+        AppColors.fromColorScheme(scaffoldTheme.colorScheme),
+      );
     });
 
     testWidgets('maneja estado de carga y error con reintento', (

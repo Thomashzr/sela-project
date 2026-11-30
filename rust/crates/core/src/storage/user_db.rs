@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 8;
+pub const CURRENT_SCHEMA_VERSION: i32 = 9;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -142,6 +142,14 @@ CREATE TABLE IF NOT EXISTS preaching_history (
     duration_mins   INTEGER
 );
 CREATE INDEX IF NOT EXISTS idx_preaching_note ON preaching_history(note_id);
+"#;
+
+const MIGRATION_V9_SQL: &str = r#"
+CREATE TABLE IF NOT EXISTS app_settings (
+    key             TEXT PRIMARY KEY,
+    value_json      TEXT NOT NULL,
+    updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+);
 "#;
 
 /// Resumen público de un módulo instalado, alineado con `ModuleSummary` en `ffi_contracts.md`.
@@ -290,6 +298,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
     if current_version < 8 {
         migrate_to_v8(conn)?;
         debug!("Migración v8 aplicada en user_data.sqlite3 (repositorios públicos eBible/MyBible)");
+    }
+
+    if current_version < 9 {
+        let tx = conn.transaction()?;
+        tx.execute_batch(MIGRATION_V9_SQL)?;
+        tx.execute_batch("PRAGMA user_version = 9;")?;
+        tx.commit()?;
+        debug!("Migración v9 aplicada en user_data.sqlite3 (app_settings)");
     }
 
     Ok(())
@@ -588,6 +604,7 @@ mod tests {
             "document_chunks",
             "sabbath_school_quarterlies",
             "preaching_history",
+            "app_settings",
         ] {
             let exists: i64 = conn
                 .query_row(
@@ -1120,5 +1137,64 @@ mod tests {
         assert_eq!(sources2[0].source_format, "sela_v1");
         assert_eq!(sources2[1].id, "public_tkju_mybible");
         assert_eq!(sources2[2].id, "public_pearl_mybible");
+    }
+
+    #[test]
+    fn migration_v9_creates_app_settings_table_idempotently() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(PRAGMAS_SQL).unwrap();
+
+        // Simular una base existente en v8 (sin la tabla app_settings).
+        conn.execute_batch("PRAGMA user_version = 8;").unwrap();
+
+        migrate_user_db(&mut conn).unwrap();
+
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+
+        let table_exists: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE type = 'table' AND name = 'app_settings'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(table_exists, 1);
+
+        // Insertar un ajuste y comprobar que `updated_at` se completa automáticamente.
+        conn.execute(
+            "INSERT INTO app_settings (key, value_json) VALUES (?1, ?2)",
+            params!["ui.theme_mode", "\"dark\""],
+        )
+        .unwrap();
+
+        let (stored_value, updated_at): (String, String) = conn
+            .query_row(
+                "SELECT value_json, updated_at FROM app_settings WHERE key = ?1",
+                params!["ui.theme_mode"],
+                |r| Ok((r.get(0)?, r.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(stored_value, "\"dark\"");
+        assert!(!updated_at.trim().is_empty());
+
+        // Ejecutar migrate_user_db de nuevo debe ser idempotente y preservar datos existentes.
+        migrate_user_db(&mut conn).unwrap();
+
+        let version_after: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version_after, CURRENT_SCHEMA_VERSION);
+
+        let preserved: String = conn
+            .query_row(
+                "SELECT value_json FROM app_settings WHERE key = ?1",
+                params!["ui.theme_mode"],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(preserved, "\"dark\"");
     }
 }

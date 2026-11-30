@@ -253,7 +253,7 @@ void main() {
         expect(splitTheme.data.dividerHandleBuffer, greaterThan(0));
         expect(
           splitTheme.data.dividerPainter?.backgroundColor,
-          AppColors.light.borderSubtle,
+          AppTheme.light().colorScheme.outlineVariant,
         );
 
         expect(find.text('Biblia · RV1960'), findsOneWidget);
@@ -599,5 +599,93 @@ void main() {
       expect(find.text('Génesis 1'), findsOneWidget);
       expect(find.text('Génesis 1:1'), findsOneWidget);
     });
+
+    testWidgets(
+      'NavigationRail colapsable navega entre secciones M3, cambia idioma ES/EN y preset de color',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester, size: const Size(1280, 800));
+
+        await tester.pumpWidget(buildWorkspaceHost());
+        await tester.pumpAndSettle();
+
+        final railFinder = find.byKey(
+          const ValueKey('workspace_navigation_rail'),
+        );
+        expect(railFinder, findsOneWidget);
+        expect(tester.widget<NavigationRail>(railFinder).extended, isFalse);
+
+        // Expandir NavigationRail muestra etiquetas localizadas en español.
+        await tester.tap(
+          find.byKey(const ValueKey('workspace_rail_toggle_button')),
+        );
+        await tester.pumpAndSettle();
+        expect(tester.widget<NavigationRail>(railFinder).extended, isTrue);
+        expect(find.text('Favoritos'), findsOneWidget);
+        expect(find.text('Diccionario'), findsOneWidget);
+        expect(find.text('Configuración'), findsOneWidget);
+
+        // Navegar a Favoritos y Resaltados y volver al Estudio.
+        await tester.tap(find.byKey(const ValueKey('workspace_nav_bookmarks')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('workspace_bookmarks_placeholder')),
+          findsOneWidget,
+        );
+        expect(find.text('Favoritos y Resaltados'), findsOneWidget);
+
+        await tester.tap(find.text('Volver al estudio'));
+        await tester.pumpAndSettle();
+        expect(find.byType(MultiSplitView), findsOneWidget);
+
+        // Navegar a Diccionario.
+        await tester.tap(find.byKey(const ValueKey('workspace_nav_dictionary')));
+        await tester.pumpAndSettle();
+        expect(
+          find.byKey(const ValueKey('workspace_dictionary_placeholder')),
+          findsOneWidget,
+        );
+
+        // Navegar a Configuración, cambiar idioma a Inglés y preset a Salvia.
+        await tester.tap(find.byKey(const ValueKey('workspace_nav_settings')));
+        await tester.pumpAndSettle();
+        expect(find.byKey(const ValueKey('settings_view')), findsOneWidget);
+
+        await tester.ensureVisible(find.text('Inglés'));
+        await tester.tap(find.text('Inglés'));
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(WorkspaceShell)),
+        );
+        expect(container.read(appLocaleProvider), const Locale('en'));
+        expect(find.text('Settings'), findsWidgets);
+        expect(find.text('2 panels'), findsOneWidget);
+
+        await tester.ensureVisible(
+          find.byKey(const ValueKey('settings_seed_preset_sage')),
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('settings_seed_preset_sage')),
+        );
+        await tester.pumpAndSettle();
+        expect(container.read(seedColorProvider), SelaColorPreset.sage.color);
+
+        // Volver al estudio verifica títulos de paneles en inglés.
+        await tester.tap(find.byKey(const ValueKey('workspace_nav_study')));
+        await tester.pumpAndSettle();
+        expect(find.text('Bible · RV1960'), findsOneWidget);
+        expect(
+          find.descendant(
+            of: find.byKey(
+              const ValueKey(
+                'workspace_panel_${WorkspacePanelsNotifier.defaultCommentaryPanelId}',
+              ),
+            ),
+            matching: find.text('Commentaries'),
+          ),
+          findsOneWidget,
+        );
+      },
+    );
   });
 }

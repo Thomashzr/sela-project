@@ -1581,34 +1581,40 @@ class _NoteTypeSegmentedControl extends StatelessWidget {
         border: Border.all(color: colors.borderSubtle, width: 1),
       ),
       padding: const EdgeInsets.all(2),
-      child: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          for (final type in NoteTypes.values)
-            InkWell(
-              key: ValueKey('notes_type_option_$type'),
-              borderRadius: BorderRadius.circular(4),
-              onTap: () => onSelect(type),
-              child: Container(
-                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
-                decoration: BoxDecoration(
-                  color: selectedType == type
-                      ? colors.accentNeutral
-                      : Colors.transparent,
-                  borderRadius: BorderRadius.circular(4),
-                ),
-                child: Text(
-                  NoteTypes.label(type),
-                  style: textTheme.labelSmall?.copyWith(
-                    fontSize: 11,
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            for (final type in NoteTypes.values)
+              InkWell(
+                key: ValueKey('notes_type_option_$type'),
+                borderRadius: BorderRadius.circular(4),
+                onTap: () => onSelect(type),
+                child: Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 8,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
                     color: selectedType == type
-                        ? (isDark ? colors.bgCanvas : colors.bgSurface)
-                        : colors.textSecondary,
+                        ? colors.accentNeutral
+                        : Colors.transparent,
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: Text(
+                    NoteTypes.label(type),
+                    style: textTheme.labelSmall?.copyWith(
+                      fontSize: 11,
+                      color: selectedType == type
+                          ? (isDark ? colors.bgCanvas : colors.bgSurface)
+                          : colors.textSecondary,
+                    ),
                   ),
                 ),
               ),
-            ),
-        ],
+          ],
+        ),
       ),
     );
   }

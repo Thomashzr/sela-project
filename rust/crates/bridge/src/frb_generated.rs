@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = 1345071524;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -2066275297;
 
 // Section: executor
 
@@ -282,6 +282,28 @@ fn wire__crate__api__pulpit__generate_sermon_slides_html_impl(
                             api_markdown_body,
                         )
                         .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__settings__get_all_settings_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "get_all_settings",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::settings::get_all_settings().await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -899,6 +921,33 @@ fn wire__crate__api__study__search_global_impl(
                     (move || async move {
                         let output_ok =
                             crate::api::study::search_global(api_query, api_filters).await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__settings__set_setting_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    key: impl CstDecode<String>,
+    value_json: impl CstDecode<String>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "set_setting",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_key = key.cst_decode();
+            let api_value_json = value_json.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::settings::set_setting(api_key, api_value_json).await?;
                         std::result::Result::Ok(output_ok)
                     })()
                     .await,
@@ -3517,6 +3566,11 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__settings__get_all_settings(port_: i64) {
+        wire__crate__api__settings__get_all_settings_impl(port_)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_sela_wire__crate__api__notes__get_backlinks_for_verse(
         port_: i64,
         book_number: i32,
@@ -3729,6 +3783,15 @@ mod io {
         filters: *mut wire_cst_search_filters_dto,
     ) {
         wire__crate__api__study__search_global_impl(port_, query, filters)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__settings__set_setting(
+        port_: i64,
+        key: *mut wire_cst_list_prim_u_8_strict,
+        value_json: *mut wire_cst_list_prim_u_8_strict,
+    ) {
+        wire__crate__api__settings__set_setting_impl(port_, key, value_json)
     }
 
     #[unsafe(no_mangle)]
@@ -5075,6 +5138,13 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__settings__get_all_settings(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+    ) {
+        wire__crate__api__settings__get_all_settings_impl(port_)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__notes__get_backlinks_for_verse(
         port_: flutter_rust_bridge::for_generated::MessagePort,
         book_number: i32,
@@ -5289,6 +5359,15 @@ mod web {
         filters: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
     ) {
         wire__crate__api__study__search_global_impl(port_, query, filters)
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__settings__set_setting(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        key: String,
+        value_json: String,
+    ) {
+        wire__crate__api__settings__set_setting_impl(port_, key, value_json)
     }
 
     #[wasm_bindgen]

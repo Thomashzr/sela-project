@@ -10,6 +10,7 @@ import 'api/notes.dart';
 import 'api/pulpit.dart';
 import 'api/registry.dart';
 import 'api/sabbath_school.dart';
+import 'api/settings.dart';
 import 'api/study.dart';
 
 import 'dart:async';
@@ -1398,6 +1399,18 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__settings__get_all_settings(int port_) {
+    return _wire__crate__api__settings__get_all_settings(port_);
+  }
+
+  late final _wire__crate__api__settings__get_all_settingsPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Int64)>>(
+        'frbgen_sela_wire__crate__api__settings__get_all_settings',
+      );
+  late final _wire__crate__api__settings__get_all_settings =
+      _wire__crate__api__settings__get_all_settingsPtr
+          .asFunction<void Function(int)>();
+
   void wire__crate__api__notes__get_backlinks_for_verse(
     int port_,
     int book_number,
@@ -1981,6 +1994,34 @@ class RustLibWire implements BaseWire {
               int,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_search_filters_dto>,
+            )
+          >();
+
+  void wire__crate__api__settings__set_setting(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> key,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> value_json,
+  ) {
+    return _wire__crate__api__settings__set_setting(port_, key, value_json);
+  }
+
+  late final _wire__crate__api__settings__set_settingPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__settings__set_setting');
+  late final _wire__crate__api__settings__set_setting =
+      _wire__crate__api__settings__set_settingPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
             )
           >();
 
