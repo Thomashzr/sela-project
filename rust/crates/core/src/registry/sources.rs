@@ -4,46 +4,57 @@ use uuid::Uuid;
 
 use crate::error::{CoreError, CoreResult};
 use crate::registry::{
-    validate_http_url, validate_source_format, ModuleSource, DEFAULT_PUBLIC_SOURCE_FORMAT,
-    DEFAULT_PUBLIC_SOURCE_ID, DEFAULT_PUBLIC_SOURCE_NAME, DEFAULT_PUBLIC_SOURCE_URL,
+    validate_http_url, validate_source_format, ModuleSource, DEFAULT_PUBLIC_SOURCES,
 };
 use crate::state::AppState;
 
-/// Inserta de forma idempotente el repositorio oficial de dominio público por defecto.
+/// Inserta de forma idempotente todos los repositorios públicos precargados (dominio público / libres).
 pub fn ensure_default_module_source(conn: &Connection) -> CoreResult<()> {
-    conn.execute(
+    let mut stmt = conn.prepare(
         r#"
         INSERT OR IGNORE INTO module_sources (id, name, url, source_format, enabled)
         VALUES (?1, ?2, ?3, ?4, 1)
         "#,
-        params![
-            DEFAULT_PUBLIC_SOURCE_ID,
-            DEFAULT_PUBLIC_SOURCE_NAME,
-            DEFAULT_PUBLIC_SOURCE_URL,
-            DEFAULT_PUBLIC_SOURCE_FORMAT,
-        ],
     )?;
+    for source in DEFAULT_PUBLIC_SOURCES {
+        stmt.execute(params![
+            source.id,
+            source.name,
+            source.url,
+            source.source_format,
+        ])?;
+    }
     Ok(())
 }
 
 /// Lista todos los repositorios registrados usando una conexión abierta a `user_data.sqlite3`.
+///
+/// Ordena primero las fuentes públicas precargadas según el orden de `DEFAULT_PUBLIC_SOURCES`
+/// y a continuación las fuentes personalizadas del usuario.
 pub fn list_module_sources_in_conn(conn: &Connection) -> CoreResult<Vec<ModuleSource>> {
     let mut stmt = conn.prepare(
         r#"
         SELECT id, name, url, source_format, enabled, last_synced_at
         FROM module_sources
         ORDER BY
-            CASE WHEN id = ?1 THEN 0 ELSE 1 END ASC,
             created_at ASC,
             name COLLATE NOCASE ASC
         "#,
     )?;
 
-    let rows = stmt.query_map(params![DEFAULT_PUBLIC_SOURCE_ID], map_module_source_row)?;
+    let rows = stmt.query_map([], map_module_source_row)?;
     let mut sources = Vec::new();
     for row in rows {
         sources.push(row?);
     }
+
+    sources.sort_by_key(|src| {
+        DEFAULT_PUBLIC_SOURCES
+            .iter()
+            .position(|default_src| default_src.id == src.id)
+            .unwrap_or(DEFAULT_PUBLIC_SOURCES.len())
+    });
+
     Ok(sources)
 }
 
@@ -207,6 +218,7 @@ fn map_module_source_row(row: &rusqlite::Row<'_>) -> rusqlite::Result<ModuleSour
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::registry::{DEFAULT_PUBLIC_SOURCE_FORMAT, DEFAULT_PUBLIC_SOURCE_ID};
     use crate::storage::open_in_memory_user_db;
     use tempfile::tempdir;
 
@@ -215,16 +227,24 @@ mod tests {
         let conn = open_in_memory_user_db().unwrap();
 
         let initial = list_module_sources_in_conn(&conn).unwrap();
-        assert_eq!(initial.len(), 1);
+        assert_eq!(initial.len(), DEFAULT_PUBLIC_SOURCES.len());
+        assert_eq!(initial.len(), 3);
+
+        for (actual, expected) in initial.iter().zip(DEFAULT_PUBLIC_SOURCES.iter()) {
+            assert_eq!(actual.id, expected.id);
+            assert_eq!(actual.name, expected.name);
+            assert_eq!(actual.url, expected.url);
+            assert_eq!(actual.source_format, expected.source_format);
+            assert!(actual.url.starts_with("https://"));
+            assert!(actual.enabled);
+        }
         assert_eq!(initial[0].id, DEFAULT_PUBLIC_SOURCE_ID);
-        assert_eq!(initial[0].source_format, "sela_v1");
-        assert!(initial[0].url.starts_with("https://"));
-        assert!(initial[0].enabled);
+        assert_eq!(initial[0].source_format, DEFAULT_PUBLIC_SOURCE_FORMAT);
 
         // Llamadas adicionales a ensure_default_module_source no deben duplicar ni fallar.
         ensure_default_module_source(&conn).unwrap();
         let after = list_module_sources_in_conn(&conn).unwrap();
-        assert_eq!(after.len(), 1);
+        assert_eq!(after.len(), DEFAULT_PUBLIC_SOURCES.len());
     }
 
     #[test]
@@ -263,7 +283,7 @@ mod tests {
             Err(CoreError::InvalidInput(_))
         ));
 
-        // Alta válida de sela_v1 y mybible_registry (incluyendo http://).
+        // Alta válida de sela_v1, mybible_registry (incluyendo http://) y ebible_catalog.
         let s1 = add_module_source(
             &state,
             "Catálogo Comunitario",
@@ -284,6 +304,15 @@ mod tests {
         .unwrap();
         assert_eq!(s2.source_format, "mybible_registry");
 
+        let s3 = add_module_source(
+            &state,
+            "Mirror eBible",
+            "https://mirror.example.org/translations.csv",
+            "EBIBLE_CATALOG",
+        )
+        .unwrap();
+        assert_eq!(s3.source_format, "ebible_catalog");
+
         // URL duplicada -> InvalidInput.
         assert!(matches!(
             add_module_source(
@@ -295,10 +324,12 @@ mod tests {
             Err(CoreError::InvalidInput(_))
         ));
 
-        // Listado ordenado con official_public primero.
+        // Listado ordenado con las 3 fuentes precargadas primero en su orden exacto.
         let list = list_module_sources(&state).unwrap();
-        assert_eq!(list.len(), 3);
-        assert_eq!(list[0].id, DEFAULT_PUBLIC_SOURCE_ID);
+        assert_eq!(list.len(), DEFAULT_PUBLIC_SOURCES.len() + 3);
+        for (idx, expected) in DEFAULT_PUBLIC_SOURCES.iter().enumerate() {
+            assert_eq!(list[idx].id, expected.id);
+        }
 
         // Actualizar last_synced_at.
         {
@@ -322,9 +353,10 @@ mod tests {
 
         remove_module_source(&state, &s1.id).unwrap();
         remove_module_source(&state, &s2.id).unwrap();
+        remove_module_source(&state, &s3.id).unwrap();
 
         let remaining = list_module_sources(&state).unwrap();
-        assert_eq!(remaining.len(), 1);
+        assert_eq!(remaining.len(), DEFAULT_PUBLIC_SOURCES.len());
         assert_eq!(remaining[0].id, DEFAULT_PUBLIC_SOURCE_ID);
     }
 
@@ -334,8 +366,16 @@ mod tests {
         let (state, _, _) =
             AppState::init(root.path().join("data"), root.path().join("notes")).unwrap();
 
-        remove_module_source(&state, DEFAULT_PUBLIC_SOURCE_ID).unwrap();
+        for src in DEFAULT_PUBLIC_SOURCES {
+            remove_module_source(&state, src.id).unwrap();
+        }
         let list = list_module_sources(&state).unwrap();
         assert!(list.is_empty());
+
+        // Reabrir AppState no debe resucitar las fuentes borradas por el usuario.
+        let (reopened, _, _) =
+            AppState::init(root.path().join("data"), root.path().join("notes")).unwrap();
+        let after_reopen = list_module_sources(&reopened).unwrap();
+        assert!(after_reopen.is_empty());
     }
 }

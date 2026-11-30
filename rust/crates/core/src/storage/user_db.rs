@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::CoreResult;
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 7;
+pub const CURRENT_SCHEMA_VERSION: i32 = 8;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -24,7 +24,7 @@ CREATE TABLE IF NOT EXISTS module_sources (
     name            TEXT NOT NULL,
     url             TEXT NOT NULL UNIQUE,
     source_format   TEXT NOT NULL DEFAULT 'sela_v1' CHECK (source_format IN (
-                        'sela_v1', 'mybible_registry'
+                        'sela_v1', 'mybible_registry', 'ebible_catalog'
                     )),
     enabled         INTEGER NOT NULL DEFAULT 1,
     last_synced_at  TEXT,
@@ -287,6 +287,82 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
         debug!("Migración v7 aplicada en user_data.sqlite3 (preaching_history)");
     }
 
+    if current_version < 8 {
+        migrate_to_v8(conn)?;
+        debug!("Migración v8 aplicada en user_data.sqlite3 (repositorios públicos eBible/MyBible)");
+    }
+
+    Ok(())
+}
+
+fn migrate_to_v8(conn: &mut Connection) -> CoreResult<()> {
+    let table_ddl: Option<String> = conn
+        .query_row(
+            "SELECT sql FROM sqlite_master WHERE type = 'table' AND name = 'module_sources'",
+            [],
+            |row| row.get(0),
+        )
+        .optional()?;
+
+    let needs_table_rebuild = table_ddl
+        .as_deref()
+        .is_some_and(|ddl| !ddl.contains("ebible_catalog"));
+
+    if needs_table_rebuild {
+        conn.execute_batch("PRAGMA foreign_keys = OFF;")?;
+        let rebuild_result: CoreResult<()> = (|| {
+            let tx = conn.transaction()?;
+            tx.execute_batch(
+                r#"
+                CREATE TABLE module_sources_v8 (
+                    id              TEXT PRIMARY KEY,
+                    name            TEXT NOT NULL,
+                    url             TEXT NOT NULL UNIQUE,
+                    source_format   TEXT NOT NULL DEFAULT 'sela_v1' CHECK (source_format IN (
+                                        'sela_v1', 'mybible_registry', 'ebible_catalog'
+                                    )),
+                    enabled         INTEGER NOT NULL DEFAULT 1,
+                    last_synced_at  TEXT,
+                    created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+                );
+                INSERT INTO module_sources_v8 (
+                    id, name, url, source_format, enabled, last_synced_at, created_at
+                )
+                SELECT id, name, url, source_format, enabled, last_synced_at, created_at
+                FROM module_sources;
+                DROP TABLE module_sources;
+                ALTER TABLE module_sources_v8 RENAME TO module_sources;
+                "#,
+            )?;
+            tx.commit()?;
+            Ok(())
+        })();
+        let fk_restore = conn.execute_batch("PRAGMA foreign_keys = ON;");
+        rebuild_result?;
+        fk_restore?;
+    }
+
+    let tx = conn.transaction()?;
+    tx.execute(
+        r#"
+        UPDATE module_sources
+        SET name = ?1,
+            url = ?2,
+            source_format = ?3
+        WHERE id = ?4
+          AND url = ?5
+        "#,
+        params![
+            crate::registry::DEFAULT_PUBLIC_SOURCE_NAME,
+            crate::registry::DEFAULT_PUBLIC_SOURCE_URL,
+            crate::registry::DEFAULT_PUBLIC_SOURCE_FORMAT,
+            crate::registry::DEFAULT_PUBLIC_SOURCE_ID,
+            crate::registry::LEGACY_PLACEHOLDER_SOURCE_URL,
+        ],
+    )?;
+    crate::registry::ensure_default_module_source(&tx)?;
+    tx.execute_batch("PRAGMA user_version = 8;")?;
+    tx.commit()?;
     Ok(())
 }
 
@@ -926,5 +1002,123 @@ mod tests {
             )
             .unwrap();
         assert_eq!(count_after, 0);
+    }
+
+    #[test]
+    fn migration_v8_upgrades_legacy_placeholder_and_seeds_public_sources() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(PRAGMAS_SQL).unwrap();
+
+        // Simular una base real en v7 con el CHECK antiguo (sin 'ebible_catalog') y el placeholder viejo.
+        conn.execute_batch(
+            r#"
+            CREATE TABLE module_sources (
+                id              TEXT PRIMARY KEY,
+                name            TEXT NOT NULL,
+                url             TEXT NOT NULL UNIQUE,
+                source_format   TEXT NOT NULL DEFAULT 'sela_v1' CHECK (source_format IN (
+                                    'sela_v1', 'mybible_registry'
+                                )),
+                enabled         INTEGER NOT NULL DEFAULT 1,
+                last_synced_at  TEXT,
+                created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            CREATE TABLE modules (
+                id              TEXT PRIMARY KEY,
+                module_type     TEXT NOT NULL CHECK (module_type IN (
+                                    'bible', 'commentary', 'dictionary', 'pdf', 'epub'
+                                )),
+                title           TEXT NOT NULL,
+                short_name      TEXT NOT NULL,
+                language        TEXT NOT NULL DEFAULT 'es',
+                author          TEXT,
+                source_id       TEXT REFERENCES module_sources(id) ON DELETE SET NULL,
+                file_path       TEXT NOT NULL UNIQUE,
+                file_hash       TEXT NOT NULL,
+                is_indexed      INTEGER NOT NULL DEFAULT 0,
+                created_at      TEXT NOT NULL DEFAULT (datetime('now')),
+                updated_at      TEXT NOT NULL DEFAULT (datetime('now'))
+            );
+            INSERT INTO module_sources (id, name, url, source_format, enabled) VALUES
+                ('official_public', 'Catálogo Público de Sela (Dominio Público)', 'https://sela-project.github.io/sela-catalog/registry.json', 'sela_v1', 1),
+                ('custom_user', 'Mi Repo Propio', 'https://custom.example.org/registry.json', 'mybible_registry', 1);
+            INSERT INTO modules (id, module_type, title, short_name, language, source_id, file_path, file_hash, is_indexed)
+            VALUES ('rv1909', 'bible', 'RV1909', 'RV1909', 'es', 'official_public', 'bibles/rv1909.SQLite3', 'abc123', 1);
+            PRAGMA user_version = 7;
+            "#,
+        )
+        .unwrap();
+
+        migrate_user_db(&mut conn).unwrap();
+
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+
+        // Verificar integridad de claves foráneas tras reconstrucción de tabla.
+        let mut fk_stmt = conn.prepare("PRAGMA foreign_key_check").unwrap();
+        let fk_violations: Vec<String> = fk_stmt
+            .query_map([], |r| r.get::<_, String>(0))
+            .unwrap()
+            .map(|r| r.unwrap())
+            .collect();
+        assert!(fk_violations.is_empty());
+
+        let sources = crate::registry::list_module_sources_in_conn(&conn).unwrap();
+        assert_eq!(sources.len(), 4);
+        assert_eq!(sources[0].id, crate::registry::DEFAULT_PUBLIC_SOURCE_ID);
+        assert_eq!(sources[0].name, crate::registry::DEFAULT_PUBLIC_SOURCE_NAME);
+        assert_eq!(sources[0].url, crate::registry::DEFAULT_PUBLIC_SOURCE_URL);
+        assert_eq!(
+            sources[0].source_format,
+            crate::registry::DEFAULT_PUBLIC_SOURCE_FORMAT
+        );
+        assert_eq!(sources[1].id, "public_tkju_mybible");
+        assert_eq!(sources[2].id, "public_pearl_mybible");
+        assert_eq!(sources[3].id, "custom_user");
+        assert_eq!(sources[3].url, "https://custom.example.org/registry.json");
+
+        // El módulo existente debe conservar su source_id intacto.
+        let mod_source: Option<String> = conn
+            .query_row(
+                "SELECT source_id FROM modules WHERE id = 'rv1909'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(mod_source.as_deref(), Some("official_public"));
+
+        // Verificar también que si official_public tenía una URL personalizada, v8 no la pisa.
+        let mut conn2 = Connection::open_in_memory().unwrap();
+        conn2.execute_batch(PRAGMAS_SQL).unwrap();
+        conn2
+            .execute_batch(
+                r#"
+                CREATE TABLE module_sources (
+                    id              TEXT PRIMARY KEY,
+                    name            TEXT NOT NULL,
+                    url             TEXT NOT NULL UNIQUE,
+                    source_format   TEXT NOT NULL DEFAULT 'sela_v1' CHECK (source_format IN (
+                                        'sela_v1', 'mybible_registry'
+                                    )),
+                    enabled         INTEGER NOT NULL DEFAULT 1,
+                    last_synced_at  TEXT,
+                    created_at      TEXT NOT NULL DEFAULT (datetime('now'))
+                );
+                INSERT INTO module_sources (id, name, url, source_format, enabled) VALUES
+                    ('official_public', 'Custom Mirror', 'https://mirror.local/custom.json', 'sela_v1', 1);
+                PRAGMA user_version = 7;
+                "#,
+            )
+            .unwrap();
+
+        migrate_user_db(&mut conn2).unwrap();
+        let sources2 = crate::registry::list_module_sources_in_conn(&conn2).unwrap();
+        assert_eq!(sources2.len(), 3);
+        assert_eq!(sources2[0].url, "https://mirror.local/custom.json");
+        assert_eq!(sources2[0].source_format, "sela_v1");
+        assert_eq!(sources2[1].id, "public_tkju_mybible");
+        assert_eq!(sources2[2].id, "public_pearl_mybible");
     }
 }

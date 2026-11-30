@@ -1,12 +1,15 @@
 use std::collections::{HashMap, HashSet};
+use std::io::{Cursor, Read};
 use std::time::Duration;
 
 use futures_util::StreamExt;
 use rusqlite::Connection;
 use serde::Deserialize;
 use tracing::{debug, warn};
+use zip::ZipArchive;
 
 use crate::error::{CoreError, CoreResult};
+use crate::registry::downloader::{validate_zip_entry_safety, MAX_ZIP_ENTRIES};
 use crate::registry::sources::{
     get_module_source_by_id_in_conn, list_module_sources_in_conn, touch_module_source_synced,
 };
@@ -17,8 +20,10 @@ use crate::registry::{
 };
 use crate::state::AppState;
 
-/// Límite máximo de tamaño para un archivo JSON de manifiesto remoto (20 MiB).
+/// Límite máximo de tamaño para un archivo JSON/CSV de manifiesto remoto (20 MiB).
 const MAX_MANIFEST_BYTES: usize = 20 * 1024 * 1024;
+const ZIP_LOCAL_FILE_HEADER_MAGIC: &[u8; 4] = b"PK\x03\x04";
+const MAX_AUTHOR_CHARS: usize = 120;
 
 #[derive(Debug, Deserialize)]
 struct SelaV1Manifest {
@@ -54,7 +59,26 @@ struct SelaV1ModuleEntry {
 struct MyBibleRegistryManifest {
     #[serde(default)]
     hosts: Vec<MyBibleHostEntry>,
-    downloads: Vec<MyBibleDownloadEntry>,
+    #[serde(default)]
+    downloads: Option<Vec<MyBibleDownloadEntry>>,
+    #[serde(default)]
+    modules: Option<Vec<MyBibleExtraModuleEntry>>,
+}
+
+#[derive(Debug, Deserialize)]
+#[serde(untagged)]
+enum StringOrVec {
+    One(String),
+    Many(Vec<String>),
+}
+
+impl StringOrVec {
+    fn as_slice_iter(&self) -> Vec<&str> {
+        match self {
+            Self::One(s) => vec![s.as_str()],
+            Self::Many(list) => list.iter().map(String::as_str).collect(),
+        }
+    }
 }
 
 #[derive(Debug, Deserialize)]
@@ -88,7 +112,7 @@ struct MyBibleDownloadEntry {
     #[serde(default)]
     fil: Option<String>,
     #[serde(default)]
-    url: Option<String>,
+    url: Option<StringOrVec>,
     #[serde(default)]
     urls: Vec<String>,
     #[serde(default)]
@@ -109,9 +133,41 @@ struct MyBibleDownloadEntry {
     hid: Option<bool>,
 }
 
+/// Entrada de MyBible Extra Module Registry (`*.registry.json` v5.5+, ej. TKJU, Pearl Bible).
+#[derive(Debug, Deserialize)]
+struct MyBibleExtraModuleEntry {
+    #[serde(default, alias = "url")]
+    download_url: Option<String>,
+    #[serde(default, alias = "fil")]
+    file_name: Option<String>,
+    #[serde(default, alias = "language", alias = "lng")]
+    language_code: Option<String>,
+    #[serde(default, alias = "title", alias = "des")]
+    description: Option<String>,
+    #[serde(default, alias = "abr", alias = "short_name")]
+    abbreviation: Option<String>,
+    #[serde(default, alias = "aut")]
+    author: Option<String>,
+    #[serde(default)]
+    size: Option<serde_json::Value>,
+    #[serde(default)]
+    size_bytes: Option<serde_json::Value>,
+    #[serde(default)]
+    siz: Option<serde_json::Value>,
+    #[serde(default)]
+    sha256: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    update_date: Option<String>,
+    #[serde(default)]
+    #[allow(dead_code)]
+    update_info: Option<String>,
+}
+
 /// Parsea un manifiesto JSON en formato `sela_v1` validando tipos, formatos y URLs (`http`/`https`).
 pub fn parse_sela_v1_manifest(source_id: &str, json_str: &str) -> CoreResult<Vec<RemoteModule>> {
-    let manifest: SelaV1Manifest = serde_json::from_str(json_str).map_err(|err| {
+    let clean_json = strip_utf8_bom(json_str);
+    let manifest: SelaV1Manifest = serde_json::from_str(clean_json).map_err(|err| {
         CoreError::InvalidInput(format!("Manifiesto sela_v1 inválido (JSON): {err}"))
     })?;
 
@@ -185,19 +241,30 @@ pub fn parse_sela_v1_manifest(source_id: &str, json_str: &str) -> CoreResult<Vec
     Ok(result)
 }
 
-/// Parsea un manifiesto comunitario compatible con MyBible (`*.registry.json`).
+/// Parsea un manifiesto comunitario compatible con MyBible (`*.registry.json` o `registry.json`).
 ///
-/// Resuelve URLs directas o plantillas mediante `hosts` + `path`/`{file_name}`/`%s`/`fil`,
-/// infiere el tipo de módulo por sufijo de archivo y descarta URLs que no sean `http`/`https`.
+/// Soporta ambos formatos reales de MyBible:
+/// 1. MyBible Extra Module Registry (`modules` con `download_url`, `file_name`, `language_code`, `description`).
+/// 2. MyBible Core Registry (`hosts` + `downloads`, con `url` como string o arreglo `Vec<String>` y `urls`).
+///
+/// Infiere el tipo de módulo por sufijo de archivo, omite tipos auxiliares no soportados
+/// (`.devotions`, `.crossreferences`, `.subheadings`, `.plan`, `.tts`, `.bundle`) y descarta URLs no http/https.
 pub fn parse_mybible_registry_manifest(
     source_id: &str,
     json_str: &str,
 ) -> CoreResult<Vec<RemoteModule>> {
-    let manifest: MyBibleRegistryManifest = serde_json::from_str(json_str).map_err(|err| {
+    let clean_json = strip_utf8_bom(json_str);
+    let manifest: MyBibleRegistryManifest = serde_json::from_str(clean_json).map_err(|err| {
         CoreError::InvalidInput(format!(
             "Manifiesto mybible_registry inválido (JSON): {err}"
         ))
     })?;
+
+    if manifest.downloads.is_none() && manifest.modules.is_none() {
+        return Err(CoreError::InvalidInput(
+            "Manifiesto mybible_registry inválido: debe incluir 'downloads' o 'modules'".to_string(),
+        ));
+    }
 
     let mut hosts: Vec<NormalizedHost> = manifest
         .hosts
@@ -242,7 +309,8 @@ pub fn parse_mybible_registry_manifest(
     let mut used_ids: HashSet<String> = HashSet::new();
     let mut modules = Vec::new();
 
-    for entry in manifest.downloads {
+    // 1. Formato MyBible Core Registry (`downloads`).
+    for entry in manifest.downloads.unwrap_or_default() {
         if entry.hid == Some(true) {
             continue;
         }
@@ -258,6 +326,16 @@ pub fn parse_mybible_registry_manifest(
         };
 
         let fil_ref = entry.fil.as_deref().map(str::trim).unwrap_or("");
+        let Some(module_type) = infer_mybible_module_type(fil_ref, &download_url) else {
+            debug!(
+                source_id,
+                fil = fil_ref,
+                url = %download_url,
+                "Entrada auxiliar de mybible_registry omitida (tipo no soportado)"
+            );
+            continue;
+        };
+
         let short_name = entry
             .abr
             .as_deref()
@@ -274,14 +352,13 @@ pub fn parse_mybible_registry_manifest(
             .map(ToString::to_string)
             .unwrap_or_else(|| short_name.clone());
 
-        let language = normalize_language(entry.lng.as_deref());
+        let language = normalize_iso_language(entry.lng.as_deref());
         let author = entry
             .aut
             .or(entry.author)
             .map(|a| a.trim().to_string())
             .filter(|a| !a.is_empty());
 
-        let module_type = infer_mybible_module_type(fil_ref, &download_url);
         let format = infer_mybible_download_format(fil_ref, &download_url);
         let size_bytes = entry
             .size_bytes
@@ -325,18 +402,247 @@ pub fn parse_mybible_registry_manifest(
         });
     }
 
+    // 2. Formato MyBible Extra Module Registry (`modules` v5.5+).
+    for entry in manifest.modules.unwrap_or_default() {
+        let Some(raw_url) = entry
+            .download_url
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+        else {
+            warn!(
+                source_id,
+                file_name = ?entry.file_name,
+                "Entrada 'modules' de mybible_registry omitida por faltar download_url"
+            );
+            continue;
+        };
+
+        let expanded_url = expand_host_alias(raw_url, &host_by_alias);
+        let Ok(download_url) = validate_http_url(&expanded_url) else {
+            warn!(
+                source_id,
+                raw_url,
+                "Entrada 'modules' de mybible_registry omitida por URL http/https inválida"
+            );
+            continue;
+        };
+
+        let file_name = entry.file_name.as_deref().map(str::trim).unwrap_or("");
+        let Some(module_type) = infer_mybible_module_type(file_name, &download_url) else {
+            debug!(
+                source_id,
+                file_name,
+                url = %download_url,
+                "Entrada auxiliar 'modules' de mybible_registry omitida (tipo no soportado)"
+            );
+            continue;
+        };
+
+        let short_name = entry
+            .abbreviation
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| derive_short_name_from_fil(file_name, &download_url));
+
+        let title = entry
+            .description
+            .as_deref()
+            .map(str::trim)
+            .filter(|s| !s.is_empty())
+            .map(ToString::to_string)
+            .unwrap_or_else(|| short_name.clone());
+
+        let language = normalize_iso_language(entry.language_code.as_deref());
+        let author = entry
+            .author
+            .map(|a| a.trim().to_string())
+            .filter(|a| !a.is_empty());
+
+        let format = infer_mybible_download_format(file_name, &download_url);
+        let size_bytes = entry
+            .size_bytes
+            .as_ref()
+            .and_then(parse_size_value)
+            .or_else(|| entry.size.as_ref().and_then(parse_size_value))
+            .or_else(|| entry.siz.as_ref().and_then(parse_size_value));
+        let sha256 = match entry.sha256 {
+            Some(raw) if !raw.trim().is_empty() => Some(validate_sha256_hex(&raw).map_err(|()| {
+                CoreError::InvalidInput(format!(
+                    "Módulo '{short_name}' con 'sha256' inválido (se requieren 64 caracteres hexadecimales)"
+                ))
+            })?),
+            _ => None,
+        };
+
+        let base_id_seed = if !short_name.is_empty() {
+            short_name.as_str()
+        } else {
+            file_name
+        };
+        let mut base_slug = slugify_identifier(base_id_seed);
+        if base_slug.is_empty() {
+            base_slug = "mybible_mod".to_string();
+        }
+        let id = ensure_unique_manifest_id(&mut used_ids, &base_slug);
+
+        modules.push(RemoteModule {
+            id,
+            source_id: source_id.to_string(),
+            module_type: module_type.to_string(),
+            short_name,
+            title,
+            author,
+            language,
+            format: format.to_string(),
+            download_url,
+            sha256,
+            size_bytes,
+            is_installed: false,
+        });
+    }
+
     Ok(modules)
 }
 
-/// Despacha el parseo del manifiesto según `source_format` (`sela_v1` o `mybible_registry`).
+/// Parsea el catálogo CSV oficial de eBible.org (`translations.csv`) en modo estricto.
+///
+/// Filtra exclusivamente traducciones abiertas/redistribuibles y descargables (`Redistributable=True`,
+/// `downloadable=True`, `OTbooks + NTbooks > 0`), normaliza códigos ISO-639-3 a ISO-639-1 y genera
+/// módulos de formato `ebible_vpl_zip`.
+pub fn parse_ebible_catalog_csv(source_id: &str, csv_str: &str) -> CoreResult<Vec<RemoteModule>> {
+    let clean_csv = strip_utf8_bom(csv_str);
+    let records = parse_csv_records(clean_csv);
+    let Some(header_row) = records.first() else {
+        return Err(CoreError::InvalidInput(
+            "El catálogo eBible.org (CSV) está vacío".to_string(),
+        ));
+    };
+
+    let mut col_idx: HashMap<String, usize> = HashMap::new();
+    for (idx, col) in header_row.iter().enumerate() {
+        let key = col.trim().to_ascii_lowercase();
+        if !key.is_empty() {
+            col_idx.insert(key, idx);
+        }
+    }
+
+    let Some(&idx_translation_id) = col_idx.get("translationid") else {
+        return Err(CoreError::InvalidInput(
+            "El CSV de eBible.org no contiene la columna requerida 'translationId'".to_string(),
+        ));
+    };
+    let Some(&idx_language_code) = col_idx.get("languagecode") else {
+        return Err(CoreError::InvalidInput(
+            "El CSV de eBible.org no contiene la columna requerida 'languageCode'".to_string(),
+        ));
+    };
+    let Some(&idx_redistributable) = col_idx.get("redistributable") else {
+        return Err(CoreError::InvalidInput(
+            "El CSV de eBible.org no contiene la columna requerida 'Redistributable'".to_string(),
+        ));
+    };
+    let Some(&idx_downloadable) = col_idx.get("downloadable") else {
+        return Err(CoreError::InvalidInput(
+            "El CSV de eBible.org no contiene la columna requerida 'downloadable'".to_string(),
+        ));
+    };
+
+    let idx_title = col_idx.get("title").copied();
+    let idx_short_title = col_idx.get("shorttitle").copied();
+    let idx_description = col_idx.get("description").copied();
+    let idx_copyright = col_idx.get("copyright").copied();
+    let idx_ot_books = col_idx.get("otbooks").copied();
+    let idx_nt_books = col_idx.get("ntbooks").copied();
+
+    let mut used_ids: HashSet<String> = HashSet::new();
+    let mut modules = Vec::new();
+
+    for row in records.iter().skip(1) {
+        let redistributable = cell_at(row, idx_redistributable);
+        if !redistributable.eq_ignore_ascii_case("true") {
+            continue;
+        }
+
+        let downloadable = cell_at(row, idx_downloadable);
+        if !downloadable.eq_ignore_ascii_case("true") {
+            continue;
+        }
+
+        let ot_books: u32 = idx_ot_books
+            .and_then(|i| cell_at(row, i).parse::<u32>().ok())
+            .unwrap_or(0);
+        let nt_books: u32 = idx_nt_books
+            .and_then(|i| cell_at(row, i).parse::<u32>().ok())
+            .unwrap_or(0);
+        if ot_books.saturating_add(nt_books) == 0 {
+            continue;
+        }
+
+        let translation_id = cell_at(row, idx_translation_id);
+        if !is_safe_translation_id(translation_id) {
+            continue;
+        }
+
+        let language = normalize_iso_language(Some(cell_at(row, idx_language_code)));
+        let title_raw = idx_title.map(|i| cell_at(row, i)).unwrap_or("");
+        let short_title_raw = idx_short_title.map(|i| cell_at(row, i)).unwrap_or("");
+        let description_raw = idx_description.map(|i| cell_at(row, i)).unwrap_or("");
+
+        let title = if !title_raw.is_empty() {
+            title_raw.to_string()
+        } else if !short_title_raw.is_empty() {
+            short_title_raw.to_string()
+        } else if !description_raw.is_empty() {
+            description_raw.to_string()
+        } else {
+            translation_id.to_string()
+        };
+
+        let author = idx_copyright
+            .map(|i| cell_at(row, i))
+            .filter(|s| !s.is_empty())
+            .map(format_ebible_author);
+
+        let slug = slugify_identifier(translation_id);
+        let base_id = if slug.is_empty() {
+            "ebible_mod".to_string()
+        } else {
+            format!("ebible_{slug}")
+        };
+        let id = ensure_unique_manifest_id(&mut used_ids, &base_id);
+
+        modules.push(RemoteModule {
+            id,
+            source_id: source_id.to_string(),
+            module_type: "bible".to_string(),
+            short_name: translation_id.to_string(),
+            title,
+            author,
+            language,
+            format: "ebible_vpl_zip".to_string(),
+            download_url: format!("https://ebible.org/Scriptures/{translation_id}_vpl.zip"),
+            sha256: None,
+            size_bytes: None,
+            is_installed: false,
+        });
+    }
+
+    Ok(modules)
+}
+
+/// Despacha el parseo del manifiesto según `source_format` (`sela_v1`, `mybible_registry` o `ebible_catalog`).
 pub fn parse_manifest(
     source_id: &str,
     source_format: &str,
-    json_str: &str,
+    raw_content: &str,
 ) -> CoreResult<Vec<RemoteModule>> {
     match source_format.trim().to_ascii_lowercase().as_str() {
-        "sela_v1" => parse_sela_v1_manifest(source_id, json_str),
-        "mybible_registry" => parse_mybible_registry_manifest(source_id, json_str),
+        "sela_v1" => parse_sela_v1_manifest(source_id, raw_content),
+        "mybible_registry" => parse_mybible_registry_manifest(source_id, raw_content),
+        "ebible_catalog" => parse_ebible_catalog_csv(source_id, raw_content),
         other => Err(CoreError::InvalidInput(format!(
             "Formato de manifiesto no soportado: '{other}'"
         ))),
@@ -465,7 +771,7 @@ pub async fn fetch_remote_catalog(
     }
 
     let state_for_write = state.clone();
-    let all_modules = tokio::task::spawn_blocking(move || -> CoreResult<Vec<RemoteModule>> {
+    let mut all_modules = tokio::task::spawn_blocking(move || -> CoreResult<Vec<RemoteModule>> {
         let conn = state_for_write.open_user_db()?;
         for sid in &synced_source_ids {
             touch_module_source_synced(&conn, sid)?;
@@ -479,6 +785,8 @@ pub async fn fetch_remote_catalog(
             "Error interno al actualizar estado de catálogo: {err}"
         ))
     })??;
+
+    sort_catalog_modules(&mut all_modules);
 
     Ok(all_modules)
 }
@@ -516,19 +824,135 @@ async fn fetch_and_parse_single_source(
         body_bytes.extend_from_slice(&chunk);
     }
 
-    let body_text = String::from_utf8(body_bytes).map_err(|err| {
+    let source_id = source.id.clone();
+    let source_format = source.source_format.clone();
+    let url_label = valid_url.clone();
+    tokio::task::spawn_blocking(move || {
+        let body_text = decode_manifest_bytes(&body_bytes, &source_format, &url_label)?;
+        parse_manifest(&source_id, &source_format, &body_text)
+    })
+    .await
+    .map_err(|err| CoreError::InvalidInput(format!("Error interno al parsear manifiesto: {err}")))?
+}
+
+fn decode_manifest_bytes(
+    raw_bytes: &[u8],
+    source_format: &str,
+    url_label: &str,
+) -> CoreResult<String> {
+    let payload_bytes = if raw_bytes.starts_with(ZIP_LOCAL_FILE_HEADER_MAGIC) {
+        extract_manifest_from_zip_bytes(raw_bytes, source_format, url_label)?
+    } else {
+        raw_bytes.to_vec()
+    };
+
+    let text = String::from_utf8(payload_bytes).map_err(|err| {
         CoreError::InvalidInput(format!(
-            "El manifiesto de '{valid_url}' no es UTF-8 válido: {err}"
+            "El manifiesto de '{url_label}' no es UTF-8 válido: {err}"
         ))
     })?;
 
-    let source_id = source.id.clone();
-    let source_format = source.source_format.clone();
-    tokio::task::spawn_blocking(move || parse_manifest(&source_id, &source_format, &body_text))
-        .await
-        .map_err(|err| {
-            CoreError::InvalidInput(format!("Error interno al parsear manifiesto: {err}"))
-        })?
+    Ok(strip_utf8_bom(&text).to_string())
+}
+
+fn extract_manifest_from_zip_bytes(
+    zip_bytes: &[u8],
+    source_format: &str,
+    url_label: &str,
+) -> CoreResult<Vec<u8>> {
+    let mut archive = ZipArchive::new(Cursor::new(zip_bytes)).map_err(|err| {
+        CoreError::InvalidInput(format!(
+            "El manifiesto ZIP de '{url_label}' es inválido: {err}"
+        ))
+    })?;
+
+    if archive.len() > MAX_ZIP_ENTRIES {
+        return Err(CoreError::InvalidInput(format!(
+            "El manifiesto ZIP de '{url_label}' contiene demasiadas entradas ({} > {})",
+            archive.len(),
+            MAX_ZIP_ENTRIES
+        )));
+    }
+
+    let prefer_csv = source_format.trim().eq_ignore_ascii_case("ebible_catalog");
+    let mut preferred_candidate: Option<(usize, String)> = None;
+    let mut fallback_candidate: Option<(usize, String)> = None;
+
+    // Pasada 1: auditar TODAS las entradas contra Zip Slip, symlinks y tamaño máximo.
+    for idx in 0..archive.len() {
+        let entry = archive.by_index(idx).map_err(|err| {
+            CoreError::InvalidInput(format!(
+                "No se pudo leer la entrada ZIP #{idx} del manifiesto '{url_label}': {err}"
+            ))
+        })?;
+
+        let raw_name = entry.name();
+        validate_zip_entry_safety(&entry, raw_name)?;
+
+        if !entry.is_file() {
+            continue;
+        }
+
+        let enclosed = entry.enclosed_name().ok_or_else(|| {
+            CoreError::InvalidModule(format!(
+                "Entrada ZIP insegura detectada (Zip Slip): '{raw_name}'"
+            ))
+        })?;
+
+        let Some(file_name) = enclosed.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+
+        let lower = file_name.to_ascii_lowercase();
+        let is_json = lower.ends_with(".json");
+        let is_csv = lower.ends_with(".csv");
+        if !is_json && !is_csv {
+            continue;
+        }
+
+        if entry.size() > MAX_MANIFEST_BYTES as u64 {
+            return Err(CoreError::InvalidInput(format!(
+                "La entrada '{file_name}' del manifiesto ZIP excede el límite máximo ({MAX_MANIFEST_BYTES} bytes)"
+            )));
+        }
+
+        let matches_preferred = (prefer_csv && is_csv) || (!prefer_csv && is_json);
+        if matches_preferred && preferred_candidate.is_none() {
+            preferred_candidate = Some((idx, file_name.to_string()));
+        } else if fallback_candidate.is_none() {
+            fallback_candidate = Some((idx, file_name.to_string()));
+        }
+    }
+
+    let Some((target_idx, target_name)) = preferred_candidate.or(fallback_candidate) else {
+        return Err(CoreError::InvalidInput(format!(
+            "El manifiesto ZIP de '{url_label}' no contiene ningún archivo .json ni .csv válido"
+        )));
+    };
+
+    // Pasada 2: leer entrada acotada con Read::take (anti zip-bomb).
+    let mut entry = archive.by_index(target_idx).map_err(|err| {
+        CoreError::InvalidInput(format!(
+            "No se pudo abrir la entrada '{target_name}' del manifiesto ZIP: {err}"
+        ))
+    })?;
+
+    let mut out = Vec::new();
+    let max_plus_one = (MAX_MANIFEST_BYTES as u64).saturating_add(1);
+    (&mut entry).take(max_plus_one).read_to_end(&mut out)?;
+
+    if out.len() > MAX_MANIFEST_BYTES {
+        return Err(CoreError::InvalidInput(format!(
+            "La entrada descomprimida '{target_name}' del manifiesto ZIP excede el límite máximo ({MAX_MANIFEST_BYTES} bytes)"
+        )));
+    }
+    if out.is_empty() {
+        return Err(CoreError::InvalidInput(format!(
+            "La entrada '{target_name}' del manifiesto ZIP está vacía"
+        )));
+    }
+
+    Ok(out)
 }
 
 fn resolve_mybible_entry_url(
@@ -536,11 +960,20 @@ fn resolve_mybible_entry_url(
     hosts: &[NormalizedHost],
     host_by_alias: &HashMap<String, String>,
 ) -> Option<String> {
-    let explicit_url = entry.url.as_deref().map(str::trim).filter(|s| !s.is_empty());
+    let explicit_url_candidates: Vec<&str> = entry
+        .url
+        .as_ref()
+        .map(StringOrVec::as_slice_iter)
+        .unwrap_or_default()
+        .into_iter()
+        .map(str::trim)
+        .filter(|s| !s.is_empty())
+        .collect();
+    let has_explicit_url = !explicit_url_candidates.is_empty();
     let has_explicit_urls = entry.urls.iter().any(|u| !u.trim().is_empty());
 
-    // 1. Campo directo `url`.
-    if let Some(raw_url) = explicit_url {
+    // 1. Campo directo `url` (string o arreglo de strings con `{alias}`).
+    for raw_url in explicit_url_candidates {
         let expanded = expand_host_alias(raw_url, host_by_alias);
         if let Ok(valid) = validate_http_url(&expanded) {
             return Some(valid);
@@ -561,7 +994,7 @@ fn resolve_mybible_entry_url(
 
     // Si la entrada declaró explícitamente `url` o `urls` y ninguna fue http/https válida,
     // no debemos ignorar esa declaración cayendo en `hosts` + `fil`.
-    if explicit_url.is_some() || has_explicit_urls {
+    if has_explicit_url || has_explicit_urls {
         return None;
     }
 
@@ -617,7 +1050,7 @@ fn apply_host_template(template: &str, target: &str) -> String {
     }
 }
 
-fn infer_mybible_module_type(fil: &str, download_url: &str) -> &'static str {
+fn infer_mybible_module_type(fil: &str, download_url: &str) -> Option<&'static str> {
     let candidate = if !fil.is_empty() {
         fil
     } else {
@@ -626,20 +1059,176 @@ fn infer_mybible_module_type(fil: &str, download_url: &str) -> &'static str {
 
     let lower = candidate.trim().to_ascii_lowercase();
     let without_zip = lower.strip_suffix(".zip").unwrap_or(&lower);
+    let without_sqlite = without_zip.strip_suffix(".sqlite3").unwrap_or(without_zip);
 
     if without_zip.ends_with(".commentaries.sqlite3")
         || without_zip.ends_with(".commentary.sqlite3")
         || without_zip.ends_with(".commentaries")
+        || without_zip.ends_with(".commentary")
     {
-        "commentary"
+        Some("commentary")
     } else if without_zip.ends_with(".dictionary.sqlite3")
         || without_zip.ends_with(".dictionaries.sqlite3")
         || without_zip.ends_with(".dictionary")
+        || without_zip.ends_with(".dictionaries")
     {
-        "dictionary"
+        Some("dictionary")
+    } else if without_sqlite.ends_with(".devotions")
+        || without_sqlite.ends_with(".devotion")
+        || without_sqlite.ends_with(".crossreferences")
+        || without_sqlite.ends_with(".crossreference")
+        || without_sqlite.ends_with(".subheadings")
+        || without_sqlite.ends_with(".subheading")
+        || without_sqlite.ends_with(".plan")
+        || without_sqlite.ends_with(".readingplan")
+        || without_sqlite.ends_with(".tts")
+        || without_sqlite.ends_with(".bundle")
+    {
+        None
     } else {
-        "bible"
+        Some("bible")
     }
+}
+
+fn strip_utf8_bom(input: &str) -> &str {
+    input.strip_prefix('\u{feff}').unwrap_or(input)
+}
+
+fn sort_catalog_modules(modules: &mut [RemoteModule]) {
+    modules.sort_by(|a, b| {
+        language_sort_priority(&a.language)
+            .cmp(&language_sort_priority(&b.language))
+            .then_with(|| a.title.to_lowercase().cmp(&b.title.to_lowercase()))
+    });
+}
+
+fn language_sort_priority(language: &str) -> u8 {
+    match language.trim().to_ascii_lowercase().as_str() {
+        "es" => 0,
+        "en" => 1,
+        _ => 2,
+    }
+}
+
+fn normalize_iso_language(raw: Option<&str>) -> String {
+    let base = normalize_language(raw);
+    match base.as_str() {
+        "spa" => "es".to_string(),
+        "eng" => "en".to_string(),
+        "por" => "pt".to_string(),
+        "fra" => "fr".to_string(),
+        "deu" => "de".to_string(),
+        "ita" => "it".to_string(),
+        "rus" => "ru".to_string(),
+        "grc" | "ell" => "el".to_string(),
+        "heb" | "hbo" => "he".to_string(),
+        "zho" | "cmn" => "zh".to_string(),
+        "kor" => "ko".to_string(),
+        "jpn" => "ja".to_string(),
+        "ara" => "ar".to_string(),
+        "hin" => "hi".to_string(),
+        "ukr" => "uk".to_string(),
+        "pol" => "pl".to_string(),
+        "ron" => "ro".to_string(),
+        "nld" => "nl".to_string(),
+        "swe" => "sv".to_string(),
+        "ces" => "cs".to_string(),
+        "hun" => "hu".to_string(),
+        "tur" => "tr".to_string(),
+        "ind" => "id".to_string(),
+        "tgl" => "tl".to_string(),
+        "swa" => "sw".to_string(),
+        _ => base,
+    }
+}
+
+fn is_safe_translation_id(raw: &str) -> bool {
+    !raw.is_empty()
+        && raw
+            .bytes()
+            .all(|b| b.is_ascii_alphanumeric() || b == b'_' || b == b'-')
+}
+
+fn cell_at(row: &[String], idx: usize) -> &str {
+    row.get(idx).map(|s| s.trim()).unwrap_or("")
+}
+
+fn format_ebible_author(raw: &str) -> String {
+    let trimmed = raw.trim();
+    if trimmed.to_ascii_lowercase().contains("public domain") {
+        return "Dominio público".to_string();
+    }
+    let char_count = trimmed.chars().count();
+    if char_count <= MAX_AUTHOR_CHARS {
+        trimmed.to_string()
+    } else {
+        let prefix: String = trimmed.chars().take(MAX_AUTHOR_CHARS - 3).collect();
+        format!("{}...", prefix.trim_end())
+    }
+}
+
+/// Parser CSV compatible con RFC-4180 (comillas dobles, `""`, comas/saltos dentro de comillas, CRLF/LF).
+fn parse_csv_records(input: &str) -> Vec<Vec<String>> {
+    let mut records: Vec<Vec<String>> = Vec::new();
+    let mut current_row: Vec<String> = Vec::new();
+    let mut current_field = String::new();
+    let mut in_quotes = false;
+    let mut chars = input.chars().peekable();
+
+    while let Some(ch) = chars.next() {
+        if in_quotes {
+            if ch == '"' {
+                if chars.peek() == Some(&'"') {
+                    chars.next();
+                    current_field.push('"');
+                } else {
+                    in_quotes = false;
+                }
+            } else {
+                current_field.push(ch);
+            }
+        } else {
+            match ch {
+                '"' if current_field.is_empty() => {
+                    in_quotes = true;
+                }
+                ',' => {
+                    current_row.push(std::mem::take(&mut current_field));
+                }
+                '\r' => {
+                    if chars.peek() == Some(&'\n') {
+                        chars.next();
+                    }
+                    current_row.push(std::mem::take(&mut current_field));
+                    if !(current_row.len() == 1 && current_row[0].trim().is_empty()) {
+                        records.push(std::mem::take(&mut current_row));
+                    } else {
+                        current_row.clear();
+                    }
+                }
+                '\n' => {
+                    current_row.push(std::mem::take(&mut current_field));
+                    if !(current_row.len() == 1 && current_row[0].trim().is_empty()) {
+                        records.push(std::mem::take(&mut current_row));
+                    } else {
+                        current_row.clear();
+                    }
+                }
+                other => {
+                    current_field.push(other);
+                }
+            }
+        }
+    }
+
+    if !current_field.is_empty() || !current_row.is_empty() {
+        current_row.push(current_field);
+        if !(current_row.len() == 1 && current_row[0].trim().is_empty()) {
+            records.push(current_row);
+        }
+    }
+
+    records
 }
 
 fn infer_mybible_download_format(fil: &str, download_url: &str) -> &'static str {
@@ -1090,5 +1679,197 @@ mod tests {
 
         let missing_err = fetch_remote_catalog(&state, Some("nonexistent_source")).await;
         assert!(matches!(missing_err, Err(CoreError::ModuleNotFound(_))));
+    }
+
+    #[test]
+    fn parse_mybible_extra_registry_and_core_url_array_and_skip_auxiliary_types() {
+        // 1. Formato MyBible Extra Module Registry (v5.5+, ej. TKJU / Pearl Bible).
+        let extra_json = "\u{feff}{\
+            \"url\": \"https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json\",\
+            \"file_name\": \"TKJUmyBible.registry.json\",\
+            \"description\": \"TKJU Bible\",\
+            \"modules\": [\
+                {\
+                    \"download_url\": \"https://tkjubible.com/wp-content/uploads/TKJU.zip\",\
+                    \"file_name\": \"TKJU.zip\",\
+                    \"language_code\": \"eng\",\
+                    \"description\": \"Timeless King James Update (TKJU) Bible\",\
+                    \"update_date\": \"2026-10-23\",\
+                    \"update_info\": \"v3.0\"\
+                },\
+                {\
+                    \"download_url\": \"https://tkjubible.com/wp-content/uploads/TKJU.subheadings.zip\",\
+                    \"file_name\": \"TKJU.subheadings.zip\",\
+                    \"language_code\": \"en\",\
+                    \"description\": \"Subheadings auxiliares\"\
+                }\
+            ]\
+        }";
+
+        let extra_mods = parse_mybible_registry_manifest("public_tkju_mybible", extra_json).unwrap();
+        assert_eq!(extra_mods.len(), 1);
+        assert_eq!(extra_mods[0].short_name, "TKJU");
+        assert_eq!(extra_mods[0].title, "Timeless King James Update (TKJU) Bible");
+        assert_eq!(extra_mods[0].language, "en");
+        assert_eq!(extra_mods[0].module_type, "bible");
+        assert_eq!(extra_mods[0].format, "mybible_zip");
+        assert_eq!(
+            extra_mods[0].download_url,
+            "https://tkjubible.com/wp-content/uploads/TKJU.zip"
+        );
+
+        // 2. Formato MyBible Core Registry con `url` como arreglo + `{alias}archivo.zip` y tipos auxiliares descartados.
+        let core_json = r#"
+        {
+            "hosts": [
+                { "alias": "mph", "path": "https://cdn.example.org/modules/%s", "priority": 10 }
+            ],
+            "downloads": [
+                {
+                    "abr": "RV1909",
+                    "des": "Reina Valera 1909",
+                    "lng": "spa",
+                    "fil": "RV1909.SQLite3.zip",
+                    "url": ["{mph}RV1909.SQLite3.zip", "https://backup.example.org/RV1909.zip"]
+                },
+                {
+                    "abr": "Dev1",
+                    "des": "Devocional Diario",
+                    "lng": "es",
+                    "fil": "Daily.devotions.SQLite3.zip",
+                    "url": ["{mph}Daily.devotions.SQLite3.zip"]
+                },
+                {
+                    "abr": "XRef",
+                    "des": "Referencias Cruzadas",
+                    "lng": "es",
+                    "fil": "TSK.crossreferences.SQLite3.zip",
+                    "url": ["{mph}TSK.crossreferences.SQLite3.zip"]
+                },
+                {
+                    "abr": "Plan1",
+                    "des": "Plan Anual",
+                    "lng": "es",
+                    "fil": "Year.readingplan.SQLite3.zip",
+                    "url": ["{mph}Year.readingplan.SQLite3.zip"]
+                },
+                {
+                    "abr": "Voice",
+                    "des": "TTS Pack",
+                    "lng": "es",
+                    "fil": "Spanish.tts.zip",
+                    "url": ["{mph}Spanish.tts.zip"]
+                },
+                {
+                    "abr": "Pack",
+                    "des": "Bundle",
+                    "lng": "es",
+                    "fil": "All.bundle.zip",
+                    "url": ["{mph}All.bundle.zip"]
+                }
+            ]
+        }
+        "#;
+
+        let core_mods = parse_mybible_registry_manifest("core_mb", core_json).unwrap();
+        assert_eq!(core_mods.len(), 1);
+        assert_eq!(core_mods[0].short_name, "RV1909");
+        assert_eq!(core_mods[0].language, "es");
+        assert_eq!(
+            core_mods[0].download_url,
+            "https://cdn.example.org/modules/RV1909.SQLite3.zip"
+        );
+    }
+
+    #[test]
+    fn decode_manifest_bytes_extracts_zip_strips_bom_and_blocks_zip_slip() {
+        use std::io::Write;
+        use zip::write::SimpleFileOptions;
+        use zip::ZipWriter;
+
+        let inner_json = "\u{feff}{\"modules\":[{\"download_url\":\"https://example.org/B.zip\",\"file_name\":\"B.zip\",\"language_code\":\"es\",\"description\":\"Biblia ZIP\"}]}";
+        let mut buf = Cursor::new(Vec::new());
+        {
+            let mut writer = ZipWriter::new(&mut buf);
+            writer
+                .start_file("registry.json", SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(inner_json.as_bytes()).unwrap();
+            writer.finish().unwrap();
+        }
+
+        let decoded = decode_manifest_bytes(
+            buf.get_ref(),
+            "mybible_registry",
+            "https://example.org/registry.zip",
+        )
+        .unwrap();
+        assert!(!decoded.starts_with('\u{feff}'));
+        let parsed = parse_manifest("mb_zip", "mybible_registry", &decoded).unwrap();
+        assert_eq!(parsed.len(), 1);
+        assert_eq!(parsed[0].title, "Biblia ZIP");
+
+        // ZIP malicioso con Zip Slip debe ser rechazado.
+        let mut evil_buf = Cursor::new(Vec::new());
+        {
+            let mut writer = ZipWriter::new(&mut evil_buf);
+            writer
+                .start_file("../../evil.json", SimpleFileOptions::default())
+                .unwrap();
+            writer.write_all(b"{}").unwrap();
+            writer.finish().unwrap();
+        }
+        assert!(decode_manifest_bytes(
+            evil_buf.get_ref(),
+            "mybible_registry",
+            "https://example.org/evil.zip"
+        )
+        .is_err());
+    }
+
+    #[test]
+    fn parse_ebible_catalog_csv_handles_rfc4180_filters_and_normalizes_languages() {
+        let csv = concat!(
+            "\u{feff}",
+            "languageCode,translationId,languageName,title,description,Redistributable,Copyright,OTbooks,NTbooks,downloadable,shortTitle\r\n",
+            "spa,spaRV1909,Spanish,\"Reina-Valera 1909, Edición Clásica\",\"Biblia \"\"clásica\"\"\",True,\"Public Domain\",39,27,True,RV1909\r\n",
+            "eng,eng-kjv2006,English,\"King James Version\",KJV,true,\"PUBLIC DOMAIN\",39,27,true,KJV\r\n",
+            "spa,spaPrivate,Spanish,Privada,Con copyright,False,\"© Editorial\",39,27,True,PRIV\r\n",
+            "fra,fraLSG,French,Louis Segond,LSG,True,\"Domaine public\",39,27,False,LSG\r\n",
+            "por,porEmpty,Portuguese,Sin libros,Vacia,True,\"Public Domain\",0,0,True,EMPTY\r\n",
+            "por,../evil,Portuguese,Malicioso,Bad,True,\"Public Domain\",39,27,True,BAD\r\n",
+            "grc,grcSBL,Greek,\"SBL Greek NT\",NT,True,\"Creative Commons Attribution 4.0 International License - Society of Biblical Literature (very long copyright statement exceeding 120 characters for truncation test)\",0,27,True,SBLGNT\r\n"
+        );
+
+        let mut mods = parse_manifest("official_public", "ebible_catalog", csv).unwrap();
+        assert_eq!(mods.len(), 3);
+
+        assert_eq!(mods[0].id, "ebible_sparv1909");
+        assert_eq!(mods[0].language, "es");
+        assert_eq!(mods[0].short_name, "spaRV1909");
+        assert_eq!(mods[0].title, "Reina-Valera 1909, Edición Clásica");
+        assert_eq!(mods[0].author.as_deref(), Some("Dominio público"));
+        assert_eq!(mods[0].format, "ebible_vpl_zip");
+        assert_eq!(
+            mods[0].download_url,
+            "https://ebible.org/Scriptures/spaRV1909_vpl.zip"
+        );
+
+        assert_eq!(mods[1].id, "ebible_eng-kjv2006");
+        assert_eq!(mods[1].language, "en");
+        assert_eq!(mods[1].author.as_deref(), Some("Dominio público"));
+
+        assert_eq!(mods[2].id, "ebible_grcsbl");
+        assert_eq!(mods[2].language, "el");
+        let grc_author = mods[2].author.as_deref().unwrap();
+        assert!(grc_author.chars().count() <= MAX_AUTHOR_CHARS);
+        assert!(grc_author.ends_with("..."));
+
+        // Probar ordenación amigable: es primero, en segundo, resto después.
+        mods.reverse();
+        sort_catalog_modules(&mut mods);
+        assert_eq!(mods[0].language, "es");
+        assert_eq!(mods[1].language, "en");
+        assert_eq!(mods[2].language, "el");
     }
 }

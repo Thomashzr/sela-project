@@ -17,8 +17,10 @@ async fn registry_bridge_lists_adds_and_removes_module_sources() {
 
     let initial_sources = list_module_sources()
         .await
-        .expect("list_module_sources debe listar el repositorio por defecto");
-    assert_eq!(initial_sources.len(), 1);
+        .expect("list_module_sources debe listar los repositorios públicos precargados");
+    let default_count = sela_core::DEFAULT_PUBLIC_SOURCES.len();
+    assert_eq!(initial_sources.len(), default_count);
+    assert_eq!(default_count, 3);
     assert_eq!(initial_sources[0].id, sela_core::DEFAULT_PUBLIC_SOURCE_ID);
     assert_eq!(
         initial_sources[0].source_format,
@@ -44,7 +46,7 @@ async fn registry_bridge_lists_adds_and_removes_module_sources() {
     let after_add = list_module_sources()
         .await
         .expect("list_module_sources debe incluir el repositorio agregado");
-    assert_eq!(after_add.len(), 2);
+    assert_eq!(after_add.len(), default_count + 1);
     assert!(after_add.iter().any(|source| source.id == added.id));
 
     let invalid_url = add_module_source(
@@ -65,7 +67,7 @@ async fn registry_bridge_lists_adds_and_removes_module_sources() {
     let after_remove = list_module_sources()
         .await
         .expect("list_module_sources debe reflejar la eliminación");
-    assert_eq!(after_remove.len(), 1);
+    assert_eq!(after_remove.len(), default_count);
     assert_eq!(after_remove[0].id, sela_core::DEFAULT_PUBLIC_SOURCE_ID);
 
     let missing_remove = remove_module_source(added.id).await;

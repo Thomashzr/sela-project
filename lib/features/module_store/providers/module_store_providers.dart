@@ -44,7 +44,7 @@ class RegistryBridgeClient {
   /// Lista los repositorios registrados en `user_data.sqlite3`.
   final ListModuleSourcesFn listModuleSources;
 
-  /// Registra un nuevo repositorio remoto (`sela_v1` o `mybible_registry`).
+  /// Registra un nuevo repositorio remoto (`sela_v1`, `mybible_registry` o `ebible_catalog`).
   final AddModuleSourceFn addModuleSource;
 
   /// Elimina un repositorio remoto por `sourceId`.
@@ -112,7 +112,8 @@ bool _isEgwModule(RemoteModuleDto module) {
 /// Formatos de repositorio soportados por el motor Rust.
 enum ModuleSourceFormatOption {
   selaV1(value: 'sela_v1', label: 'sela_v1'),
-  myBibleRegistry(value: 'mybible_registry', label: 'mybible_registry');
+  myBibleRegistry(value: 'mybible_registry', label: 'mybible_registry'),
+  ebibleCatalog(value: 'ebible_catalog', label: 'ebible_catalog');
 
   final String value;
   final String label;
@@ -466,16 +467,24 @@ final moduleSourcesControllerProvider = Provider<ModuleSourcesController>(
   ModuleSourcesController.new,
 );
 
-/// Filtra una lista de [RemoteModuleDto] por categoría y texto (título, `shortName`, autor o idioma).
+/// Filtra una lista de [RemoteModuleDto] por categoría, idioma opcional y texto
+/// (título, `shortName`, autor o idioma).
 List<RemoteModuleDto> filterRemoteModules({
   required List<RemoteModuleDto> modules,
   required ModuleStoreCategory category,
   required String searchQuery,
+  String? languageFilter,
 }) {
   final normalizedQuery = searchQuery.trim().toLowerCase();
+  final normalizedLanguage = languageFilter?.trim().toLowerCase();
   return modules
       .where((module) {
         if (!category.matches(module)) {
+          return false;
+        }
+        if (normalizedLanguage != null &&
+            normalizedLanguage.isNotEmpty &&
+            module.language.trim().toLowerCase() != normalizedLanguage) {
           return false;
         }
         if (normalizedQuery.isEmpty) {

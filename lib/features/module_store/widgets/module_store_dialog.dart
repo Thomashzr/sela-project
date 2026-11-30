@@ -36,6 +36,7 @@ class ModuleStoreDialog extends ConsumerStatefulWidget {
 class _ModuleStoreDialogState extends ConsumerState<ModuleStoreDialog> {
   _ModuleStoreTab _activeTab = _ModuleStoreTab.catalog;
   ModuleStoreCategory _selectedCategory = ModuleStoreCategory.all;
+  String? _selectedLanguage;
   String _searchQuery = '';
   late final TextEditingController _searchController;
 
@@ -121,10 +122,13 @@ class _ModuleStoreDialogState extends ConsumerState<ModuleStoreDialog> {
                     searchController: _searchController,
                     searchQuery: _searchQuery,
                     selectedCategory: _selectedCategory,
+                    selectedLanguage: _selectedLanguage,
                     onSearchChanged: (value) =>
                         setState(() => _searchQuery = value),
                     onCategoryChanged: (category) =>
                         setState(() => _selectedCategory = category),
+                    onLanguageChanged: (language) =>
+                        setState(() => _selectedLanguage = language),
                   ),
                   _ModuleStoreTab.sources => const _SourcesTabBody(),
                 },
@@ -198,28 +202,74 @@ class _ModuleStoreTabSwitcher extends StatelessWidget {
   }
 }
 
+class _LanguageFilterOption {
+  final String? code;
+  final String label;
+  final Key key;
+
+  const _LanguageFilterOption({
+    required this.code,
+    required this.label,
+    required this.key,
+  });
+}
+
+const List<_LanguageFilterOption> _languageFilterOptions =
+    <_LanguageFilterOption>[
+      _LanguageFilterOption(
+        code: null,
+        label: 'Todos',
+        key: ValueKey('module_store_language_all'),
+      ),
+      _LanguageFilterOption(
+        code: 'es',
+        label: 'Español',
+        key: ValueKey('module_store_language_es'),
+      ),
+      _LanguageFilterOption(
+        code: 'en',
+        label: 'Inglés',
+        key: ValueKey('module_store_language_en'),
+      ),
+    ];
+
 class _CatalogTabBody extends ConsumerWidget {
   final TextEditingController searchController;
   final String searchQuery;
   final ModuleStoreCategory selectedCategory;
+  final String? selectedLanguage;
   final ValueChanged<String> onSearchChanged;
   final ValueChanged<ModuleStoreCategory> onCategoryChanged;
+  final ValueChanged<String?> onLanguageChanged;
 
   const _CatalogTabBody({
     required this.searchController,
     required this.searchQuery,
     required this.selectedCategory,
+    required this.selectedLanguage,
     required this.onSearchChanged,
     required this.onCategoryChanged,
+    required this.onLanguageChanged,
   });
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     final catalogAsync = ref.watch(remoteCatalogProvider);
+    final sourcesAsync = ref.watch(moduleSourcesProvider);
+    final sources = sourcesAsync.valueOrNull ?? const <ModuleSourceDto>[];
+    final selectedSourceId = ref.watch(remoteCatalogSourceFilterProvider);
+    final effectiveSourceId =
+        selectedSourceId != null &&
+            sources.any((source) => source.id == selectedSourceId)
+        ? selectedSourceId
+        : null;
+    final sourceNamesById = <String, String>{
+      for (final source in sources) source.id: source.name,
+    };
+
     final downloads = ref.watch(moduleDownloadsProvider);
     final downloadController = ref.read(moduleDownloadsProvider.notifier);
     final sourcesController = ref.read(moduleSourcesControllerProvider);
@@ -271,7 +321,8 @@ class _CatalogTabBody extends ConsumerWidget {
                                 contentPadding: const EdgeInsets.symmetric(
                                   vertical: 6,
                                 ),
-                                hintText: 'Filtrar por título, sigla, autor o idioma...',
+                                hintText:
+                                    'Filtrar por título, sigla, autor o idioma...',
                                 hintStyle: textTheme.bodySmall?.copyWith(
                                   color: colors.textSecondary,
                                 ),
@@ -331,48 +382,112 @@ class _CatalogTabBody extends ConsumerWidget {
                 child: Row(
                   children: [
                     for (final category in ModuleStoreCategory.values) ...[
-                      InkWell(
-                        key: ValueKey('module_store_category_${category.name}'),
-                        borderRadius: BorderRadius.circular(6),
-                        onTap: () => onCategoryChanged(category),
-                        child: Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 10,
-                            vertical: 5,
-                          ),
-                          decoration: BoxDecoration(
-                            color: category == selectedCategory
-                                ? colors.accentNeutral
-                                : colors.bgSurface,
-                            borderRadius: BorderRadius.circular(6),
-                            border: Border.all(
-                              color: category == selectedCategory
-                                  ? colors.accentNeutral
-                                  : colors.borderSubtle,
-                              width: 1,
-                            ),
-                          ),
-                          child: Text(
-                            category.label,
-                            style: textTheme.labelMedium?.copyWith(
-                              fontSize: 12,
-                              color: category == selectedCategory
-                                  ? (isDark
-                                        ? colors.bgCanvas
-                                        : colors.bgSurface)
-                                  : colors.textPrimary,
-                              fontWeight: category == selectedCategory
-                                  ? FontWeight.w600
-                                  : FontWeight.w500,
-                            ),
-                          ),
+                      _FilterPill(
+                        pillKey: ValueKey(
+                          'module_store_category_${category.name}',
                         ),
+                        label: category.label,
+                        selected: category == selectedCategory,
+                        onTap: () => onCategoryChanged(category),
                       ),
                       if (category != ModuleStoreCategory.values.last)
                         const SizedBox(width: 6),
                     ],
                   ],
                 ),
+              ),
+              const SizedBox(height: 8),
+              Row(
+                children: [
+                  Text(
+                    'Idioma:',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  for (final option in _languageFilterOptions) ...[
+                    _FilterPill(
+                      pillKey: option.key,
+                      label: option.label,
+                      selected: selectedLanguage == option.code,
+                      onTap: () => onLanguageChanged(option.code),
+                    ),
+                    if (option != _languageFilterOptions.last)
+                      const SizedBox(width: 6),
+                  ],
+                  const Spacer(),
+                  Text(
+                    'Repositorio:',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colors.textSecondary,
+                    ),
+                  ),
+                  const SizedBox(width: 8),
+                  SizedBox(
+                    width: 240,
+                    height: 30,
+                    child: Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 10),
+                      decoration: BoxDecoration(
+                        color: colors.bgSurface,
+                        borderRadius: BorderRadius.circular(6),
+                        border: Border.all(
+                          color: colors.borderSubtle,
+                          width: 1,
+                        ),
+                      ),
+                      child: DropdownButtonHideUnderline(
+                        child: DropdownButton<String?>(
+                          key: const ValueKey(
+                            'module_store_source_filter_dropdown',
+                          ),
+                          value: effectiveSourceId,
+                          isExpanded: true,
+                          isDense: true,
+                          elevation: 0,
+                          dropdownColor: colors.bgSurface,
+                          borderRadius: BorderRadius.circular(6),
+                          icon: Icon(
+                            Icons.expand_more,
+                            size: 16,
+                            color: colors.textSecondary,
+                          ),
+                          style: textTheme.labelMedium?.copyWith(
+                            fontSize: 12,
+                            color: colors.textPrimary,
+                          ),
+                          onChanged: (value) {
+                            ref
+                                .read(
+                                  remoteCatalogSourceFilterProvider.notifier,
+                                )
+                                .setSourceId(value);
+                          },
+                          items: [
+                            const DropdownMenuItem<String?>(
+                              value: null,
+                              child: Text(
+                                'Todos los repositorios',
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                            ),
+                            for (final source in sources)
+                              DropdownMenuItem<String?>(
+                                value: source.id,
+                                child: Text(
+                                  source.name,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ],
               ),
             ],
           ),
@@ -439,6 +554,7 @@ class _CatalogTabBody extends ConsumerWidget {
                 modules: modules,
                 category: selectedCategory,
                 searchQuery: searchQuery,
+                languageFilter: selectedLanguage,
               );
               if (filtered.isEmpty) {
                 return Center(
@@ -460,6 +576,7 @@ class _CatalogTabBody extends ConsumerWidget {
                   final module = filtered[index];
                   return _RemoteModuleRow(
                     module: module,
+                    sourceName: sourceNamesById[module.sourceId],
                     downloadEntry: downloads[module.id],
                     onDownload: () => downloadController.startDownload(module),
                   );
@@ -475,11 +592,13 @@ class _CatalogTabBody extends ConsumerWidget {
 
 class _RemoteModuleRow extends StatelessWidget {
   final RemoteModuleDto module;
+  final String? sourceName;
   final ModuleDownloadEntry? downloadEntry;
   final VoidCallback onDownload;
 
   const _RemoteModuleRow({
     required this.module,
+    required this.sourceName,
     required this.downloadEntry,
     required this.onDownload,
   });
@@ -490,6 +609,8 @@ class _RemoteModuleRow extends StatelessWidget {
     final textTheme = Theme.of(context).textTheme;
     final sizeLabel = formatModuleSizeBytes(module.sizeBytes);
     final author = module.author?.trim() ?? '';
+    final formatLabel = _formatModuleFormatLabel(module.format);
+    final resolvedSourceName = sourceName?.trim() ?? '';
 
     return Container(
       key: ValueKey('module_store_module_row_${module.id}'),
@@ -547,6 +668,7 @@ class _RemoteModuleRow extends StatelessWidget {
                 Wrap(
                   spacing: 10,
                   runSpacing: 4,
+                  crossAxisAlignment: WrapCrossAlignment.center,
                   children: [
                     Text(
                       _formatModuleTypeLabel(module.moduleType),
@@ -554,6 +676,13 @@ class _RemoteModuleRow extends StatelessWidget {
                         color: colors.textSecondary,
                       ),
                     ),
+                    if (formatLabel.isNotEmpty)
+                      Text(
+                        formatLabel,
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colors.textSecondary,
+                        ),
+                      ),
                     if (author.isNotEmpty)
                       Text(
                         author,
@@ -574,6 +703,13 @@ class _RemoteModuleRow extends StatelessWidget {
                         style: textTheme.bodySmall?.copyWith(
                           color: colors.textSecondary,
                         ),
+                      ),
+                    if (resolvedSourceName.isNotEmpty)
+                      _SubtleMetaBadge(
+                        badgeKey: ValueKey(
+                          'module_store_module_source_${module.id}',
+                        ),
+                        label: resolvedSourceName,
                       ),
                   ],
                 ),
@@ -725,6 +861,94 @@ String _formatModuleTypeLabel(String moduleType) {
   };
 }
 
+String _formatModuleFormatLabel(String format) {
+  return switch (format.trim().toLowerCase()) {
+    'ebible_vpl_zip' => 'eBible -> MyBible',
+    'mybible_zip' => 'MyBible ZIP',
+    'sqlite3' => 'SQLite3',
+    'pdf' || 'epub' => '',
+    _ => format.trim(),
+  };
+}
+
+class _FilterPill extends StatelessWidget {
+  final Key? pillKey;
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    this.pillKey,
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+
+    return InkWell(
+      key: pillKey,
+      borderRadius: BorderRadius.circular(6),
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+        decoration: BoxDecoration(
+          color: selected ? colors.accentNeutral : colors.bgSurface,
+          borderRadius: BorderRadius.circular(6),
+          border: Border.all(
+            color: selected ? colors.accentNeutral : colors.borderSubtle,
+            width: 1,
+          ),
+        ),
+        child: Text(
+          label,
+          style: textTheme.labelMedium?.copyWith(
+            fontSize: 12,
+            color: selected
+                ? (isDark ? colors.bgCanvas : colors.bgSurface)
+                : colors.textPrimary,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _SubtleMetaBadge extends StatelessWidget {
+  final Key? badgeKey;
+  final String label;
+
+  const _SubtleMetaBadge({this.badgeKey, required this.label});
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = context.appColors;
+    final textTheme = Theme.of(context).textTheme;
+
+    return Container(
+      key: badgeKey,
+      padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+      decoration: BoxDecoration(
+        color: colors.bgElevated,
+        borderRadius: BorderRadius.circular(4),
+        border: Border.all(color: colors.borderSubtle, width: 1),
+      ),
+      child: Text(
+        label,
+        style: textTheme.labelSmall?.copyWith(
+          color: colors.textSecondary,
+          fontSize: 10,
+        ),
+      ),
+    );
+  }
+}
+
 class _SourcesTabBody extends ConsumerStatefulWidget {
   const _SourcesTabBody();
 
@@ -840,7 +1064,7 @@ class _SourcesTabBodyState extends ConsumerState<_SourcesTabBody> {
             children: [
               Expanded(
                 child: Text(
-                  'Repositorios de módulos (registry.json)',
+                  'Repositorios de módulos (registry.json / translations.csv)',
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                   style: textTheme.labelMedium?.copyWith(
@@ -973,7 +1197,6 @@ class _AddSourceForm extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
 
     return Container(
       color: colors.bgCanvas,
@@ -999,7 +1222,8 @@ class _AddSourceForm extends StatelessWidget {
                   fieldKey: const ValueKey('module_store_source_url_field'),
                   controller: urlController,
                   label: 'URL del manifiesto',
-                  hintText: 'https://ejemplo.org/registry.json',
+                  hintText:
+                      'https://ejemplo.org/registry.json, .registry.json, .zip o translations.csv',
                 ),
               ),
             ],
@@ -1007,52 +1231,29 @@ class _AddSourceForm extends StatelessWidget {
           const SizedBox(height: 10),
           Row(
             children: [
-              Text(
-                'Formato:',
-                style: textTheme.labelMedium?.copyWith(
-                  color: colors.textSecondary,
+              Expanded(
+                child: Wrap(
+                  spacing: 6,
+                  runSpacing: 6,
+                  crossAxisAlignment: WrapCrossAlignment.center,
+                  children: [
+                    Text(
+                      'Formato:',
+                      style: textTheme.labelMedium?.copyWith(
+                        color: colors.textSecondary,
+                      ),
+                    ),
+                    for (final option in ModuleSourceFormatOption.values)
+                      _FilterPill(
+                        pillKey: ValueKey('module_store_format_${option.value}'),
+                        label: option.label,
+                        selected: option == selectedFormat,
+                        onTap: () => onFormatChanged(option),
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(width: 10),
-              for (final option in ModuleSourceFormatOption.values) ...[
-                InkWell(
-                  key: ValueKey('module_store_format_${option.value}'),
-                  borderRadius: BorderRadius.circular(6),
-                  onTap: () => onFormatChanged(option),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 5,
-                    ),
-                    decoration: BoxDecoration(
-                      color: option == selectedFormat
-                          ? colors.accentNeutral
-                          : colors.bgSurface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(
-                        color: option == selectedFormat
-                            ? colors.accentNeutral
-                            : colors.borderSubtle,
-                        width: 1,
-                      ),
-                    ),
-                    child: Text(
-                      option.label,
-                      style: textTheme.labelSmall?.copyWith(
-                        fontSize: 12,
-                        color: option == selectedFormat
-                            ? (isDark ? colors.bgCanvas : colors.bgSurface)
-                            : colors.textPrimary,
-                        fontWeight: option == selectedFormat
-                            ? FontWeight.w600
-                            : FontWeight.w500,
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(width: 6),
-              ],
-              const Spacer(),
+              const SizedBox(width: 12),
               OutlinedButton(
                 onPressed: isSubmitting ? null : onCancel,
                 style: OutlinedButton.styleFrom(
@@ -1155,6 +1356,8 @@ class _SourceRow extends StatelessWidget {
   Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final isPreloaded =
+        source.id == 'official_public' || source.id.startsWith('public_');
     final syncedLabel = source.lastSyncedAt?.trim().isNotEmpty == true
         ? 'Última sincronización: ${source.lastSyncedAt}'
         : 'Sin sincronizar';
@@ -1187,27 +1390,16 @@ class _SourceRow extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 7,
-                        vertical: 2,
-                      ),
-                      decoration: BoxDecoration(
-                        color: colors.bgElevated,
-                        borderRadius: BorderRadius.circular(4),
-                        border: Border.all(
-                          color: colors.borderSubtle,
-                          width: 1,
+                    _SubtleMetaBadge(label: source.sourceFormat),
+                    if (isPreloaded) ...[
+                      const SizedBox(width: 6),
+                      _SubtleMetaBadge(
+                        badgeKey: ValueKey(
+                          'module_store_source_preloaded_${source.id}',
                         ),
+                        label: 'Precargado',
                       ),
-                      child: Text(
-                        source.sourceFormat,
-                        style: textTheme.labelSmall?.copyWith(
-                          color: colors.textSecondary,
-                          fontSize: 10,
-                        ),
-                      ),
-                    ),
+                    ],
                   ],
                 ),
                 const SizedBox(height: 4),

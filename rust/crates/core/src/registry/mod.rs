@@ -15,8 +15,8 @@ pub use downloader::{
     verify_sha256_file, MAX_DOWNLOAD_BYTES, MAX_UNCOMPRESSED_MODULE_BYTES, MAX_ZIP_ENTRIES,
 };
 pub use manifest::{
-    fetch_remote_catalog, hydrate_installed_flags, parse_manifest, parse_mybible_registry_manifest,
-    parse_sela_v1_manifest,
+    fetch_remote_catalog, hydrate_installed_flags, parse_ebible_catalog_csv, parse_manifest,
+    parse_mybible_registry_manifest, parse_sela_v1_manifest,
 };
 pub use sources::{
     add_module_source, add_module_source_in_conn, ensure_default_module_source,
@@ -24,27 +24,69 @@ pub use sources::{
     remove_module_source, remove_module_source_in_conn, touch_module_source_synced,
 };
 
+/// Definición estática de un repositorio público precargado (100% libre / dominio público).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct DefaultPublicSource {
+    pub id: &'static str,
+    pub name: &'static str,
+    pub url: &'static str,
+    pub source_format: &'static str,
+}
+
 /// ID estable del repositorio oficial por defecto (solo dominio público / licencia abierta).
 pub const DEFAULT_PUBLIC_SOURCE_ID: &str = "official_public";
 
 /// Nombre visible del repositorio público oficial por defecto.
-pub const DEFAULT_PUBLIC_SOURCE_NAME: &str = "Catálogo Público de Sela (Dominio Público)";
+pub const DEFAULT_PUBLIC_SOURCE_NAME: &str =
+    "eBible.org — Biblias Abiertas y Dominio Público";
 
-/// URL pública oficial por defecto (nunca apunta a material con copyright).
+/// URL pública oficial por defecto (catálogo real de eBible.org, solo dominio público / redistribuible).
 pub const DEFAULT_PUBLIC_SOURCE_URL: &str =
-    "https://sela-project.github.io/sela-catalog/registry.json";
+    "https://ebible.org/Scriptures/translations.csv";
 
 /// Formato por defecto del catálogo público oficial.
-pub const DEFAULT_PUBLIC_SOURCE_FORMAT: &str = "sela_v1";
+pub const DEFAULT_PUBLIC_SOURCE_FORMAT: &str = "ebible_catalog";
+
+/// URL placeholder histórica previa a la migración v8 (usada para actualizar bases existentes).
+pub(crate) const LEGACY_PLACEHOLDER_SOURCE_URL: &str =
+    "https://sela-project.github.io/sela-catalog/registry.json";
+
+/// Repositorios públicos verificados y precargados por defecto (100% abiertos / dominio público).
+pub const DEFAULT_PUBLIC_SOURCES: &[DefaultPublicSource] = &[
+    DefaultPublicSource {
+        id: DEFAULT_PUBLIC_SOURCE_ID,
+        name: DEFAULT_PUBLIC_SOURCE_NAME,
+        url: DEFAULT_PUBLIC_SOURCE_URL,
+        source_format: DEFAULT_PUBLIC_SOURCE_FORMAT,
+    },
+    DefaultPublicSource {
+        id: "public_tkju_mybible",
+        name: "TKJU — Timeless King James Update (MyBible)",
+        url: "https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json",
+        source_format: "mybible_registry",
+    },
+    DefaultPublicSource {
+        id: "public_pearl_mybible",
+        name: "Pearl Bible NT (MyBible)",
+        url: "https://pearl-bible.com/mybible/registry.json",
+        source_format: "mybible_registry",
+    },
+];
 
 /// Formatos de repositorio soportados en `module_sources.source_format`.
-pub const VALID_SOURCE_FORMATS: &[&str] = &["sela_v1", "mybible_registry"];
+pub const VALID_SOURCE_FORMATS: &[&str] = &["sela_v1", "mybible_registry", "ebible_catalog"];
 
 /// Tipos de módulo soportados por el motor y los manifiestos.
 pub const VALID_MODULE_TYPES: &[&str] = &["bible", "commentary", "dictionary", "pdf", "epub"];
 
 /// Formatos de descarga soportados por el instalador de módulos.
-pub const VALID_MODULE_FORMATS: &[&str] = &["mybible_zip", "sqlite3", "epub", "pdf"];
+pub const VALID_MODULE_FORMATS: &[&str] = &[
+    "mybible_zip",
+    "sqlite3",
+    "epub",
+    "pdf",
+    "ebible_vpl_zip",
+];
 
 /// Etapas estandarizadas de progreso de descarga e instalación.
 pub const STAGE_DOWNLOADING: &str = "downloading";

@@ -615,5 +615,455 @@ void main() {
         expect(catalogFetchCount, 1);
       },
     );
+
+    testWidgets(
+      'Catálogo filtra por idioma (Todos / Español / Inglés), muestra origen y etiqueta eBible -> MyBible',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+
+        const ebibleEs = RemoteModuleDto(
+          id: 'ebible_sparv1909',
+          sourceId: 'official_public',
+          moduleType: 'bible',
+          shortName: 'sparv1909',
+          title: 'Reina-Valera 1909 (eBible)',
+          author: 'eBible.org',
+          language: 'es',
+          format: 'ebible_vpl_zip',
+          downloadUrl: 'https://ebible.org/Scriptures/spaRV1909_vpl.zip',
+          isInstalled: false,
+        );
+
+        const tkjuEn = RemoteModuleDto(
+          id: 'tkju_en',
+          sourceId: 'public_tkju_mybible',
+          moduleType: 'bible',
+          shortName: 'TKJU',
+          title: 'Timeless King James Update',
+          author: 'TKJU',
+          language: 'en',
+          format: 'mybible_zip',
+          downloadUrl: 'https://tkjubible.com/TKJU.zip',
+          isInstalled: false,
+        );
+
+        const grcSbl = RemoteModuleDto(
+          id: 'ebible_grcsbl',
+          sourceId: 'official_public',
+          moduleType: 'bible',
+          shortName: 'grcsbl',
+          title: 'SBL Greek New Testament',
+          author: 'SBL',
+          language: 'el',
+          format: 'ebible_vpl_zip',
+          downloadUrl: 'https://ebible.org/Scriptures/grcsbl_vpl.zip',
+          isInstalled: false,
+        );
+
+        final registryBridge = RegistryBridgeClient(
+          listModuleSources: () async => const [
+            ModuleSourceDto(
+              id: 'official_public',
+              name: 'eBible.org — Biblias Abiertas y Dominio Público',
+              url: 'https://ebible.org/Scriptures/translations.csv',
+              sourceFormat: 'ebible_catalog',
+              enabled: true,
+            ),
+            ModuleSourceDto(
+              id: 'public_tkju_mybible',
+              name: 'TKJU — Timeless King James Update (MyBible)',
+              url:
+                  'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
+              sourceFormat: 'mybible_registry',
+              enabled: true,
+            ),
+          ],
+          addModuleSource:
+              ({
+                required String name,
+                required String url,
+                required String sourceFormat,
+              }) async => ModuleSourceDto(
+                id: 'custom',
+                name: name,
+                url: url,
+                sourceFormat: sourceFormat,
+                enabled: true,
+              ),
+          removeModuleSource: ({required String sourceId}) async {},
+          fetchRemoteCatalog: ({String? sourceId}) async => const [
+            ebibleEs,
+            tkjuEn,
+            grcSbl,
+          ],
+          downloadAndInstallModule: ({required RemoteModuleDto remote}) =>
+              const Stream<DownloadProgressDto>.empty(),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(
+                createFakeBibleBridge(getInstalledBibles: () => const []),
+              ),
+              studyBridgeProvider.overrideWithValue(const StudyBridgeClient()),
+              registryBridgeProvider.overrideWithValue(registryBridge),
+            ],
+            child: const SelaApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('workspace_module_store_button')),
+        );
+        await tester.pumpAndSettle();
+
+        // Por defecto ("Todos") muestra todos los idiomas, origen y formato amigable.
+        expect(find.text('Reina-Valera 1909 (eBible)'), findsOneWidget);
+        expect(find.text('Timeless King James Update'), findsOneWidget);
+        expect(find.text('SBL Greek New Testament'), findsOneWidget);
+        expect(find.text('eBible -> MyBible'), findsNWidgets(2));
+        expect(
+          find.descendant(
+            of: find.byKey(
+              const ValueKey('module_store_module_source_ebible_sparv1909'),
+            ),
+            matching: find.text(
+              'eBible.org — Biblias Abiertas y Dominio Público',
+            ),
+          ),
+          findsOneWidget,
+        );
+
+        // Filtrar por Español.
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_language_es')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Reina-Valera 1909 (eBible)'), findsOneWidget);
+        expect(find.text('Timeless King James Update'), findsNothing);
+        expect(find.text('SBL Greek New Testament'), findsNothing);
+
+        // Filtrar por Inglés.
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_language_en')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Timeless King James Update'), findsOneWidget);
+        expect(find.text('Reina-Valera 1909 (eBible)'), findsNothing);
+        expect(find.text('SBL Greek New Testament'), findsNothing);
+
+        // Volver a Todos.
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_language_all')),
+        );
+        await tester.pumpAndSettle();
+        expect(find.text('Reina-Valera 1909 (eBible)'), findsOneWidget);
+        expect(find.text('Timeless King James Update'), findsOneWidget);
+        expect(find.text('SBL Greek New Testament'), findsOneWidget);
+      },
+    );
+
+    testWidgets(
+      'Selector de repositorio pasa sourceId a fetchRemoteCatalog y se resetea al borrar el repositorio filtrado',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+
+        const ebibleEs = RemoteModuleDto(
+          id: 'ebible_sparv1909',
+          sourceId: 'official_public',
+          moduleType: 'bible',
+          shortName: 'sparv1909',
+          title: 'Reina-Valera 1909 (eBible)',
+          language: 'es',
+          format: 'ebible_vpl_zip',
+          downloadUrl: 'https://ebible.org/Scriptures/spaRV1909_vpl.zip',
+          isInstalled: false,
+        );
+        const tkjuEn = RemoteModuleDto(
+          id: 'tkju_en',
+          sourceId: 'public_tkju_mybible',
+          moduleType: 'bible',
+          shortName: 'TKJU',
+          title: 'Timeless King James Update',
+          language: 'en',
+          format: 'mybible_zip',
+          downloadUrl: 'https://tkjubible.com/TKJU.zip',
+          isInstalled: false,
+        );
+
+        final sources = <ModuleSourceDto>[
+          const ModuleSourceDto(
+            id: 'official_public',
+            name: 'eBible.org — Biblias Abiertas y Dominio Público',
+            url: 'https://ebible.org/Scriptures/translations.csv',
+            sourceFormat: 'ebible_catalog',
+            enabled: true,
+          ),
+          const ModuleSourceDto(
+            id: 'public_tkju_mybible',
+            name: 'TKJU — Timeless King James Update (MyBible)',
+            url:
+                'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
+            sourceFormat: 'mybible_registry',
+            enabled: true,
+          ),
+        ];
+        final requestedSourceIds = <String?>[];
+
+        final registryBridge = RegistryBridgeClient(
+          listModuleSources: () async => List<ModuleSourceDto>.of(sources),
+          addModuleSource:
+              ({
+                required String name,
+                required String url,
+                required String sourceFormat,
+              }) async => ModuleSourceDto(
+                id: 'custom',
+                name: name,
+                url: url,
+                sourceFormat: sourceFormat,
+                enabled: true,
+              ),
+          removeModuleSource: ({required String sourceId}) async {
+            sources.removeWhere((s) => s.id == sourceId);
+          },
+          fetchRemoteCatalog: ({String? sourceId}) async {
+            requestedSourceIds.add(sourceId);
+            final all = const [ebibleEs, tkjuEn];
+            if (sourceId == null) {
+              return all
+                  .where((m) => sources.any((s) => s.id == m.sourceId))
+                  .toList();
+            }
+            return all.where((m) => m.sourceId == sourceId).toList();
+          },
+          downloadAndInstallModule: ({required RemoteModuleDto remote}) =>
+              const Stream<DownloadProgressDto>.empty(),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(
+                createFakeBibleBridge(getInstalledBibles: () => const []),
+              ),
+              studyBridgeProvider.overrideWithValue(const StudyBridgeClient()),
+              registryBridgeProvider.overrideWithValue(registryBridge),
+            ],
+            child: const SelaApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(WorkspaceShell)),
+        );
+
+        await tester.tap(
+          find.byKey(const ValueKey('workspace_module_store_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(requestedSourceIds, [null]);
+        expect(find.text('Reina-Valera 1909 (eBible)'), findsOneWidget);
+        expect(find.text('Timeless King James Update'), findsOneWidget);
+
+        // Seleccionar repositorio TKJU en el dropdown.
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_source_filter_dropdown')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.text('TKJU — Timeless King James Update (MyBible)').last,
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          container.read(remoteCatalogSourceFilterProvider),
+          'public_tkju_mybible',
+        );
+        expect(requestedSourceIds, [null, 'public_tkju_mybible']);
+        expect(find.text('Timeless King James Update'), findsOneWidget);
+        expect(find.text('Reina-Valera 1909 (eBible)'), findsNothing);
+
+        // Eliminar el repositorio actualmente filtrado debe resetear el filtro a null.
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_tab_sources')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(
+            const ValueKey('module_store_delete_source_public_tkju_mybible'),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(container.read(remoteCatalogSourceFilterProvider), isNull);
+
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_tab_catalog')),
+        );
+        await tester.pumpAndSettle();
+        expect(requestedSourceIds.last, isNull);
+        expect(find.text('Reina-Valera 1909 (eBible)'), findsOneWidget);
+        expect(find.text('Timeless King James Update'), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'Repositorios muestra múltiples fuentes precargadas con etiqueta Precargado y permite crear ebible_catalog',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+
+        final sources = <ModuleSourceDto>[
+          const ModuleSourceDto(
+            id: 'official_public',
+            name: 'eBible.org — Biblias Abiertas y Dominio Público',
+            url: 'https://ebible.org/Scriptures/translations.csv',
+            sourceFormat: 'ebible_catalog',
+            enabled: true,
+          ),
+          const ModuleSourceDto(
+            id: 'public_tkju_mybible',
+            name: 'TKJU — Timeless King James Update (MyBible)',
+            url:
+                'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
+            sourceFormat: 'mybible_registry',
+            enabled: true,
+          ),
+          const ModuleSourceDto(
+            id: 'public_pearl_mybible',
+            name: 'Pearl Bible NT (MyBible)',
+            url: 'https://pearl-bible.com/mybible/registry.json',
+            sourceFormat: 'mybible_registry',
+            enabled: true,
+          ),
+        ];
+        final addedFormats = <String>[];
+
+        final registryBridge = RegistryBridgeClient(
+          listModuleSources: () async => List<ModuleSourceDto>.of(sources),
+          addModuleSource:
+              ({
+                required String name,
+                required String url,
+                required String sourceFormat,
+              }) async {
+                addedFormats.add(sourceFormat);
+                final created = ModuleSourceDto(
+                  id: 'custom_ebible',
+                  name: name,
+                  url: url,
+                  sourceFormat: sourceFormat,
+                  enabled: true,
+                );
+                sources.add(created);
+                return created;
+              },
+          removeModuleSource: ({required String sourceId}) async {
+            sources.removeWhere((s) => s.id == sourceId);
+          },
+          fetchRemoteCatalog: ({String? sourceId}) async => const [],
+          downloadAndInstallModule: ({required RemoteModuleDto remote}) =>
+              const Stream<DownloadProgressDto>.empty(),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(
+                createFakeBibleBridge(getInstalledBibles: () => const []),
+              ),
+              studyBridgeProvider.overrideWithValue(const StudyBridgeClient()),
+              registryBridgeProvider.overrideWithValue(registryBridge),
+            ],
+            child: const SelaApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('workspace_module_store_button')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_tab_sources')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(
+          find.text('eBible.org — Biblias Abiertas y Dominio Público'),
+          findsOneWidget,
+        );
+        expect(
+          find.text('TKJU — Timeless King James Update (MyBible)'),
+          findsOneWidget,
+        );
+        expect(find.text('Pearl Bible NT (MyBible)'), findsOneWidget);
+        expect(find.text('Precargado'), findsNWidgets(3));
+        expect(
+          find.byKey(
+            const ValueKey('module_store_source_preloaded_official_public'),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const ValueKey(
+              'module_store_source_preloaded_public_tkju_mybible',
+            ),
+          ),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(
+            const ValueKey(
+              'module_store_source_preloaded_public_pearl_mybible',
+            ),
+          ),
+          findsOneWidget,
+        );
+
+        // Agregar repositorio en formato ebible_catalog.
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_add_source_button')),
+        );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const ValueKey('module_store_source_name_field')),
+          'Espejo eBible Local',
+        );
+        await tester.enterText(
+          find.byKey(const ValueKey('module_store_source_url_field')),
+          'https://mirror.ejemplo.org/translations.csv',
+        );
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_format_ebible_catalog')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(
+          find.byKey(const ValueKey('module_store_save_source_button')),
+        );
+        await tester.pumpAndSettle();
+
+        expect(addedFormats, ['ebible_catalog']);
+        expect(find.text('Espejo eBible Local'), findsOneWidget);
+        // La nueva fuente personalizada no lleva etiqueta Precargado.
+        expect(find.text('Precargado'), findsNWidgets(3));
+      },
+    );
   });
 }

@@ -1,9 +1,11 @@
+use std::collections::BTreeSet;
 use std::fs::{self, File};
 use std::io::{Read, Write};
 use std::path::{Component, Path, PathBuf};
 use std::time::{Duration, Instant};
 
 use futures_util::StreamExt;
+use rusqlite::{params, Connection};
 use sha2::{Digest, Sha256};
 use tokio::io::AsyncWriteExt;
 use tracing::{debug, info};
@@ -14,6 +16,7 @@ use crate::error::{CoreError, CoreResult};
 use crate::modules::{
     compute_file_sha256, detect_mybible_type, open_mybible_ro, read_mybible_info, MyBibleModuleType,
 };
+use crate::parser::book_by_number;
 use crate::registry::sources::get_module_source_by_id_in_conn;
 use crate::registry::{
     build_http_client, normalize_language, sanitize_module_id, validate_http_url,
@@ -470,6 +473,24 @@ fn extract_and_register_module(
                 ensure_mybible_compatible_type(&requested_type, &format)?;
                 install_validated_mybible_sqlite(state, &safe_id, remote, downloaded_path)?
             }
+            "ebible_vpl_zip" => {
+                if requested_type != "bible" {
+                    return Err(CoreError::InvalidModule(format!(
+                        "El formato 'ebible_vpl_zip' solo es válido para módulos 'bible', no para '{requested_type}'"
+                    )));
+                }
+                let tmp_dir = state.data_dir().join("tmp");
+                fs::create_dir_all(&tmp_dir)?;
+                let converted_tmp = tmp_dir.join(format!(
+                    "ebible_{}_{}.sqlite3",
+                    safe_id,
+                    Uuid::new_v4().simple()
+                ));
+                let _convert_guard = TempFileGuard::new(converted_tmp.clone());
+
+                convert_ebible_vpl_zip_to_mybible_sqlite(downloaded_path, &converted_tmp, remote)?;
+                install_validated_mybible_sqlite(state, &safe_id, remote, &converted_tmp)?
+            }
             "pdf" | "epub" => {
                 if requested_type != format {
                     return Err(CoreError::InvalidModule(format!(
@@ -642,7 +663,330 @@ fn should_index_module_type(module_type: &str) -> bool {
         || module_type == "epub"
 }
 
-fn validate_zip_entry_safety<R: Read>(
+fn convert_ebible_vpl_zip_to_mybible_sqlite(
+    zip_path: &Path,
+    output_sqlite_path: &Path,
+    remote: &RemoteModule,
+) -> CoreResult<usize> {
+    let vpl_text = extract_ebible_vpl_text_safely(zip_path)?;
+
+    if let Some(parent) = output_sqlite_path.parent() {
+        if !parent.as_os_str().is_empty() {
+            fs::create_dir_all(parent)?;
+        }
+    }
+
+    let mut guard = TempFileGuard::new(output_sqlite_path.to_path_buf());
+    let inserted_verses = {
+        let mut conn = Connection::open(output_sqlite_path)?;
+        conn.execute_batch(
+            r#"
+            PRAGMA journal_mode = OFF;
+            PRAGMA synchronous = OFF;
+            CREATE TABLE info (name TEXT, value TEXT);
+            CREATE TABLE books (
+                book_number INTEGER PRIMARY KEY,
+                short_name TEXT NOT NULL,
+                long_name TEXT NOT NULL
+            );
+            CREATE TABLE verses (
+                book_number INTEGER NOT NULL,
+                chapter INTEGER NOT NULL,
+                verse INTEGER NOT NULL,
+                text TEXT NOT NULL
+            );
+            CREATE UNIQUE INDEX verses_index ON verses (book_number, chapter, verse);
+            "#,
+        )?;
+
+        let tx = conn.transaction()?;
+
+        let description = pick_non_empty(&remote.title)
+            .or_else(|| pick_non_empty(&remote.short_name))
+            .unwrap_or_else(|| remote.id.clone());
+        let short_name =
+            pick_non_empty(&remote.short_name).unwrap_or_else(|| remote.id.to_uppercase());
+        let language = normalize_language(Some(&remote.language));
+
+        {
+            let mut info_stmt = tx.prepare("INSERT INTO info (name, value) VALUES (?1, ?2)")?;
+            info_stmt.execute(params!["description", &description])?;
+            info_stmt.execute(params!["short_name", &short_name])?;
+            info_stmt.execute(params!["language", &language])?;
+            if let Some(author) = remote.author.as_deref().and_then(pick_non_empty) {
+                info_stmt.execute(params!["author", &author])?;
+            }
+        }
+
+        let mut present_books: BTreeSet<i32> = BTreeSet::new();
+        let mut verse_count: usize = 0;
+
+        {
+            let mut verse_stmt = tx.prepare(
+                r#"
+                INSERT INTO verses (book_number, chapter, verse, text)
+                VALUES (?1, ?2, ?3, ?4)
+                ON CONFLICT(book_number, chapter, verse) DO UPDATE
+                SET text = text || ' ' || excluded.text
+                "#,
+            )?;
+
+            let clean_text = vpl_text.strip_prefix('\u{feff}').unwrap_or(&vpl_text);
+            for raw_line in clean_text.lines() {
+                if let Some((book_number, chapter, verse, text)) = parse_ebible_vpl_line(raw_line) {
+                    verse_stmt.execute(params![book_number, chapter, verse, text])?;
+                    present_books.insert(book_number);
+                    verse_count = verse_count.saturating_add(1);
+                }
+            }
+        }
+
+        if verse_count == 0 {
+            return Err(CoreError::InvalidModule(
+                "El archivo eBible VPL no contiene versículos canónicos válidos".to_string(),
+            ));
+        }
+
+        {
+            let mut book_stmt = tx.prepare(
+                "INSERT INTO books (book_number, short_name, long_name) VALUES (?1, ?2, ?3)",
+            )?;
+            for book_number in present_books {
+                let (b_short, b_long) = match book_by_number(book_number) {
+                    Some(canonical) => (canonical.short_name, canonical.canonical_name),
+                    None => continue,
+                };
+                book_stmt.execute(params![book_number, b_short, b_long])?;
+            }
+        }
+
+        tx.commit()?;
+        verse_count
+    };
+
+    guard.disarm();
+    debug!(
+        verses = inserted_verses,
+        output = %output_sqlite_path.display(),
+        "Archivo eBible VPL convertido a MyBible SQLite3"
+    );
+    Ok(inserted_verses)
+}
+
+fn extract_ebible_vpl_text_safely(zip_path: &Path) -> CoreResult<String> {
+    let file = File::open(zip_path)?;
+    let mut archive = ZipArchive::new(file).map_err(|err| {
+        CoreError::InvalidModule(format!(
+            "El archivo '{}' no es un ZIP válido: {err}",
+            zip_path.display()
+        ))
+    })?;
+
+    if archive.len() > MAX_ZIP_ENTRIES {
+        return Err(CoreError::InvalidModule(format!(
+            "El archivo ZIP contiene demasiadas entradas ({} > {})",
+            archive.len(),
+            MAX_ZIP_ENTRIES
+        )));
+    }
+
+    let mut vpl_candidate: Option<(usize, String)> = None;
+    let mut generic_txt_candidate: Option<(usize, String)> = None;
+    let mut fallback_txt_candidate: Option<(usize, String)> = None;
+
+    // Pasada 1: auditar TODAS las entradas contra Zip Slip, symlinks y tamaños excesivos.
+    for idx in 0..archive.len() {
+        let entry = archive.by_index(idx).map_err(|err| {
+            CoreError::InvalidModule(format!("No se pudo leer la entrada ZIP #{idx}: {err}"))
+        })?;
+
+        let raw_name = entry.name();
+        validate_zip_entry_safety(&entry, raw_name)?;
+
+        if !entry.is_file() {
+            continue;
+        }
+
+        let enclosed = entry.enclosed_name().ok_or_else(|| {
+            CoreError::InvalidModule(format!(
+                "Entrada ZIP insegura detectada (Zip Slip): '{raw_name}'"
+            ))
+        })?;
+
+        let Some(file_name) = enclosed.file_name().and_then(|n| n.to_str()) else {
+            continue;
+        };
+
+        let lower = file_name.to_ascii_lowercase();
+        if lower.ends_with(".asc") || lower == "signature.txt.asc" {
+            continue;
+        }
+        if !lower.ends_with(".txt") {
+            continue;
+        }
+
+        if entry.size() > MAX_UNCOMPRESSED_MODULE_BYTES {
+            return Err(CoreError::InvalidModule(format!(
+                "La entrada '{file_name}' excede el tamaño máximo descomprimido permitido ({} bytes)",
+                MAX_UNCOMPRESSED_MODULE_BYTES
+            )));
+        }
+
+        if lower.ends_with("_vpl.txt") && vpl_candidate.is_none() {
+            vpl_candidate = Some((idx, file_name.to_string()));
+        } else if !matches!(
+            lower.as_str(),
+            "copr.txt" | "readme.txt" | "license.txt" | "licence.txt"
+        ) && generic_txt_candidate.is_none()
+        {
+            generic_txt_candidate = Some((idx, file_name.to_string()));
+        } else if fallback_txt_candidate.is_none() {
+            fallback_txt_candidate = Some((idx, file_name.to_string()));
+        }
+    }
+
+    let Some((target_idx, target_name)) = vpl_candidate
+        .or(generic_txt_candidate)
+        .or(fallback_txt_candidate)
+    else {
+        return Err(CoreError::InvalidModule(
+            "El archivo ZIP eBible VPL no contiene ningún archivo .txt válido".to_string(),
+        ));
+    };
+
+    // Pasada 2: leer entrada seleccionada acotada con Read::take (anti zip-bomb).
+    let mut entry = archive.by_index(target_idx).map_err(|err| {
+        CoreError::InvalidModule(format!(
+            "No se pudo abrir la entrada '{target_name}' del ZIP: {err}"
+        ))
+    })?;
+
+    let mut raw_bytes = Vec::new();
+    let mut limited = (&mut entry).take(MAX_UNCOMPRESSED_MODULE_BYTES.saturating_add(1));
+    limited.read_to_end(&mut raw_bytes)?;
+
+    if (raw_bytes.len() as u64) > MAX_UNCOMPRESSED_MODULE_BYTES {
+        return Err(CoreError::InvalidModule(format!(
+            "El archivo descomprimido '{target_name}' excede el límite máximo permitido ({} bytes)",
+            MAX_UNCOMPRESSED_MODULE_BYTES
+        )));
+    }
+    if raw_bytes.is_empty() {
+        return Err(CoreError::InvalidModule(format!(
+            "El archivo '{target_name}' extraído del ZIP está vacío"
+        )));
+    }
+
+    String::from_utf8(raw_bytes).map_err(|err| {
+        CoreError::InvalidModule(format!(
+            "El archivo VPL '{target_name}' no es UTF-8 válido: {err}"
+        ))
+    })
+}
+
+fn parse_ebible_vpl_line(raw_line: &str) -> Option<(i32, i32, i32, &str)> {
+    let trimmed = raw_line.trim();
+    if trimmed.is_empty() {
+        return None;
+    }
+
+    let first_ws = trimmed.find(char::is_whitespace)?;
+    let usfm_code = &trimmed[..first_ws];
+    let rest_after_book = trimmed[first_ws..].trim_start();
+
+    let second_ws = rest_after_book.find(char::is_whitespace)?;
+    let chap_verse = &rest_after_book[..second_ws];
+    let text = rest_after_book[second_ws..].trim();
+    if text.is_empty() {
+        return None;
+    }
+
+    let (chap_str, verse_str) = chap_verse.split_once(':')?;
+    let chapter: i32 = chap_str.parse().ok()?;
+    let verse: i32 = verse_str.parse().ok()?;
+    if chapter <= 0 || verse <= 0 {
+        return None;
+    }
+
+    let book_number = usfm_code_to_book_number(usfm_code)?;
+    Some((book_number, chapter, verse, text))
+}
+
+pub(crate) fn usfm_code_to_book_number(code: &str) -> Option<i32> {
+    match code.trim().to_ascii_uppercase().as_str() {
+        // Antiguo Testamento (39 libros)
+        "GEN" => Some(10),
+        "EXO" => Some(20),
+        "LEV" => Some(30),
+        "NUM" => Some(40),
+        "DEU" => Some(50),
+        "JOS" => Some(60),
+        "JDG" => Some(70),
+        "RUT" => Some(80),
+        "1SA" => Some(90),
+        "2SA" => Some(100),
+        "1KI" => Some(110),
+        "2KI" => Some(120),
+        "1CH" => Some(130),
+        "2CH" => Some(140),
+        "EZR" => Some(150),
+        "NEH" => Some(160),
+        "EST" => Some(190),
+        "JOB" => Some(220),
+        "PSA" => Some(230),
+        "PRO" => Some(240),
+        "ECC" => Some(250),
+        "SNG" => Some(260),
+        "ISA" => Some(290),
+        "JER" => Some(300),
+        "LAM" => Some(310),
+        "EZK" => Some(330),
+        "DAN" => Some(340),
+        "HOS" => Some(350),
+        "JOL" => Some(360),
+        "AMO" => Some(370),
+        "OBA" => Some(380),
+        "JON" => Some(390),
+        "MIC" => Some(400),
+        "NAM" => Some(410),
+        "HAB" => Some(420),
+        "ZEP" => Some(430),
+        "HAG" => Some(440),
+        "ZEC" => Some(450),
+        "MAL" => Some(460),
+        // Nuevo Testamento (27 libros)
+        "MAT" => Some(470),
+        "MRK" => Some(480),
+        "LUK" => Some(490),
+        "JHN" => Some(500),
+        "ACT" => Some(510),
+        "ROM" => Some(520),
+        "1CO" => Some(530),
+        "2CO" => Some(540),
+        "GAL" => Some(550),
+        "EPH" => Some(560),
+        "PHP" => Some(570),
+        "COL" => Some(580),
+        "1TH" => Some(590),
+        "2TH" => Some(600),
+        "1TI" => Some(610),
+        "2TI" => Some(620),
+        "TIT" => Some(630),
+        "PHM" => Some(640),
+        "HEB" => Some(650),
+        "JAS" => Some(660),
+        "1PE" => Some(670),
+        "2PE" => Some(680),
+        "1JN" => Some(690),
+        "2JN" => Some(700),
+        "3JN" => Some(710),
+        "JUD" => Some(720),
+        "REV" => Some(730),
+        _ => None,
+    }
+}
+
+pub(crate) fn validate_zip_entry_safety<R: Read>(
     entry: &zip::read::ZipFile<'_, R>,
     raw_name: &str,
 ) -> CoreResult<()> {
@@ -1068,5 +1412,125 @@ mod tests {
         assert!(matches!(res, Err(CoreError::InvalidInput(_))));
         assert_eq!(events.len(), 1);
         assert_eq!(events[0].stage, STAGE_ERROR);
+    }
+
+    #[test]
+    fn ebible_vpl_zip_converts_installs_reads_chapter_and_indexes_fts5() {
+        let root = tempdir().unwrap();
+        let (state, _, _) =
+            AppState::init(root.path().join("data"), root.path().join("notes")).unwrap();
+
+        let vpl_content = concat!(
+            "\u{feff}",
+            "GEN 1:1 En el principio crió Dios los cielos y la tierra.\n",
+            "GEN 1:2 Y la tierra estaba desordenada y vacía.\n",
+            "TOB 1:1 Libro deuterocanónico fuera del canon de 66 libros.\n",
+            "\n",
+            "JHN 3:16 Porque de tal manera amó Dios al mundo, que ha dado a su Hijo unigénito.\n",
+            "REV 22:21 La gracia de nuestro Señor Jesucristo sea con todos vosotros. Amén.\n"
+        );
+
+        let zip_path = root.path().join("spaRV1909_vpl.zip");
+        build_zip_with_entries(
+            &zip_path,
+            &[
+                ("copr.txt", b"Dominio Publico", None),
+                ("spaRV1909_vpl.txt.asc", b"-----BEGIN PGP SIGNATURE-----", None),
+                ("spaRV1909_vpl.txt", vpl_content.as_bytes(), None),
+            ],
+        );
+
+        let remote = RemoteModule {
+            id: "ebible_sparv1909".to_string(),
+            source_id: "official_public".to_string(),
+            module_type: "bible".to_string(),
+            short_name: "spaRV1909".to_string(),
+            title: "Reina-Valera 1909".to_string(),
+            author: Some("Dominio público".to_string()),
+            language: "es".to_string(),
+            format: "ebible_vpl_zip".to_string(),
+            download_url: "https://ebible.org/Scriptures/spaRV1909_vpl.zip".to_string(),
+            sha256: None,
+            size_bytes: None,
+            is_installed: false,
+        };
+
+        let summary = install_downloaded_file(&state, &remote, &zip_path).unwrap();
+        assert_eq!(summary.id, "ebible_sparv1909");
+        assert_eq!(summary.module_type, "bible");
+        assert_eq!(summary.short_name, "spaRV1909");
+        assert_eq!(summary.language, "es");
+        assert!(summary.is_indexed);
+
+        // Verificar libros y lectura de capítulo vía módulos MyBible estándar.
+        let books = crate::modules::get_books(&state, "ebible_sparv1909").unwrap();
+        let book_nums: Vec<i32> = books.iter().map(|b| b.book_number).collect();
+        assert_eq!(book_nums, vec![10, 500, 730]);
+        assert_eq!(books[0].long_name, "Génesis");
+        assert_eq!(books[1].long_name, "Juan");
+        assert_eq!(books[2].long_name, "Apocalipsis");
+
+        let jn3 = crate::modules::get_chapter(&state, "ebible_sparv1909", 500, 3).unwrap();
+        assert_eq!(jn3.len(), 1);
+        assert_eq!(jn3[0].verse, 16);
+        assert!(jn3[0].plain_text.contains("unigénito"));
+
+        // Verificar búsqueda global FTS5 (sin tilde).
+        let hits = search_global(&state, "unigenito", &SearchFilters::default()).unwrap();
+        assert_eq!(hits.len(), 1);
+        assert_eq!(hits[0].source_id, "ebible_sparv1909");
+        assert_eq!(hits[0].location_key, "500:3:16");
+
+        // Rechazar tipo != bible para ebible_vpl_zip.
+        let mut wrong_type = remote.clone();
+        wrong_type.module_type = "commentary".to_string();
+        assert!(matches!(
+            install_downloaded_file(&state, &wrong_type, &zip_path),
+            Err(CoreError::InvalidModule(_))
+        ));
+
+        // Rechazar VPL sin versículos canónicos válidos.
+        let empty_vpl_zip = root.path().join("only_deutero_vpl.zip");
+        build_zip_with_entries(
+            &empty_vpl_zip,
+            &[("only_vpl.txt", b"TOB 1:1 Fuera de canon\nINVALID LINE\n", None)],
+        );
+        assert!(matches!(
+            install_downloaded_file(&state, &remote, &empty_vpl_zip),
+            Err(CoreError::InvalidModule(_))
+        ));
+
+        // Rechazar Zip Slip en ebible_vpl_zip.
+        let slip_zip = root.path().join("slip_vpl.zip");
+        build_zip_with_entries(
+            &slip_zip,
+            &[("../../evil_vpl.txt", b"GEN 1:1 Malicioso\n", None)],
+        );
+        assert!(matches!(
+            install_downloaded_file(&state, &remote, &slip_zip),
+            Err(CoreError::InvalidModule(_))
+        ));
+    }
+
+    #[test]
+    fn usfm_mapping_covers_all_66_canonical_books() {
+        let codes = [
+            "GEN", "EXO", "LEV", "NUM", "DEU", "JOS", "JDG", "RUT", "1SA", "2SA", "1KI", "2KI",
+            "1CH", "2CH", "EZR", "NEH", "EST", "JOB", "PSA", "PRO", "ECC", "SNG", "ISA", "JER",
+            "LAM", "EZK", "DAN", "HOS", "JOL", "AMO", "OBA", "JON", "MIC", "NAM", "HAB", "ZEP",
+            "HAG", "ZEC", "MAL", "MAT", "MRK", "LUK", "JHN", "ACT", "ROM", "1CO", "2CO", "GAL",
+            "EPH", "PHP", "COL", "1TH", "2TH", "1TI", "2TI", "TIT", "PHM", "HEB", "JAS", "1PE",
+            "2PE", "1JN", "2JN", "3JN", "JUD", "REV",
+        ];
+        assert_eq!(codes.len(), 66);
+        let mapped: Vec<i32> = codes
+            .iter()
+            .map(|c| usfm_code_to_book_number(c).expect("código USFM canónico válido"))
+            .collect();
+        let canonical_nums: Vec<i32> = crate::parser::CANONICAL_BOOKS
+            .iter()
+            .map(|b| b.book_number)
+            .collect();
+        assert_eq!(mapped, canonical_nums);
     }
 }
