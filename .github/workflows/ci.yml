@@ -1,0 +1,90 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - main
+  pull_request:
+    branches:
+      - master
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  legal-guard:
+    name: Legal Guard (MIT Content Separation)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Verify no copyrighted or binary content modules are tracked
+        shell: bash
+        run: |
+          set -euo pipefail
+          FORBIDDEN="$(git ls-files | grep -iE '\.(sqlite3|pdf|epub)$' || true)"
+          if [ -n "${FORBIDDEN}" ]; then
+            echo "::error::Se detectaron archivos de contenido prohibidos (.SQLite3/.pdf/.epub) en el repositorio MIT (ver AGENTS.md):"
+            echo "${FORBIDDEN}"
+            exit 1
+          fi
+          echo "Separación legal verificada: 0 archivos .SQLite3/.pdf/.epub trackeados."
+
+  rust:
+    name: Rust Core & Bridge (check + test + clippy)
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: rust
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Check Cargo workspace
+        run: cargo check --workspace --all-targets
+
+      - name: Run Rust workspace tests
+        run: cargo test --workspace
+
+      - name: Run Clippy (warnings as errors)
+        run: cargo clippy --workspace -- -D warnings
+
+  flutter:
+    name: Flutter Desktop (analyze + test)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Dart/Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: dart analyze
+
+      - name: Run Flutter tests
+        run: flutter test

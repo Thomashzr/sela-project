@@ -1,0 +1,323 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - 'v*.*.*'
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: 'Etiqueta opcional para dry-run (ej. v1.0.0-rc.1). No publica GitHub Release.'
+        required: false
+        default: 'v0.0.0-dryrun'
+        type: string
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  verify:
+    name: Verify (Legal + Rust + Flutter)
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.meta.outputs.tag }}
+      version: ${{ steps.meta.outputs.version }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Resolve release version metadata
+        id: meta
+        shell: bash
+        env:
+          INPUT_TAG: ${{ inputs.tag }}
+        run: |
+          set -euo pipefail
+          if [[ "${GITHUB_REF}" == refs/tags/* ]]; then
+            TAG="${GITHUB_REF_NAME}"
+          else
+            RAW_TAG="${INPUT_TAG:-v0.0.0-dryrun}"
+            TAG="$(printf '%s' "${RAW_TAG}" | tr -cd '0-9A-Za-z._-')"
+            if [ -z "${TAG}" ]; then
+              TAG="v0.0.0-dryrun"
+            fi
+          fi
+          VERSION="${TAG#v}"
+          echo "tag=${TAG}" >> "${GITHUB_OUTPUT}"
+          echo "version=${VERSION}" >> "${GITHUB_OUTPUT}"
+          echo "Resolved release tag=${TAG} (version=${VERSION})"
+
+      - name: Verify MIT content separation
+        shell: bash
+        run: |
+          set -euo pipefail
+          FORBIDDEN="$(git ls-files | grep -iE '\.(sqlite3|pdf|epub)$' || true)"
+          if [ -n "${FORBIDDEN}" ]; then
+            echo "::error::Se detectaron archivos de contenido prohibidos (.SQLite3/.pdf/.epub) en el repositorio MIT (ver AGENTS.md):"
+            echo "${FORBIDDEN}"
+            exit 1
+          fi
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Run Rust workspace tests
+        working-directory: rust
+        run: cargo test --workspace
+
+      - name: Run Clippy (warnings as errors)
+        working-directory: rust
+        run: cargo clippy --workspace -- -D warnings
+
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Dart/Flutter dependencies
+        run: flutter pub get
+
+      - name: Analyze Dart code
+        run: dart analyze
+
+      - name: Run Flutter tests
+        run: flutter test
+
+  build:
+    name: Build (${{ matrix.name }})
+    needs: [verify]
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: linux-x64
+            os: ubuntu-latest
+            platform: linux
+            artifact_name: sela-linux-x64
+          - name: windows-x64
+            os: windows-latest
+            platform: windows
+            artifact_name: sela-windows-x64
+          - name: macos-arm64
+            os: macos-latest
+            platform: macos
+            artifact_name: sela-macos-arm64
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Install Linux Flutter Desktop system dependencies
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y \
+            build-essential \
+            clang \
+            cmake \
+            ninja-build \
+            pkg-config \
+            libgtk-3-dev \
+            liblzma-dev
+
+      - name: Install Rust stable toolchain
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Cache Cargo dependencies
+        uses: Swatinem/rust-cache@v2
+        with:
+          workspaces: rust
+
+      - name: Setup Flutter stable
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          cache: true
+
+      - name: Install Dart/Flutter dependencies
+        run: flutter pub get
+
+      # --- Linux x64 ---
+      - name: Build Linux release bundle
+        if: matrix.platform == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          flutter config --enable-linux-desktop
+          flutter build linux --release
+
+      - name: Verify and package Linux release bundle
+        if: matrix.platform == 'linux'
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          BUNDLE_DIR="build/linux/x64/release/bundle"
+          test -x "${BUNDLE_DIR}/sela"
+          test -f "${BUNDLE_DIR}/lib/libsela_bridge.so"
+          ls -la "${BUNDLE_DIR}" "${BUNDLE_DIR}/lib"
+
+          mkdir -p dist
+          STAGE_NAME="sela-${RELEASE_VERSION}-linux-x64"
+          ARCHIVE="${STAGE_NAME}.tar.gz"
+          STAGE_ROOT="$(mktemp -d)"
+          cp -a "${BUNDLE_DIR}" "${STAGE_ROOT}/${STAGE_NAME}"
+          tar -C "${STAGE_ROOT}" -czf "dist/${ARCHIVE}" "${STAGE_NAME}"
+          rm -rf "${STAGE_ROOT}"
+
+          (cd dist && sha256sum "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          cat "dist/${ARCHIVE}.sha256"
+
+      # --- Windows x64 ---
+      - name: Build Windows release bundle
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = "Stop"
+          flutter config --enable-windows-desktop
+          flutter build windows --release
+
+      - name: Verify and package Windows release bundle
+        if: matrix.platform == 'windows'
+        shell: pwsh
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          $ErrorActionPreference = "Stop"
+          $bundleDir = "build/windows/x64/runner/Release"
+          if (-not (Test-Path "$bundleDir/sela.exe")) {
+            throw "No se encontró sela.exe en $bundleDir"
+          }
+          if (-not (Test-Path "$bundleDir/sela_bridge.dll")) {
+            throw "No se encontró sela_bridge.dll en $bundleDir"
+          }
+          Get-ChildItem $bundleDir
+
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          $stageName = "sela-$($env:RELEASE_VERSION)-windows-x64"
+          $archive = "$stageName.zip"
+          $stageRoot = Join-Path $env:RUNNER_TEMP "sela-windows-stage"
+          $stageDir = Join-Path $stageRoot $stageName
+          if (Test-Path $stageRoot) {
+            Remove-Item -Recurse -Force $stageRoot
+          }
+          New-Item -ItemType Directory -Force -Path $stageDir | Out-Null
+          Copy-Item -Recurse -Force "$bundleDir/*" $stageDir
+          Compress-Archive -Path $stageDir -DestinationPath "dist/$archive" -Force
+          Remove-Item -Recurse -Force $stageRoot
+
+          $hash = (Get-FileHash -Algorithm SHA256 "dist/$archive").Hash.ToLowerInvariant()
+          "$hash  $archive" | Set-Content -Path "dist/$archive.sha256" -Encoding ascii
+          Get-Content "dist/$archive.sha256"
+
+      # --- macOS ---
+      - name: Build sela_bridge and macOS release bundle
+        if: matrix.platform == 'macos'
+        shell: bash
+        run: |
+          set -euo pipefail
+          (cd rust && cargo build --release -p sela_bridge)
+          test -f "rust/target/release/libsela_bridge.dylib"
+          flutter config --enable-macos-desktop
+          flutter build macos --release
+
+      - name: Embed sela_bridge, ad-hoc sign, verify, and package macOS bundle
+        if: matrix.platform == 'macos'
+        shell: bash
+        env:
+          RELEASE_VERSION: ${{ needs.verify.outputs.version }}
+        run: |
+          set -euo pipefail
+          APP_BUNDLE="build/macos/Build/Products/Release/sela.app"
+          DYLIB_SRC="rust/target/release/libsela_bridge.dylib"
+          FRAMEWORKS_DIR="${APP_BUNDLE}/Contents/Frameworks"
+          DYLIB_DEST="${FRAMEWORKS_DIR}/libsela_bridge.dylib"
+
+          test -d "${APP_BUNDLE}"
+          test -f "${DYLIB_SRC}"
+
+          mkdir -p "${FRAMEWORKS_DIR}"
+          cp "${DYLIB_SRC}" "${DYLIB_DEST}"
+          chmod 755 "${DYLIB_DEST}"
+          install_name_tool -id "@rpath/libsela_bridge.dylib" "${DYLIB_DEST}"
+
+          codesign --force --sign - "${DYLIB_DEST}"
+          codesign --force --sign - --entitlements macos/Runner/Release.entitlements "${APP_BUNDLE}"
+          codesign --verify --deep --strict --verbose=2 "${APP_BUNDLE}"
+
+          test -f "${DYLIB_DEST}"
+          otool -D "${DYLIB_DEST}"
+
+          mkdir -p dist
+          ARCHIVE="sela-${RELEASE_VERSION}-macos-arm64.zip"
+          ditto -c -k --sequesterRsrc --keepParent "${APP_BUNDLE}" "dist/${ARCHIVE}"
+          (cd dist && shasum -a 256 "${ARCHIVE}" > "${ARCHIVE}.sha256")
+          cat "dist/${ARCHIVE}.sha256"
+
+      - name: Upload platform release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.artifact_name }}
+          path: dist/*
+          if-no-files-found: error
+          retention-days: 14
+
+  release:
+    name: Publish GitHub Release
+    needs: [verify, build]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - name: Download all platform artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: dist
+          pattern: sela-*
+          merge-multiple: true
+
+      - name: Consolidate and verify SHA256SUMS.txt
+        shell: bash
+        run: |
+          set -euo pipefail
+          cd dist
+          for f in *.sha256; do
+            tr -d '\r' < "$f" > "${f}.tmp"
+            mv "${f}.tmp" "$f"
+          done
+          cat *.sha256 | LC_ALL=C sort -k2 > SHA256SUMS.txt
+          sha256sum -c SHA256SUMS.txt
+          cat SHA256SUMS.txt
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ needs.verify.outputs.tag }}
+          name: Sela ${{ needs.verify.outputs.tag }}
+          prerelease: ${{ contains(needs.verify.outputs.tag, '-') }}
+          generate_release_notes: true
+          fail_on_unmatched_files: true
+          files: |
+            dist/sela-*-linux-x64.tar.gz
+            dist/sela-*-linux-x64.tar.gz.sha256
+            dist/sela-*-windows-x64.zip
+            dist/sela-*-windows-x64.zip.sha256
+            dist/sela-*-macos-arm64.zip
+            dist/sela-*-macos-arm64.zip.sha256
+            dist/SHA256SUMS.txt
