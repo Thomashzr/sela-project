@@ -16,6 +16,18 @@ const List<String> bibleReadingSerifFallback = <String>[
   'serif',
 ];
 
+/// Indica si el foco primario actual pertenece a un campo de texto editable.
+bool isTextInputFocused() {
+  final focusedContext = FocusManager.instance.primaryFocus?.context;
+  if (focusedContext == null) {
+    return false;
+  }
+  if (focusedContext.widget is EditableText) {
+    return true;
+  }
+  return focusedContext.findAncestorWidgetOfExactType<EditableText>() != null;
+}
+
 /// Muestra un [SnackBar] minimalista coherente con la paleta neutra de Sela.
 void showSelaSnackBar(
   BuildContext context, {

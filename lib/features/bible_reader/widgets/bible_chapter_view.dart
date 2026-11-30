@@ -1,3 +1,6 @@
+import 'dart:async';
+
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
@@ -48,8 +51,19 @@ class BibleChapterView extends ConsumerStatefulWidget {
 }
 
 class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
+  static const Duration _scrollSyncDebounceDuration = Duration(
+    milliseconds: 180,
+  );
+
   final ScrollController _scrollController = ScrollController();
+  final GlobalKey _viewportKey = GlobalKey();
+  final FocusNode _focusNode = FocusNode(debugLabel: 'BibleChapterView');
   final Map<int, GlobalKey> _verseKeys = <int, GlobalKey>{};
+
+  Timer? _scrollSyncDebounceTimer;
+  List<int> _orderedVerseNumbers = const <int>[];
+  String? _activeChapterKey;
+  int _programmaticScrollCount = 0;
 
   String? _lastScrolledTargetKey;
   String? _locallyTappedTargetKey;
@@ -58,8 +72,165 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
 
   @override
   void dispose() {
+    _cancelScrollSyncTimer();
+    _focusNode.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  void _cancelScrollSyncTimer() {
+    _scrollSyncDebounceTimer?.cancel();
+    _scrollSyncDebounceTimer = null;
+  }
+
+  void _decrementProgrammaticScrollCount() {
+    if (_programmaticScrollCount > 0) {
+      _programmaticScrollCount -= 1;
+    }
+  }
+
+  KeyEventResult _handleKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      return KeyEventResult.ignored;
+    }
+    if (isTextInputFocused()) {
+      return KeyEventResult.ignored;
+    }
+
+    final panelId = widget.panelId;
+    if (panelId != null) {
+      final reference = ref.read(panelReferenceProvider(panelId));
+      if (reference.selectedVerse == null) {
+        return KeyEventResult.ignored;
+      }
+      _locallyTappedTargetKey = null;
+      ref
+          .read(panelNavigationControllerProvider(panelId))
+          .clearVerseSelection();
+      return KeyEventResult.handled;
+    }
+
+    final position = ref.read(activeBiblePositionProvider);
+    if (position.selectedVerse == null) {
+      return KeyEventResult.ignored;
+    }
+    _locallyTappedTargetKey = null;
+    ref.read(activeBiblePositionProvider.notifier).clearVerseSelection();
+    return KeyEventResult.handled;
+  }
+
+  bool _handleScrollNotification(ScrollNotification notification) {
+    if (_programmaticScrollCount > 0 ||
+        notification.depth != 0 ||
+        notification.metrics.axis != Axis.vertical) {
+      return false;
+    }
+    if (notification is! ScrollUpdateNotification &&
+        notification is! ScrollEndNotification) {
+      return false;
+    }
+    if (!ref.read(settingsProvider).commentaryScrollSync) {
+      _cancelScrollSyncTimer();
+      return false;
+    }
+
+    final expectedChapterKey = _activeChapterKey;
+    if (expectedChapterKey == null || _orderedVerseNumbers.isEmpty) {
+      return false;
+    }
+
+    _scrollSyncDebounceTimer?.cancel();
+    _scrollSyncDebounceTimer = Timer(_scrollSyncDebounceDuration, () {
+      _scrollSyncDebounceTimer = null;
+      _publishViewportVerseForChapter(expectedChapterKey);
+    });
+    return false;
+  }
+
+  int? _detectTopVisibleVerse() {
+    if (_orderedVerseNumbers.isEmpty) {
+      return null;
+    }
+    if (_scrollController.hasClients && _scrollController.offset <= 0.5) {
+      return _orderedVerseNumbers.first;
+    }
+
+    final viewportObject = _viewportKey.currentContext?.findRenderObject();
+    if (viewportObject is! RenderBox ||
+        !viewportObject.hasSize ||
+        !viewportObject.attached) {
+      return null;
+    }
+
+    final viewportTop = viewportObject.localToGlobal(Offset.zero).dy;
+    final viewportBottom = viewportTop + viewportObject.size.height;
+    final thresholdTop = viewportTop + 8.0;
+
+    int? lastAboveViewport;
+    for (final verseNumber in _orderedVerseNumbers) {
+      final verseObject = _verseKeys[verseNumber]?.currentContext
+          ?.findRenderObject();
+      if (verseObject is! RenderBox ||
+          !verseObject.hasSize ||
+          !verseObject.attached) {
+        continue;
+      }
+      final top = verseObject.localToGlobal(Offset.zero).dy;
+      final bottom = top + verseObject.size.height;
+
+      if (bottom > thresholdTop && top < viewportBottom) {
+        return verseNumber;
+      }
+      if (bottom <= thresholdTop) {
+        lastAboveViewport = verseNumber;
+      }
+    }
+
+    return lastAboveViewport ?? _orderedVerseNumbers.first;
+  }
+
+  void _publishViewportVerseForChapter(String expectedChapterKey) {
+    if (!mounted) {
+      return;
+    }
+    if (!ref.read(settingsProvider).commentaryScrollSync) {
+      return;
+    }
+    if (_activeChapterKey != expectedChapterKey) {
+      return;
+    }
+
+    final detectedVerse = _detectTopVisibleVerse();
+    if (detectedVerse == null) {
+      return;
+    }
+
+    final panelId = widget.panelId;
+    if (panelId != null) {
+      final currentViewportVerse = ref
+          .read(panelReferenceProvider(panelId))
+          .viewportVerse;
+      if (currentViewportVerse == detectedVerse) {
+        return;
+      }
+      ref
+          .read(panelNavigationControllerProvider(panelId))
+          .setViewportVerse(detectedVerse);
+    } else {
+      final currentViewportVerse = ref
+          .read(activeBiblePositionProvider)
+          .viewportVerse;
+      if (currentViewportVerse == detectedVerse) {
+        return;
+      }
+      ref
+          .read(activeBiblePositionProvider.notifier)
+          .setViewportVerse(detectedVerse);
+    }
   }
 
   Future<void> _handleSelectHighlightCategory(
@@ -142,6 +313,12 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     required String chapterKey,
     required int? targetVerse,
   }) {
+    final chapterChanged =
+        _lastChapterKey != null && _lastChapterKey != chapterKey;
+    if (chapterChanged) {
+      _cancelScrollSyncTimer();
+    }
+
     if (targetVerse != null) {
       final targetKey = '$chapterKey:$targetVerse';
       if (targetKey == _locallyTappedTargetKey) {
@@ -164,24 +341,37 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
           return;
         }
         _lastScrolledTargetKey = targetKey;
+        _cancelScrollSyncTimer();
+        _programmaticScrollCount += 1;
         Scrollable.ensureVisible(
           targetContext,
           duration: const Duration(milliseconds: 280),
           curve: Curves.easeOutCubic,
           alignment: 0.15,
-        );
+        ).whenComplete(() {
+          if (!mounted) {
+            return;
+          }
+          _decrementProgrammaticScrollCount();
+        });
       });
       return;
     }
 
     _lastScrolledTargetKey = null;
     _locallyTappedTargetKey = null;
-    if (_lastChapterKey != null && _lastChapterKey != chapterKey) {
+    if (chapterChanged) {
       WidgetsBinding.instance.addPostFrameCallback((_) {
         if (!mounted || !_scrollController.hasClients) {
           return;
         }
-        _scrollController.jumpTo(0);
+        _cancelScrollSyncTimer();
+        _programmaticScrollCount += 1;
+        try {
+          _scrollController.jumpTo(0);
+        } finally {
+          _decrementProgrammaticScrollCount();
+        }
       });
     }
     _lastChapterKey = chapterKey;
@@ -192,12 +382,38 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     required VerseDto verse,
     required BookInfo? currentBook,
   }) {
+    final panelId = widget.panelId;
+    final (int? currentStart, int? currentEnd) = panelId != null
+        ? (() {
+            final reference = ref.read(panelReferenceProvider(panelId));
+            return (reference.verse, reference.verseEnd);
+          })()
+        : (() {
+            final position = ref.read(activeBiblePositionProvider);
+            return (position.verseStart, position.verseEnd);
+          })();
+
+    final isAlreadySelectedSingle =
+        currentStart == verse.verse &&
+        (currentEnd == null || currentEnd == verse.verse);
+
+    if (isAlreadySelectedSingle) {
+      _locallyTappedTargetKey = null;
+      if (panelId != null) {
+        ref
+            .read(panelNavigationControllerProvider(panelId))
+            .clearVerseSelection();
+      } else {
+        ref.read(activeBiblePositionProvider.notifier).clearVerseSelection();
+      }
+      return;
+    }
+
     _locallyTappedTargetKey = '$chapterKey:${verse.verse}';
     final normalizedLabel = currentBook != null
         ? '${currentBook.shortName} ${verse.chapter}:${verse.verse}'
         : null;
 
-    final panelId = widget.panelId;
     if (panelId != null) {
       ref
           .read(panelNavigationControllerProvider(panelId))
@@ -208,19 +424,34 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
           .selectVerse(verse.verse, normalizedLabel: normalizedLabel);
     }
 
+    if (!_focusNode.hasFocus) {
+      _focusNode.requestFocus();
+    }
+
     widget.onVerseSelected?.call(verse);
   }
 
   @override
   Widget build(BuildContext context) {
+    ref.listen<bool>(settingsProvider.select((s) => s.commentaryScrollSync), (
+      previous,
+      next,
+    ) {
+      if (!next) {
+        _cancelScrollSyncTimer();
+      }
+    });
+
     final panelId = widget.panelId;
     final modulesAsync = ref.watch(bibleModulesProvider);
 
     if (modulesAsync.isLoading && !modulesAsync.hasValue) {
+      _cancelScrollSyncTimer();
       return const _LoadingState(message: 'Cargando módulos bíblicos...');
     }
 
     if (modulesAsync.hasError && !modulesAsync.hasValue) {
+      _cancelScrollSyncTimer();
       return _ErrorState(
         title: 'No se pudieron cargar los módulos bíblicos',
         message: formatBridgeErrorMessage(modulesAsync.error!),
@@ -233,6 +464,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
 
     final modules = modulesAsync.value ?? const <ModuleSummary>[];
     if (modules.isEmpty) {
+      _cancelScrollSyncTimer();
       return _EmptyModulesState(
         onPickBibleFile: widget.onPickBibleFile,
         onModuleSelected: panelId != null
@@ -262,10 +494,12 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     if ((chapterAsync.isLoading &&
             (currentVerses == null || currentVerses.isEmpty)) ||
         (booksAsync.isLoading && !booksAsync.hasValue)) {
+      _cancelScrollSyncTimer();
       return const _LoadingState(message: 'Cargando capítulo...');
     }
 
     if (chapterAsync.hasError) {
+      _cancelScrollSyncTimer();
       return _ErrorState(
         title: 'No se pudo cargar el capítulo',
         message: formatBridgeErrorMessage(chapterAsync.error!),
@@ -282,6 +516,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     }
 
     if (booksAsync.hasError) {
+      _cancelScrollSyncTimer();
       return _ErrorState(
         title: 'No se pudieron cargar los libros del módulo',
         message: formatBridgeErrorMessage(booksAsync.error!),
@@ -300,13 +535,32 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
     final books = booksAsync.value ?? const <BookInfo>[];
     final verses = chapterAsync.value ?? const <VerseDto>[];
     final position = panelId != null
-        ? ref.watch(panelBiblePositionProvider(panelId))
-        : ref.watch(activeBiblePositionProvider);
+        ? ref.watch(
+            panelBiblePositionProvider(panelId).select(
+              (pos) => (
+                bookNumber: pos.bookNumber,
+                chapter: pos.chapter,
+                verseStart: pos.verseStart,
+                verseEnd: pos.verseEnd,
+              ),
+            ),
+          )
+        : ref.watch(
+            activeBiblePositionProvider.select(
+              (pos) => (
+                bookNumber: pos.bookNumber,
+                chapter: pos.chapter,
+                verseStart: pos.verseStart,
+                verseEnd: pos.verseEnd,
+              ),
+            ),
+          );
     final versesMatchPosition = verses.every(
       (v) =>
           v.bookNumber == position.bookNumber && v.chapter == position.chapter,
     );
     if (!versesMatchPosition) {
+      _cancelScrollSyncTimer();
       return const _LoadingState(message: 'Cargando capítulo...');
     }
 
@@ -315,8 +569,9 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
       settingsProvider.select((s) => s.fontFamily),
     );
     final lineHeight = ref.watch(settingsProvider.select((s) => s.lineHeight));
-    final resolvedFontFamily =
-        fontFamilySetting == 'System' ? null : fontFamilySetting;
+    final resolvedFontFamily = fontFamilySetting == 'System'
+        ? null
+        : fontFamilySetting;
     final resolvedFontFallback =
         (fontFamilySetting == 'System' || fontFamilySetting == 'Inter')
         ? null
@@ -336,16 +591,22 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
         (position.chapter < currentBook.chapterCount ||
             (bookIndex >= 0 && bookIndex + 1 < books.length));
 
-    final presentVerseNumbers = verses.map((v) => v.verse).toSet();
+    final orderedVerseNumbers = <int>[];
+    final presentVerseNumbers = <int>{};
+    for (final verse in verses) {
+      if (presentVerseNumbers.add(verse.verse)) {
+        orderedVerseNumbers.add(verse.verse);
+      }
+      _verseKeys.putIfAbsent(verse.verse, GlobalKey.new);
+    }
     _verseKeys.removeWhere(
       (verseNumber, _) => !presentVerseNumbers.contains(verseNumber),
     );
-    for (final verse in verses) {
-      _verseKeys.putIfAbsent(verse.verse, GlobalKey.new);
-    }
+    _orderedVerseNumbers = orderedVerseNumbers;
 
     final chapterKey =
         '${activeModule.id}:${position.bookNumber}:${position.chapter}';
+    _activeChapterKey = chapterKey;
     _scheduleAutoScroll(
       chapterKey: chapterKey,
       targetVerse: position.verseStart,
@@ -353,95 +614,109 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
 
     final seenVerseNumbers = <int>{};
 
-    return SelectionArea(
-      child: SingleChildScrollView(
-        controller: _scrollController,
-        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 720),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _ChapterHeader(
-                  bookTitle: bookTitle,
-                  chapter: position.chapter,
-                  moduleShortName: activeModule.shortName,
-                  fontSize: fontSize,
-                  fontFamily: resolvedFontFamily,
-                  fontFamilyFallback: resolvedFontFallback,
-                ),
-                const SizedBox(height: 20),
-                if (verses.isEmpty)
-                  const _EmptyChapterNotice()
-                else
-                  ...verses.map((verse) {
-                    final isFirstOccurrence = seenVerseNumbers.add(verse.verse);
-                    final isTargeted = _isVerseInTargetRange(
-                      verse.verse,
-                      position,
-                    );
-                    final accessory = widget.verseAccessoryBuilder?.call(
-                      context,
-                      verse,
-                      isTargeted,
-                    );
-                    return _VerseTile(
-                      key: isFirstOccurrence ? _verseKeys[verse.verse] : null,
-                      tapKey: isFirstOccurrence
-                          ? ValueKey(
-                              'bible_verse_${panelId ?? 'default'}_${verse.bookNumber}_${verse.chapter}_${verse.verse}',
-                            )
-                          : null,
-                      verse: verse,
+    return Focus(
+      focusNode: _focusNode,
+      onKeyEvent: _handleKeyEvent,
+      child: SelectionArea(
+        child: NotificationListener<ScrollNotification>(
+          onNotification: _handleScrollNotification,
+          child: SingleChildScrollView(
+            key: _viewportKey,
+            controller: _scrollController,
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+            child: Center(
+              child: ConstrainedBox(
+                constraints: const BoxConstraints(maxWidth: 720),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _ChapterHeader(
+                      bookTitle: bookTitle,
+                      chapter: position.chapter,
+                      moduleShortName: activeModule.shortName,
                       fontSize: fontSize,
                       fontFamily: resolvedFontFamily,
                       fontFamilyFallback: resolvedFontFallback,
-                      lineHeight: lineHeight,
-                      isTargeted: isTargeted,
-                      showHighlightSelector: isFirstOccurrence && isTargeted,
-                      isHighlightBusy: _isUpdatingHighlight,
-                      accessory: accessory,
-                      onSelectHighlightCategory: (category) =>
-                          _handleSelectHighlightCategory(verse, category),
-                      onClearHighlight: () => _handleClearHighlight(verse),
-                      onTap: () => _handleVerseTap(
-                        chapterKey: chapterKey,
-                        verse: verse,
-                        currentBook: currentBook,
-                      ),
-                    );
-                  }),
-                const SizedBox(height: 28),
-                Divider(color: colors.borderSubtle, height: 1),
-                const SizedBox(height: 20),
-                _ChapterFooterNavigation(
-                  canGoPrevious: canGoPrevious,
-                  canGoNext: canGoNext,
-                  onPrevious: () {
-                    if (panelId != null) {
-                      ref
-                          .read(panelNavigationControllerProvider(panelId))
-                          .previousChapter(books);
-                    } else {
-                      ref
-                          .read(activeBiblePositionProvider.notifier)
-                          .previousChapter(books);
-                    }
-                  },
-                  onNext: () {
-                    if (panelId != null) {
-                      ref
-                          .read(panelNavigationControllerProvider(panelId))
-                          .nextChapter(books);
-                    } else {
-                      ref
-                          .read(activeBiblePositionProvider.notifier)
-                          .nextChapter(books);
-                    }
-                  },
+                    ),
+                    const SizedBox(height: 20),
+                    if (verses.isEmpty)
+                      const _EmptyChapterNotice()
+                    else
+                      ...verses.map((verse) {
+                        final isFirstOccurrence = seenVerseNumbers.add(
+                          verse.verse,
+                        );
+                        final isTargeted = _isVerseInTargetRange(
+                          verse.verse,
+                          verseStart: position.verseStart,
+                          verseEnd: position.verseEnd,
+                        );
+                        final accessory = widget.verseAccessoryBuilder?.call(
+                          context,
+                          verse,
+                          isTargeted,
+                        );
+                        return _VerseTile(
+                          key: isFirstOccurrence
+                              ? _verseKeys[verse.verse]
+                              : null,
+                          tapKey: isFirstOccurrence
+                              ? ValueKey(
+                                  'bible_verse_${panelId ?? 'default'}_${verse.bookNumber}_${verse.chapter}_${verse.verse}',
+                                )
+                              : null,
+                          verse: verse,
+                          fontSize: fontSize,
+                          fontFamily: resolvedFontFamily,
+                          fontFamilyFallback: resolvedFontFallback,
+                          lineHeight: lineHeight,
+                          isTargeted: isTargeted,
+                          showHighlightSelector:
+                              isFirstOccurrence && isTargeted,
+                          isHighlightBusy: _isUpdatingHighlight,
+                          accessory: accessory,
+                          onSelectHighlightCategory: (category) =>
+                              _handleSelectHighlightCategory(verse, category),
+                          onClearHighlight: () => _handleClearHighlight(verse),
+                          onTap: () => _handleVerseTap(
+                            chapterKey: chapterKey,
+                            verse: verse,
+                            currentBook: currentBook,
+                          ),
+                        );
+                      }),
+                    const SizedBox(height: 28),
+                    Divider(color: colors.borderSubtle, height: 1),
+                    const SizedBox(height: 20),
+                    _ChapterFooterNavigation(
+                      canGoPrevious: canGoPrevious,
+                      canGoNext: canGoNext,
+                      onPrevious: () {
+                        if (panelId != null) {
+                          ref
+                              .read(panelNavigationControllerProvider(panelId))
+                              .previousChapter(books);
+                        } else {
+                          ref
+                              .read(activeBiblePositionProvider.notifier)
+                              .previousChapter(books);
+                        }
+                      },
+                      onNext: () {
+                        if (panelId != null) {
+                          ref
+                              .read(panelNavigationControllerProvider(panelId))
+                              .nextChapter(books);
+                        } else {
+                          ref
+                              .read(activeBiblePositionProvider.notifier)
+                              .nextChapter(books);
+                        }
+                      },
+                    ),
+                  ],
                 ),
-              ],
+              ),
             ),
           ),
         ),
@@ -450,13 +725,16 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
   }
 }
 
-bool _isVerseInTargetRange(int verseNumber, BiblePosition position) {
-  final start = position.verseStart;
-  if (start == null) {
+bool _isVerseInTargetRange(
+  int verseNumber, {
+  required int? verseStart,
+  required int? verseEnd,
+}) {
+  if (verseStart == null) {
     return false;
   }
-  final end = position.verseEnd ?? start;
-  return verseNumber >= start && verseNumber <= end;
+  final end = verseEnd ?? verseStart;
+  return verseNumber >= verseStart && verseNumber <= end;
 }
 
 Color? _parseHighlightColor(String? raw) {

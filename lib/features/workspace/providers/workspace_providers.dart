@@ -63,8 +63,14 @@ class LinkSetReference {
   /// Versículo final cuando existe un rango (ej. `Jn 3:16-18`).
   final int? verseEnd;
 
+  /// Versículo principal visible en el viewport al scrollear (sin selección activa).
+  final int? viewportVerse;
+
   /// Etiqueta normalizada opcional (ej. `"Jn 3:16"`).
   final String? normalizedLabel;
+
+  /// Alias explícito del versículo seleccionado (`null` cuando no hay selección).
+  int? get selectedVerse => verse;
 
   /// Crea una referencia bíblica compartida inmutable.
   const LinkSetReference({
@@ -72,13 +78,21 @@ class LinkSetReference {
     this.chapter = defaultChapter,
     this.verse,
     this.verseEnd,
+    this.viewportVerse,
     this.normalizedLabel,
   });
 
-  /// Versículo efectivo (`>= 1`), útil para consumidores que siempre requieren
-  /// un versículo concreto (ej. `CommentaryPanelView` con `getCommentariesForVerse`).
-  int get effectiveVerse =>
-      (verse != null && verse! >= 1) ? verse! : defaultVerse;
+  /// Versículo efectivo (`>= 1`), priorizando `selectedVerse ?? viewportVerse`
+  /// con fallback a [defaultVerse] (`1`).
+  int get effectiveVerse {
+    if (verse != null && verse! >= 1) {
+      return verse!;
+    }
+    if (viewportVerse != null && viewportVerse! >= 1) {
+      return viewportVerse!;
+    }
+    return defaultVerse;
+  }
 
   /// Crea un [LinkSetReference] a partir de una [BiblePosition].
   factory LinkSetReference.fromBiblePosition(BiblePosition position) {
@@ -87,6 +101,7 @@ class LinkSetReference {
       chapter: position.chapter,
       verse: position.verseStart,
       verseEnd: position.verseEnd,
+      viewportVerse: position.viewportVerse,
       normalizedLabel: position.normalizedLabel,
     );
   }
@@ -99,19 +114,21 @@ class LinkSetReference {
       chapter: chapter,
       verseStart: verse,
       verseEnd: verseEnd,
+      viewportVerse: viewportVerse,
       normalizedLabel: normalizedLabel,
     );
   }
 
   /// Devuelve una copia con los campos actualizados.
   ///
-  /// Los parámetros anulables (`verse`, `verseEnd`, `normalizedLabel`) aceptan
-  /// explícitamente `null` para limpiar su valor.
+  /// Los parámetros anulables (`verse`, `verseEnd`, `viewportVerse`,
+  /// `normalizedLabel`) aceptan explícitamente `null` para limpiar su valor.
   LinkSetReference copyWith({
     int? bookNumber,
     int? chapter,
     Object? verse = _unset,
     Object? verseEnd = _unset,
+    Object? viewportVerse = _unset,
     Object? normalizedLabel = _unset,
   }) {
     return LinkSetReference(
@@ -119,6 +136,9 @@ class LinkSetReference {
       chapter: chapter ?? this.chapter,
       verse: identical(verse, _unset) ? this.verse : verse as int?,
       verseEnd: identical(verseEnd, _unset) ? this.verseEnd : verseEnd as int?,
+      viewportVerse: identical(viewportVerse, _unset)
+          ? this.viewportVerse
+          : viewportVerse as int?,
       normalizedLabel: identical(normalizedLabel, _unset)
           ? this.normalizedLabel
           : normalizedLabel as String?,
@@ -134,16 +154,24 @@ class LinkSetReference {
           chapter == other.chapter &&
           verse == other.verse &&
           verseEnd == other.verseEnd &&
+          viewportVerse == other.viewportVerse &&
           normalizedLabel == other.normalizedLabel;
 
   @override
-  int get hashCode =>
-      Object.hash(bookNumber, chapter, verse, verseEnd, normalizedLabel);
+  int get hashCode => Object.hash(
+    bookNumber,
+    chapter,
+    verse,
+    verseEnd,
+    viewportVerse,
+    normalizedLabel,
+  );
 
   @override
   String toString() =>
       'LinkSetReference(bookNumber: $bookNumber, chapter: $chapter, '
-      'verse: $verse, verseEnd: $verseEnd, normalizedLabel: $normalizedLabel)';
+      'verse: $verse, verseEnd: $verseEnd, viewportVerse: $viewportVerse, '
+      'normalizedLabel: $normalizedLabel)';
 }
 
 /// Administra la referencia compartida de un [LinkSetId].
@@ -180,6 +208,7 @@ class LinkSetNotifier extends Notifier<LinkSetReference> {
         chapter: chapter,
         verse: verse,
         verseEnd: verseEnd,
+        viewportVerse: null,
         normalizedLabel: normalizedLabel,
       ),
     );
@@ -196,8 +225,14 @@ class LinkSetNotifier extends Notifier<LinkSetReference> {
   }
 
   /// Selecciona un versículo (o rango) dentro del capítulo actual.
-  void selectVerse(int verse, {int? verseEnd, String? normalizedLabel}) {
+  ///
+  /// Si [verse] es `null`, limpia la selección preservando [LinkSetReference.viewportVerse].
+  void selectVerse(int? verse, {int? verseEnd, String? normalizedLabel}) {
     if (!arg.isLinked) {
+      return;
+    }
+    if (verse == null) {
+      clearVerseSelection();
       return;
     }
     final safeVerse = verse < 1 ? 1 : verse;
@@ -210,6 +245,59 @@ class LinkSetNotifier extends Notifier<LinkSetReference> {
       normalizedLabel: normalizedLabel,
     );
   }
+
+  /// Limpia el versículo seleccionado preservando [LinkSetReference.viewportVerse].
+  void clearVerseSelection() {
+    if (!arg.isLinked) {
+      return;
+    }
+    if (state.verse == null && state.verseEnd == null) {
+      return;
+    }
+    state = state.copyWith(verse: null, verseEnd: null, normalizedLabel: null);
+  }
+
+  /// Alterna la selección de un versículo (o rango) dentro del capítulo actual.
+  void toggleVerseSelection(
+    int verse, {
+    int? verseEnd,
+    String? normalizedLabel,
+  }) {
+    if (!arg.isLinked) {
+      return;
+    }
+    final safeVerse = verse < 1 ? 1 : verse;
+    final safeEnd = verseEnd != null && verseEnd >= safeVerse
+        ? verseEnd
+        : safeVerse;
+    final isSingleTap = safeEnd == safeVerse;
+    final isAlreadySelectedSingle =
+        state.verse == safeVerse &&
+        (state.verseEnd == null || state.verseEnd == safeVerse);
+    final isAlreadySelectedRange =
+        !isSingleTap && state.verse == safeVerse && state.verseEnd == safeEnd;
+    if ((isSingleTap && isAlreadySelectedSingle) || isAlreadySelectedRange) {
+      clearVerseSelection();
+      return;
+    }
+    selectVerse(
+      safeVerse,
+      verseEnd: verseEnd,
+      normalizedLabel: normalizedLabel,
+    );
+  }
+
+  /// Actualiza el versículo principal visible en el viewport sin alterar la selección.
+  void setViewportVerse(int? verse) {
+    if (!arg.isLinked) {
+      return;
+    }
+    final safeVerse = verse != null && verse < 1 ? 1 : verse;
+    if (state.viewportVerse == safeVerse) {
+      return;
+    }
+    state = state.copyWith(viewportVerse: safeVerse);
+  }
 }
 
 LinkSetReference _sanitizeReference(LinkSetReference reference) {
@@ -220,10 +308,15 @@ LinkSetReference _sanitizeReference(LinkSetReference reference) {
   final safeVerseEnd = reference.verseEnd != null && reference.verseEnd! < 1
       ? 1
       : reference.verseEnd;
+  final safeViewportVerse =
+      reference.viewportVerse != null && reference.viewportVerse! < 1
+      ? 1
+      : reference.viewportVerse;
   return reference.copyWith(
     chapter: safeChapter,
     verse: safeVerse,
     verseEnd: safeVerseEnd,
+    viewportVerse: safeViewportVerse,
   );
 }
 
@@ -395,13 +488,30 @@ class PanelLocalReferenceNotifier extends Notifier<LinkSetReference> {
         chapter: chapter,
         verse: verse,
         verseEnd: verseEnd,
+        viewportVerse: null,
         normalizedLabel: normalizedLabel,
       ),
     );
   }
 
+  /// Selecciona libro y capítulo localmente limpiando versículos previos.
+  void selectBook(int bookNumber, {int chapter = 1}) {
+    goToReference(bookNumber: bookNumber, chapter: chapter);
+  }
+
+  /// Selecciona un capítulo localmente dentro del libro actual.
+  void selectChapter(int chapter) {
+    goToReference(bookNumber: state.bookNumber, chapter: chapter);
+  }
+
   /// Selecciona un versículo localmente dentro del capítulo actual.
-  void selectVerse(int verse, {int? verseEnd, String? normalizedLabel}) {
+  ///
+  /// Si [verse] es `null`, limpia la selección preservando [LinkSetReference.viewportVerse].
+  void selectVerse(int? verse, {int? verseEnd, String? normalizedLabel}) {
+    if (verse == null) {
+      clearVerseSelection();
+      return;
+    }
     final safeVerse = verse < 1 ? 1 : verse;
     final safeEnd = verseEnd != null && verseEnd >= safeVerse
         ? verseEnd
@@ -411,6 +521,50 @@ class PanelLocalReferenceNotifier extends Notifier<LinkSetReference> {
       verseEnd: safeEnd,
       normalizedLabel: normalizedLabel,
     );
+  }
+
+  /// Limpia la selección local de versículo preservando [LinkSetReference.viewportVerse].
+  void clearVerseSelection() {
+    if (state.verse == null && state.verseEnd == null) {
+      return;
+    }
+    state = state.copyWith(verse: null, verseEnd: null, normalizedLabel: null);
+  }
+
+  /// Alterna la selección de un versículo (o rango) localmente.
+  void toggleVerseSelection(
+    int verse, {
+    int? verseEnd,
+    String? normalizedLabel,
+  }) {
+    final safeVerse = verse < 1 ? 1 : verse;
+    final safeEnd = verseEnd != null && verseEnd >= safeVerse
+        ? verseEnd
+        : safeVerse;
+    final isSingleTap = safeEnd == safeVerse;
+    final isAlreadySelectedSingle =
+        state.verse == safeVerse &&
+        (state.verseEnd == null || state.verseEnd == safeVerse);
+    final isAlreadySelectedRange =
+        !isSingleTap && state.verse == safeVerse && state.verseEnd == safeEnd;
+    if ((isSingleTap && isAlreadySelectedSingle) || isAlreadySelectedRange) {
+      clearVerseSelection();
+      return;
+    }
+    selectVerse(
+      safeVerse,
+      verseEnd: verseEnd,
+      normalizedLabel: normalizedLabel,
+    );
+  }
+
+  /// Actualiza el versículo principal visible en el viewport sin alterar la selección.
+  void setViewportVerse(int? verse) {
+    final safeVerse = verse != null && verse < 1 ? 1 : verse;
+    if (state.viewportVerse == safeVerse) {
+      return;
+    }
+    state = state.copyWith(viewportVerse: safeVerse);
   }
 }
 
@@ -874,7 +1028,9 @@ class PanelNavigationController {
   }
 
   /// Selecciona un versículo (o rango) dentro del capítulo actual.
-  void selectVerse(int verse, {int? verseEnd, String? normalizedLabel}) {
+  ///
+  /// Si [verse] es `null`, limpia la selección preservando `viewportVerse`.
+  void selectVerse(int? verse, {int? verseEnd, String? normalizedLabel}) {
     final linkSetId = _linkSetId;
     if (linkSetId.isLinked) {
       _ref
@@ -892,6 +1048,56 @@ class PanelNavigationController {
             verseEnd: verseEnd,
             normalizedLabel: normalizedLabel,
           );
+    }
+  }
+
+  /// Limpia la selección explícita de versículo preservando `viewportVerse`.
+  void clearVerseSelection() {
+    final linkSetId = _linkSetId;
+    if (linkSetId.isLinked) {
+      _ref.read(linkSetProvider(linkSetId).notifier).clearVerseSelection();
+    } else {
+      _ref
+          .read(panelLocalReferenceProvider(panelId).notifier)
+          .clearVerseSelection();
+    }
+  }
+
+  /// Alterna la selección de un versículo (o rango) dentro del capítulo actual.
+  void toggleVerseSelection(
+    int verse, {
+    int? verseEnd,
+    String? normalizedLabel,
+  }) {
+    final linkSetId = _linkSetId;
+    if (linkSetId.isLinked) {
+      _ref
+          .read(linkSetProvider(linkSetId).notifier)
+          .toggleVerseSelection(
+            verse,
+            verseEnd: verseEnd,
+            normalizedLabel: normalizedLabel,
+          );
+    } else {
+      _ref
+          .read(panelLocalReferenceProvider(panelId).notifier)
+          .toggleVerseSelection(
+            verse,
+            verseEnd: verseEnd,
+            normalizedLabel: normalizedLabel,
+          );
+    }
+  }
+
+  /// Actualiza el versículo principal visible en el viewport sin alterar la selección.
+  void setViewportVerse(int? verse) {
+    final linkSetId = _linkSetId;
+    if (linkSetId.isLinked) {
+      _ref.read(linkSetProvider(linkSetId).notifier).setViewportVerse(verse);
+    } else {
+      _ref
+          .read(panelLocalReferenceProvider(panelId).notifier)
+          .setViewportVerse(verse);
     }
   }
 

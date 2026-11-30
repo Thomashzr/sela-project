@@ -10,6 +10,7 @@ import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
 import '../../notes_sermons/widgets/verse_backlinks_section.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/commentary_providers.dart';
 
@@ -92,9 +93,42 @@ class CommentaryPanelView extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final reference = ref.watch(panelReferenceProvider(panelId));
+    final commentaryScrollSync = ref.watch(
+      settingsProvider.select((s) => s.commentaryScrollSync),
+    );
+    final syncedRef = ref.watch(
+      panelReferenceProvider(panelId).select((reference) {
+        final targetVerse = resolveCommentaryTargetVerse(
+          reference,
+          commentaryScrollSync: commentaryScrollSync,
+        );
+        return (
+          bookNumber: reference.bookNumber,
+          chapter: reference.chapter,
+          selectedVerse: reference.selectedVerse,
+          verseEnd: reference.selectedVerse != null ? reference.verseEnd : null,
+          targetVerse: targetVerse,
+          normalizedLabel: reference.selectedVerse != null
+              ? reference.normalizedLabel
+              : null,
+        );
+      }),
+    );
+    final targetReferenceKey = (
+      bookNumber: syncedRef.bookNumber,
+      chapter: syncedRef.chapter,
+      verse: syncedRef.targetVerse,
+    );
 
-    final referenceLabel = _resolveReferenceLabel(ref, reference);
+    final referenceLabel = _resolveReferenceLabel(
+      ref,
+      bookNumber: syncedRef.bookNumber,
+      chapter: syncedRef.chapter,
+      selectedVerse: syncedRef.selectedVerse,
+      verseEnd: syncedRef.verseEnd,
+      targetVerse: syncedRef.targetVerse,
+      normalizedLabel: syncedRef.normalizedLabel,
+    );
     final modulesAsync = ref.watch(commentaryModulesProvider);
     final modules = modulesAsync.value ?? const <ModuleSummary>[];
     final selectedModuleId = ref.watch(
@@ -118,6 +152,7 @@ class CommentaryPanelView extends ConsumerWidget {
         Expanded(
           child: _CommentaryBody(
             panelId: panelId,
+            targetReferenceKey: targetReferenceKey,
             referenceLabel: referenceLabel,
             modulesAsync: modulesAsync,
             onPickCommentaryFile: onPickCommentaryFile,
@@ -128,36 +163,44 @@ class CommentaryPanelView extends ConsumerWidget {
     );
   }
 
-  String _resolveReferenceLabel(WidgetRef ref, LinkSetReference reference) {
+  String _resolveReferenceLabel(
+    WidgetRef ref, {
+    required int bookNumber,
+    required int chapter,
+    required int? selectedVerse,
+    required int? verseEnd,
+    required int targetVerse,
+    required String? normalizedLabel,
+  }) {
     final bibleModules =
         ref.watch(bibleModulesProvider).value ?? const <ModuleSummary>[];
     final List<BookInfo> books = bibleModules.isNotEmpty
-        ? (ref
-                  .watch(bibleBooksByModuleProvider(bibleModules.first.id))
-                  .value ??
+        ? (ref.watch(bibleBooksByModuleProvider(bibleModules.first.id)).value ??
               const <BookInfo>[])
         : const <BookInfo>[];
 
     BookInfo? matchedBook;
     for (final book in books) {
-      if (book.bookNumber == reference.bookNumber) {
+      if (book.bookNumber == bookNumber) {
         matchedBook = book;
         break;
       }
     }
 
     final verseSuffix =
-        reference.verseEnd != null &&
-            reference.verse != null &&
-            reference.verseEnd! > reference.verse!
-        ? '${reference.verse}-${reference.verseEnd}'
-        : '${reference.effectiveVerse}';
+        selectedVerse != null && verseEnd != null && verseEnd > selectedVerse
+        ? '$selectedVerse-$verseEnd'
+        : '$targetVerse';
 
     if (matchedBook != null) {
-      return '${matchedBook.longName} ${reference.chapter}:$verseSuffix';
+      return '${matchedBook.longName} $chapter:$verseSuffix';
     }
-    return reference.normalizedLabel ??
-        'Libro ${reference.bookNumber} ${reference.chapter}:$verseSuffix';
+    if (selectedVerse != null &&
+        normalizedLabel != null &&
+        normalizedLabel.trim().isNotEmpty) {
+      return normalizedLabel;
+    }
+    return 'Libro $bookNumber $chapter:$verseSuffix';
   }
 }
 
@@ -333,21 +376,67 @@ class _CommentarySubHeader extends ConsumerWidget {
   }
 }
 
-class _CommentaryBody extends ConsumerWidget {
+class _CommentaryBody extends ConsumerStatefulWidget {
   final String panelId;
+  final ({int bookNumber, int chapter, int verse}) targetReferenceKey;
   final String referenceLabel;
   final AsyncValue<List<ModuleSummary>> modulesAsync;
   final PickCommentaryFileFn? onPickCommentaryFile;
 
   const _CommentaryBody({
     required this.panelId,
+    required this.targetReferenceKey,
     required this.referenceLabel,
     required this.modulesAsync,
     this.onPickCommentaryFile,
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_CommentaryBody> createState() => _CommentaryBodyState();
+}
+
+class _CommentaryBodyState extends ConsumerState<_CommentaryBody> {
+  final ScrollController _scrollController = ScrollController();
+  bool _pendingScrollReset = false;
+  bool _scrollResetScheduled = false;
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  void _scheduleScrollReset() {
+    if (_scrollResetScheduled) {
+      return;
+    }
+    _scrollResetScheduled = true;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollResetScheduled = false;
+      if (!mounted) {
+        return;
+      }
+      if (_scrollController.hasClients) {
+        _pendingScrollReset = false;
+        if (_scrollController.offset != 0) {
+          _scrollController.jumpTo(0);
+        }
+      }
+    });
+  }
+
+  @override
+  void didUpdateWidget(covariant _CommentaryBody oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.targetReferenceKey != widget.targetReferenceKey) {
+      _pendingScrollReset = true;
+      _scheduleScrollReset();
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final modulesAsync = widget.modulesAsync;
     if (modulesAsync.isLoading && !modulesAsync.hasValue) {
       return const _CommentaryLoadingState(
         message: 'Cargando módulos de comentarios...',
@@ -368,27 +457,36 @@ class _CommentaryBody extends ConsumerWidget {
     final modules = modulesAsync.value ?? const <ModuleSummary>[];
     if (modules.isEmpty) {
       return _EmptyCommentaryModulesState(
-        onPickCommentaryFile: onPickCommentaryFile,
+        onPickCommentaryFile: widget.onPickCommentaryFile,
       );
     }
 
-    final entriesAsync = ref.watch(panelCommentaryEntriesProvider(panelId));
-
-    if (entriesAsync.isLoading) {
-      return const _CommentaryLoadingState(message: 'Cargando comentarios...');
-    }
+    final entriesAsync = ref.watch(
+      panelCommentaryEntriesProvider(widget.panelId),
+    );
 
     if (entriesAsync.hasError) {
       return _CommentaryErrorState(
         title: 'No se pudieron cargar los comentarios',
         message: formatBridgeErrorMessage(entriesAsync.error!),
-        onRetry: () => ref.invalidate(panelCommentaryEntriesProvider(panelId)),
+        onRetry: () =>
+            ref.invalidate(panelCommentaryEntriesProvider(widget.panelId)),
       );
+    }
+
+    if (entriesAsync.isLoading && !entriesAsync.hasValue) {
+      return const _CommentaryLoadingState(message: 'Cargando comentarios...');
     }
 
     final entries = entriesAsync.value ?? const <CommentaryEntryDto>[];
     if (entries.isEmpty) {
-      return _EmptyCommentaryForVerseState(referenceLabel: referenceLabel);
+      return _EmptyCommentaryForVerseState(
+        referenceLabel: widget.referenceLabel,
+      );
+    }
+
+    if (_pendingScrollReset) {
+      _scheduleScrollReset();
     }
 
     final readingFontSize = ref.watch(readingFontSizeProvider);
@@ -396,12 +494,13 @@ class _CommentaryBody extends ConsumerWidget {
 
     return SelectionArea(
       child: ListView.separated(
+        controller: _scrollController,
         padding: const EdgeInsets.all(16),
         itemCount: entries.length,
         separatorBuilder: (_, _) => const SizedBox(height: 12),
         itemBuilder: (context, index) {
           return _CommentaryEntryCard(
-            panelId: panelId,
+            panelId: widget.panelId,
             entry: entries[index],
             bodyFontSize: bodyFontSize,
           );

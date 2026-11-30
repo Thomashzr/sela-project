@@ -92,8 +92,14 @@ class BiblePosition {
   /// Versículo final resaltado en rangos, si aplica.
   final int? verseEnd;
 
+  /// Versículo principal visible en el viewport al scrollear (sin selección activa).
+  final int? viewportVerse;
+
   /// Etiqueta normalizada devuelta por el parser (ej. `"Jn 3:16"`).
   final String? normalizedLabel;
+
+  /// Alias explícito del versículo seleccionado (`null` cuando no hay selección).
+  int? get selectedVerse => verseStart;
 
   /// Crea una posición bíblica inmutable.
   const BiblePosition({
@@ -102,19 +108,22 @@ class BiblePosition {
     this.chapter = defaultChapter,
     this.verseStart,
     this.verseEnd,
+    this.viewportVerse,
     this.normalizedLabel,
   });
 
   /// Devuelve una copia con los campos actualizados.
   ///
   /// Los parámetros anulables (`moduleId`, `verseStart`, `verseEnd`,
-  /// `normalizedLabel`) aceptan explícitamente `null` para limpiar su valor.
+  /// `viewportVerse`, `normalizedLabel`) aceptan explícitamente `null` para
+  /// limpiar su valor.
   BiblePosition copyWith({
     Object? moduleId = _unset,
     int? bookNumber,
     int? chapter,
     Object? verseStart = _unset,
     Object? verseEnd = _unset,
+    Object? viewportVerse = _unset,
     Object? normalizedLabel = _unset,
   }) {
     return BiblePosition(
@@ -127,6 +136,9 @@ class BiblePosition {
           ? this.verseStart
           : verseStart as int?,
       verseEnd: identical(verseEnd, _unset) ? this.verseEnd : verseEnd as int?,
+      viewportVerse: identical(viewportVerse, _unset)
+          ? this.viewportVerse
+          : viewportVerse as int?,
       normalizedLabel: identical(normalizedLabel, _unset)
           ? this.normalizedLabel
           : normalizedLabel as String?,
@@ -143,6 +155,7 @@ class BiblePosition {
           chapter == other.chapter &&
           verseStart == other.verseStart &&
           verseEnd == other.verseEnd &&
+          viewportVerse == other.viewportVerse &&
           normalizedLabel == other.normalizedLabel;
 
   @override
@@ -152,6 +165,7 @@ class BiblePosition {
     chapter,
     verseStart,
     verseEnd,
+    viewportVerse,
     normalizedLabel,
   );
 
@@ -159,7 +173,7 @@ class BiblePosition {
   String toString() =>
       'BiblePosition(moduleId: $moduleId, bookNumber: $bookNumber, '
       'chapter: $chapter, verseStart: $verseStart, verseEnd: $verseEnd, '
-      'normalizedLabel: $normalizedLabel)';
+      'viewportVerse: $viewportVerse, normalizedLabel: $normalizedLabel)';
 }
 
 /// Resultado de ejecutar un salto rápido por texto en `jumpToQuery`.
@@ -222,6 +236,7 @@ class ActiveBiblePositionNotifier extends Notifier<BiblePosition> {
       chapter: safeChapter,
       verseStart: null,
       verseEnd: null,
+      viewportVerse: null,
       normalizedLabel: null,
     );
   }
@@ -233,12 +248,19 @@ class ActiveBiblePositionNotifier extends Notifier<BiblePosition> {
       chapter: safeChapter,
       verseStart: null,
       verseEnd: null,
+      viewportVerse: null,
       normalizedLabel: null,
     );
   }
 
   /// Selecciona un versículo específico (o rango) dentro del capítulo actual.
-  void selectVerse(int verse, {int? verseEnd, String? normalizedLabel}) {
+  ///
+  /// Si [verse] es `null`, limpia la selección activa preservando [viewportVerse].
+  void selectVerse(int? verse, {int? verseEnd, String? normalizedLabel}) {
+    if (verse == null) {
+      clearVerseSelection();
+      return;
+    }
     final safeVerse = verse < 1 ? 1 : verse;
     final safeEnd = verseEnd != null && verseEnd >= safeVerse
         ? verseEnd
@@ -248,6 +270,61 @@ class ActiveBiblePositionNotifier extends Notifier<BiblePosition> {
       verseEnd: safeEnd,
       normalizedLabel: normalizedLabel,
     );
+  }
+
+  /// Limpia la selección explícita de versículo preservando [viewportVerse].
+  ///
+  /// Es una operación segura (no-op) cuando no existe un versículo seleccionado.
+  void clearVerseSelection() {
+    if (state.verseStart == null && state.verseEnd == null) {
+      return;
+    }
+    state = state.copyWith(
+      verseStart: null,
+      verseEnd: null,
+      normalizedLabel: null,
+    );
+  }
+
+  /// Alterna la selección de un versículo (o rango) dentro del capítulo actual.
+  ///
+  /// Si el mismo versículo ya está seleccionado como selección única, lo deselecciona;
+  /// en caso contrario selecciona el versículo indicado.
+  void toggleVerseSelection(
+    int verse, {
+    int? verseEnd,
+    String? normalizedLabel,
+  }) {
+    final safeVerse = verse < 1 ? 1 : verse;
+    final safeEnd = verseEnd != null && verseEnd >= safeVerse
+        ? verseEnd
+        : safeVerse;
+    final isSingleTap = safeEnd == safeVerse;
+    final isAlreadySelectedSingle =
+        state.verseStart == safeVerse &&
+        (state.verseEnd == null || state.verseEnd == safeVerse);
+    final isAlreadySelectedRange =
+        !isSingleTap &&
+        state.verseStart == safeVerse &&
+        state.verseEnd == safeEnd;
+    if ((isSingleTap && isAlreadySelectedSingle) || isAlreadySelectedRange) {
+      clearVerseSelection();
+      return;
+    }
+    selectVerse(
+      safeVerse,
+      verseEnd: verseEnd,
+      normalizedLabel: normalizedLabel,
+    );
+  }
+
+  /// Actualiza el versículo principal visible en el viewport sin alterar la selección.
+  void setViewportVerse(int? verse) {
+    final safeVerse = verse != null && verse < 1 ? 1 : verse;
+    if (state.viewportVerse == safeVerse) {
+      return;
+    }
+    state = state.copyWith(viewportVerse: safeVerse);
   }
 
   /// Navega directamente a una referencia específica.
@@ -264,6 +341,7 @@ class ActiveBiblePositionNotifier extends Notifier<BiblePosition> {
       chapter: safeChapter,
       verseStart: verseStart,
       verseEnd: verseEnd,
+      viewportVerse: null,
       normalizedLabel: normalizedLabel,
     );
   }

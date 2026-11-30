@@ -6,6 +6,8 @@ import 'package:material_ui/material_ui.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../src/rust/api/notes.dart' show BacklinkDto;
 import '../../bible_reader/providers/bible_providers.dart';
+import '../../commentary/providers/commentary_providers.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/notes_providers.dart';
 
@@ -72,19 +74,23 @@ class _VerseBacklinksSectionState extends ConsumerState<VerseBacklinksSection> {
   @override
   Widget build(BuildContext context) {
     final colors = context.appColors;
+    final commentaryScrollSync = ref.watch(
+      settingsProvider.select((s) => s.commentaryScrollSync),
+    );
     final verseKey = ref.watch(
       panelReferenceProvider(widget.panelId).select(
         (reference) => (
           bookNumber: reference.bookNumber,
           chapter: reference.chapter,
-          verse: reference.effectiveVerse,
+          verse: resolveCommentaryTargetVerse(
+            reference,
+            commentaryScrollSync: commentaryScrollSync,
+          ),
         ),
       ),
     );
     final backlinksAsync = ref.watch(verseBacklinksProvider(verseKey));
-    final count = backlinksAsync.hasError
-        ? null
-        : backlinksAsync.value?.length;
+    final count = backlinksAsync.hasError ? null : backlinksAsync.value?.length;
 
     return Container(
       key: ValueKey('verse_backlinks_section_${widget.panelId}'),

@@ -62,6 +62,23 @@ class BibleReaderScreen extends ConsumerWidget {
       },
       child: Focus(
         autofocus: true,
+        onKeyEvent: (node, event) {
+          if (event is! KeyDownEvent ||
+              event.logicalKey != LogicalKeyboardKey.escape) {
+            return KeyEventResult.ignored;
+          }
+          if (ModalRoute.of(context)?.isCurrent == false) {
+            return KeyEventResult.ignored;
+          }
+          if (isTextInputFocused()) {
+            return KeyEventResult.ignored;
+          }
+          if (ref.read(activeBiblePositionProvider).selectedVerse == null) {
+            return KeyEventResult.ignored;
+          }
+          ref.read(activeBiblePositionProvider.notifier).clearVerseSelection();
+          return KeyEventResult.handled;
+        },
         child: Scaffold(
           backgroundColor: colors.bgCanvas,
           body: BibleReaderView(

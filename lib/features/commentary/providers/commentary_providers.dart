@@ -9,6 +9,7 @@ import '../../../src/rust/api/study.dart'
     show CommentaryEntryDto, SearchFiltersDto, SearchHitDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 
 /// Firma de función para obtener comentarios de un versículo.
@@ -120,11 +121,33 @@ final commentaryModuleImporterProvider =
       CommentaryModuleImporter.new,
     );
 
+/// Resuelve el versículo objetivo (`>= 1`) para el panel de comentarios,
+/// priorizando [LinkSetReference.selectedVerse], luego
+/// [LinkSetReference.viewportVerse] cuando [commentaryScrollSync] está activo,
+/// y finalmente [LinkSetReference.defaultVerse] (`1`).
+int resolveCommentaryTargetVerse(
+  LinkSetReference reference, {
+  required bool commentaryScrollSync,
+}) {
+  final selected = reference.selectedVerse;
+  if (selected != null && selected >= 1) {
+    return selected;
+  }
+  if (commentaryScrollSync) {
+    final viewport = reference.viewportVerse;
+    if (viewport != null && viewport >= 1) {
+      return viewport;
+    }
+  }
+  return LinkSetReference.defaultVerse;
+}
+
 /// Carga las entradas de comentarios correspondientes a la referencia activa de [panelId].
 ///
 /// Observa `panelReferenceProvider(panelId)` (que a su vez sigue a `linkSetProvider`
-/// si el panel está vinculado), `commentaryModulesProvider` y el filtro de módulo
-/// asignado al panel (`panel.moduleId`, o todos si es `null`).
+/// si el panel está vinculado), `settingsProvider.commentaryScrollSync`,
+/// `commentaryModulesProvider` y el filtro de módulo asignado al panel
+/// (`panel.moduleId`, o todos si es `null`).
 final panelCommentaryEntriesProvider =
     FutureProvider.family<List<CommentaryEntryDto>, String>((
       ref,
@@ -150,12 +173,18 @@ final panelCommentaryEntriesProvider =
             .toList(growable: false);
       }
 
+      final commentaryScrollSync = ref.watch(
+        settingsProvider.select((s) => s.commentaryScrollSync),
+      );
       final (bookNumber, chapter, verse) = ref.watch(
         panelReferenceProvider(panelId).select(
           (reference) => (
             reference.bookNumber,
             reference.chapter,
-            reference.effectiveVerse,
+            resolveCommentaryTargetVerse(
+              reference,
+              commentaryScrollSync: commentaryScrollSync,
+            ),
           ),
         ),
       );

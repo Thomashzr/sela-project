@@ -34,12 +34,7 @@ typedef CommentaryPanelBuilder = Widget Function(
 );
 
 /// Secciones principales visibles desde el [NavigationRail] de Sela.
-enum WorkspaceSection {
-  study,
-  bookmarks,
-  dictionary,
-  settings,
-}
+enum WorkspaceSection { study, bookmarks, dictionary, settings }
 
 /// Contenedor principal del workspace multi-panel con sincronización por Link Sets.
 class WorkspaceShell extends ConsumerStatefulWidget {
@@ -81,6 +76,9 @@ class WorkspaceShell extends ConsumerStatefulWidget {
 
 class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
   late final MultiSplitViewController _splitController;
+  final FocusNode _workspaceFocusNode = FocusNode(
+    debugLabel: 'WorkspaceShellBody',
+  );
   bool _isSyncingWeightsFromDrag = false;
   bool _isCommandPaletteOpen = false;
   bool _isRailExpanded = false;
@@ -97,8 +95,69 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
 
   @override
   void dispose() {
+    _workspaceFocusNode.dispose();
     _splitController.dispose();
     super.dispose();
+  }
+
+  bool _clearSelectedVerses() {
+    var clearedAny = false;
+
+    for (final linkSetId in const <LinkSetId>[
+      LinkSetId.a,
+      LinkSetId.b,
+      LinkSetId.c,
+    ]) {
+      final reference = ref.read(linkSetProvider(linkSetId));
+      if (reference.selectedVerse != null) {
+        ref.read(linkSetProvider(linkSetId).notifier).clearVerseSelection();
+        clearedAny = true;
+      }
+    }
+
+    final panels = ref.read(workspacePanelsProvider);
+    for (final panel in panels) {
+      if (panel.type == WorkspacePanelType.bible && !panel.linkSetId.isLinked) {
+        final localRef = ref.read(panelLocalReferenceProvider(panel.id));
+        if (localRef.selectedVerse != null) {
+          ref
+              .read(panelLocalReferenceProvider(panel.id).notifier)
+              .clearVerseSelection();
+          clearedAny = true;
+        }
+      }
+    }
+
+    if (ref.read(activeBiblePositionProvider).selectedVerse != null) {
+      ref.read(activeBiblePositionProvider.notifier).clearVerseSelection();
+      clearedAny = true;
+    }
+
+    return clearedAny;
+  }
+
+  KeyEventResult _handleWorkspaceKeyEvent(FocusNode node, KeyEvent event) {
+    if (event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.escape) {
+      return KeyEventResult.ignored;
+    }
+    if (_activeSection != WorkspaceSection.study) {
+      return KeyEventResult.ignored;
+    }
+    final isPulpitActive = ref.read(pulpitModeProvider).isActive;
+    if (isPulpitActive || _isCommandPaletteOpen) {
+      return KeyEventResult.ignored;
+    }
+    if (ModalRoute.of(context)?.isCurrent == false) {
+      return KeyEventResult.ignored;
+    }
+    if (isTextInputFocused()) {
+      return KeyEventResult.ignored;
+    }
+    if (_clearSelectedVerses()) {
+      return KeyEventResult.handled;
+    }
+    return KeyEventResult.ignored;
   }
 
   List<Area> _buildAreas(List<WorkspacePanelConfig> panels) {
@@ -219,6 +278,18 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         _splitController.areas = _buildAreas(next);
       }
     });
+    ref.listen<bool>(pulpitModeProvider.select((s) => s.isActive), (
+      previous,
+      next,
+    ) {
+      if (previous == true && !next) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted && !_workspaceFocusNode.hasFocus) {
+            _workspaceFocusNode.requestFocus();
+          }
+        });
+      }
+    });
 
     final colorScheme = Theme.of(context).colorScheme;
     final panels = ref.watch(workspacePanelsProvider);
@@ -314,14 +385,16 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
         const SingleActivator(LogicalKeyboardKey.backslash, meta: true): () =>
             panelsNotifier.addPanel(WorkspacePanelType.bible),
       },
-      child: Focus(
-        autofocus: true,
-        child: Scaffold(
-          backgroundColor: colorScheme.surfaceContainer,
-          body: Stack(
-            children: [
-              ExcludeFocus(
-                excluding: isPulpitActive,
+      child: Scaffold(
+        backgroundColor: colorScheme.surfaceContainer,
+        body: Stack(
+          children: [
+            ExcludeFocus(
+              excluding: isPulpitActive,
+              child: Focus(
+                focusNode: _workspaceFocusNode,
+                autofocus: true,
+                onKeyEvent: _handleWorkspaceKeyEvent,
                 child: IgnorePointer(
                   ignoring: isPulpitActive,
                   child: Column(
@@ -347,9 +420,7 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                               thickness: 1,
                               color: colorScheme.outlineVariant,
                             ),
-                            Expanded(
-                              child: _buildSectionBody(context, panels),
-                            ),
+                            Expanded(child: _buildSectionBody(context, panels)),
                           ],
                         ),
                       ),
@@ -357,14 +428,14 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
                   ),
                 ),
               ),
-              if (isPulpitActive)
-                Positioned.fill(
-                  child: PulpitModeView(
-                    onPickSlideSavePath: widget.onPickSlideSavePath,
-                  ),
+            ),
+            if (isPulpitActive)
+              Positioned.fill(
+                child: PulpitModeView(
+                  onPickSlideSavePath: widget.onPickSlideSavePath,
                 ),
-            ],
-          ),
+              ),
+          ],
         ),
       ),
     );
@@ -718,19 +789,23 @@ class _WorkspaceTopBar extends ConsumerWidget {
             onDecrease: () {
               fontNotifier.decrease();
               unawaited(
-                ref.read(settingsProvider.notifier).setFontSize(
-                  ref.read(readingFontSizeProvider),
-                  syncReadingProvider: false,
-                ),
+                ref
+                    .read(settingsProvider.notifier)
+                    .setFontSize(
+                      ref.read(readingFontSizeProvider),
+                      syncReadingProvider: false,
+                    ),
               );
             },
             onIncrease: () {
               fontNotifier.increase();
               unawaited(
-                ref.read(settingsProvider.notifier).setFontSize(
-                  ref.read(readingFontSizeProvider),
-                  syncReadingProvider: false,
-                ),
+                ref
+                    .read(settingsProvider.notifier)
+                    .setFontSize(
+                      ref.read(readingFontSizeProvider),
+                      syncReadingProvider: false,
+                    ),
               );
             },
           ),
@@ -1100,8 +1175,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
         panelEffectiveModuleIdProvider(panel.id),
       );
       final modules =
-          ref.watch(bibleModulesProvider).value ??
-          const <ModuleSummary>[];
+          ref.watch(bibleModulesProvider).value ?? const <ModuleSummary>[];
       for (final module in modules) {
         if (module.id == effectiveModuleId) {
           moduleShortName = module.shortName;
@@ -1113,8 +1187,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
         panelEffectiveLibraryModuleIdProvider(panel.id),
       );
       final modules =
-          ref.watch(libraryModulesProvider).value ??
-          const <ModuleSummary>[];
+          ref.watch(libraryModulesProvider).value ?? const <ModuleSummary>[];
       for (final module in modules) {
         if (module.id == effectiveModuleId) {
           moduleShortName = module.shortName;
@@ -1424,4 +1497,3 @@ class _WorkspacePlaceholderView extends StatelessWidget {
     );
   }
 }
-

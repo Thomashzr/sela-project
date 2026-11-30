@@ -90,9 +90,16 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
     final booksAsync = panelId != null
         ? ref.watch(panelBibleBooksProvider(panelId))
         : ref.watch(bibleBooksProvider);
-    final position = panelId != null
-        ? ref.watch(panelBiblePositionProvider(panelId))
-        : ref.watch(activeBiblePositionProvider);
+    final (bookNumber, chapter) = panelId != null
+        ? ref.watch(
+            panelBiblePositionProvider(panelId)
+                .select((pos) => (pos.bookNumber, pos.chapter)),
+          )
+        : ref.watch(
+            activeBiblePositionProvider.select(
+              (pos) => (pos.bookNumber, pos.chapter),
+            ),
+          );
     final fontSize = ref.watch(readingFontSizeProvider);
     final importerAsync = ref.watch(bibleModuleImporterProvider);
 
@@ -103,25 +110,21 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
         ? effectiveModuleId
         : null;
 
-    final int bookIndex = books.indexWhere(
-      (b) => b.bookNumber == position.bookNumber,
-    );
+    final int bookIndex = books.indexWhere((b) => b.bookNumber == bookNumber);
     final BookInfo? currentBook = bookIndex >= 0 ? books[bookIndex] : null;
     final int? validBookNumber = currentBook?.bookNumber;
 
     final int chapterCount = currentBook?.chapterCount ?? 0;
     final int? validChapter =
-        (currentBook != null &&
-            position.chapter >= 1 &&
-            position.chapter <= chapterCount)
-        ? position.chapter
+        (currentBook != null && chapter >= 1 && chapter <= chapterCount)
+        ? chapter
         : null;
 
     final bool canGoPrevious =
-        currentBook != null && (position.chapter > 1 || bookIndex > 0);
+        currentBook != null && (chapter > 1 || bookIndex > 0);
     final bool canGoNext =
         currentBook != null &&
-        (position.chapter < chapterCount ||
+        (chapter < chapterCount ||
             (bookIndex >= 0 && bookIndex + 1 < books.length));
 
     final bool canDecreaseFont = fontSize > ReadingFontSizeNotifier.minSize;
