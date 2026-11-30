@@ -118,7 +118,7 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
             chapterIndex: docState.chapterIndex,
           )),
         )
-        .valueOrNull;
+        .value;
     final detectedEgwCode = chapterHtml != null
         ? extractFirstEgwCode(chapterHtml)
         : null;
@@ -194,7 +194,7 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
       )),
     );
 
-    final chapterHtml = htmlAsync.valueOrNull;
+    final chapterHtml = htmlAsync.value;
     final detectedEgwCode = chapterHtml != null
         ? extractFirstEgwCode(chapterHtml)
         : null;

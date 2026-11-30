@@ -118,8 +118,10 @@ pub fn extract_sqlite_from_zip_safely(
             CoreError::InvalidModule(format!("No se pudo leer la entrada ZIP #{idx}: {err}"))
         })?;
 
-        let raw_name = entry.name();
-        validate_zip_entry_safety(&entry, raw_name)?;
+        let raw_name = entry.name().map_err(|err| {
+            CoreError::InvalidModule(format!("Entrada ZIP #{idx} con nombre inválido: {err}"))
+        })?;
+        validate_zip_entry_safety(&entry, raw_name.as_ref())?;
 
         if !entry.is_file() {
             continue;
@@ -800,8 +802,10 @@ fn extract_ebible_vpl_text_safely(zip_path: &Path) -> CoreResult<String> {
             CoreError::InvalidModule(format!("No se pudo leer la entrada ZIP #{idx}: {err}"))
         })?;
 
-        let raw_name = entry.name();
-        validate_zip_entry_safety(&entry, raw_name)?;
+        let raw_name = entry.name().map_err(|err| {
+            CoreError::InvalidModule(format!("Entrada ZIP #{idx} con nombre inválido: {err}"))
+        })?;
+        validate_zip_entry_safety(&entry, raw_name.as_ref())?;
 
         if !entry.is_file() {
             continue;

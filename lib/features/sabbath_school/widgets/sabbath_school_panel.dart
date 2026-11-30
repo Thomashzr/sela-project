@@ -141,7 +141,7 @@ class _SabbathSchoolPanelState extends ConsumerState<SabbathSchoolPanel> {
     final colors = context.appColors;
     final quarterliesAsync = ref.watch(sabbathSchoolQuarterliesProvider);
     final quarterlies =
-        quarterliesAsync.valueOrNull ?? const <QuarterlySummaryDto>[];
+        quarterliesAsync.value ?? const <QuarterlySummaryDto>[];
     final activeQuarterly = ref.watch(
       panelEffectiveQuarterlyProvider(widget.panelId),
     );

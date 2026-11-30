@@ -63,7 +63,7 @@ class SearchPaletteState {
 
   /// Cantidad total de elementos navegables (salto rápido + resultados FTS5).
   int get totalSelectableCount {
-    final hitsCount = results.valueOrNull?.length ?? 0;
+    final hitsCount = results.value?.length ?? 0;
     return (quickJumpReference != null ? 1 : 0) + hitsCount;
   }
 
@@ -87,7 +87,7 @@ class SearchPaletteState {
 }
 
 /// Controlador de la paleta global `Ctrl+K` (salto rápido + FTS5 con debounce 120ms).
-class SearchPaletteNotifier extends AutoDisposeNotifier<SearchPaletteState> {
+class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
   static const Duration debounceDuration = Duration(milliseconds: 120);
   static const int defaultSearchLimit = 50;
 
@@ -237,7 +237,8 @@ class SearchPaletteNotifier extends AutoDisposeNotifier<SearchPaletteState> {
         return false;
       }
       final uri = 'doc://$sourceId#$locator';
-      unawaited(_openDocumentSearchHit(uri));
+      final docNav = ref.read(docNavigationControllerProvider);
+      unawaited(_openDocumentSearchHit(docNav, uri));
       return true;
     }
 
@@ -281,9 +282,12 @@ class SearchPaletteNotifier extends AutoDisposeNotifier<SearchPaletteState> {
     return true;
   }
 
-  Future<void> _openDocumentSearchHit(String uri) async {
+  Future<void> _openDocumentSearchHit(
+    DocNavigationController docNav,
+    String uri,
+  ) async {
     try {
-      await ref.read(docNavigationControllerProvider).openDocUri(uri);
+      await docNav.openDocUri(uri);
     } catch (_) {
       // Silencioso para evitar excepciones no capturadas tras cerrar la paleta.
     }

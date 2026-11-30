@@ -933,7 +933,7 @@ class _NotesToolbarBar extends ConsumerWidget {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final notesAsync = ref.watch(notesListProvider);
-    final notesCount = notesAsync.valueOrNull?.length ?? 0;
+    final notesCount = notesAsync.value?.length ?? 0;
 
     return Container(
       width: double.infinity,

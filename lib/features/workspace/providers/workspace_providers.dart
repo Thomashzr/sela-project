@@ -150,9 +150,12 @@ class LinkSetReference {
 /// Para [LinkSetId.none] devuelve siempre la referencia por defecto y las
 /// mutaciones se ignoran de forma segura, ya que los paneles sin enlace usan
 /// [panelLocalReferenceProvider].
-class LinkSetNotifier extends FamilyNotifier<LinkSetReference, LinkSetId> {
+class LinkSetNotifier extends Notifier<LinkSetReference> {
+  LinkSetNotifier(this.arg);
+  final LinkSetId arg;
+
   @override
-  LinkSetReference build(LinkSetId arg) => const LinkSetReference();
+  LinkSetReference build() => const LinkSetReference();
 
   /// Actualiza la referencia compartida del Link Set.
   void setReference(LinkSetReference reference) {
@@ -269,9 +272,12 @@ typedef SabbathSchoolPanelLocation = ({
 
 /// Administra solicitudes de navegación externa hacia un panel de Escuela Sabática.
 class SabbathSchoolPanelTargetNotifier
-    extends FamilyNotifier<SabbathSchoolPanelLocation?, String> {
+    extends Notifier<SabbathSchoolPanelLocation?> {
+  SabbathSchoolPanelTargetNotifier(this.arg);
+  final String arg;
+
   @override
-  SabbathSchoolPanelLocation? build(String arg) => null;
+  SabbathSchoolPanelLocation? build() => null;
 
   /// Registra una nueva solicitud de ubicación e incrementa su contador `tick`.
   void setTarget({String? quarterlyId, int? lessonIndex, int? dayIndex}) {
@@ -362,10 +368,12 @@ class WorkspacePanelConfig {
 }
 
 /// Administra la referencia local independiente de un panel cuando `linkSetId == LinkSetId.none`.
-class PanelLocalReferenceNotifier
-    extends FamilyNotifier<LinkSetReference, String> {
+class PanelLocalReferenceNotifier extends Notifier<LinkSetReference> {
+  PanelLocalReferenceNotifier(this.arg);
+  final String arg;
+
   @override
-  LinkSetReference build(String arg) => const LinkSetReference();
+  LinkSetReference build() => const LinkSetReference();
 
   /// Establece la referencia local del panel.
   void setReference(LinkSetReference reference) {
@@ -763,7 +771,7 @@ final panelEffectiveModuleIdProvider = Provider.family<String?, String>((
     return selectedModuleId;
   }
 
-  final modules = ref.watch(bibleModulesProvider).valueOrNull;
+  final modules = ref.watch(bibleModulesProvider).value;
   if (modules == null || modules.isEmpty) {
     return null;
   }

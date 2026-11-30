@@ -733,7 +733,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
         panelEffectiveModuleIdProvider(panel.id),
       );
       final modules =
-          ref.watch(bibleModulesProvider).valueOrNull ??
+          ref.watch(bibleModulesProvider).value ??
           const <ModuleSummary>[];
       for (final module in modules) {
         if (module.id == effectiveModuleId) {
@@ -746,7 +746,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
         panelEffectiveLibraryModuleIdProvider(panel.id),
       );
       final modules =
-          ref.watch(libraryModulesProvider).valueOrNull ??
+          ref.watch(libraryModulesProvider).value ??
           const <ModuleSummary>[];
       for (final module in modules) {
         if (module.id == effectiveModuleId) {

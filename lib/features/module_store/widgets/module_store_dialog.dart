@@ -259,7 +259,7 @@ class _CatalogTabBody extends ConsumerWidget {
 
     final catalogAsync = ref.watch(remoteCatalogProvider);
     final sourcesAsync = ref.watch(moduleSourcesProvider);
-    final sources = sourcesAsync.valueOrNull ?? const <ModuleSourceDto>[];
+    final sources = sourcesAsync.value ?? const <ModuleSourceDto>[];
     final selectedSourceId = ref.watch(remoteCatalogSourceFilterProvider);
     final effectiveSourceId =
         selectedSourceId != null &&

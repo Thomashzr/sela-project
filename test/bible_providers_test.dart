@@ -468,7 +468,7 @@ void main() {
       expect(imported, nvi);
       expect(importedPath, '/tmp/nvi.SQLite3');
       expect(importedType, 'bible');
-      expect(container.read(bibleModuleImporterProvider).valueOrNull, nvi);
+      expect(container.read(bibleModuleImporterProvider).value, nvi);
 
       // El módulo nuevo quedó seleccionado y la lista fue invalidada/actualizada.
       expect(container.read(activeBiblePositionProvider).moduleId, 'nvi');

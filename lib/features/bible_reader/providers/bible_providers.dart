@@ -354,7 +354,7 @@ final effectiveModuleIdProvider = Provider<String?>((ref) {
     return selectedModuleId;
   }
 
-  final modules = ref.watch(bibleModulesProvider).valueOrNull;
+  final modules = ref.watch(bibleModulesProvider).value;
   if (modules == null || modules.isEmpty) {
     return null;
   }

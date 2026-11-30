@@ -96,7 +96,7 @@ class CommentaryPanelView extends ConsumerWidget {
 
     final referenceLabel = _resolveReferenceLabel(ref, reference);
     final modulesAsync = ref.watch(commentaryModulesProvider);
-    final modules = modulesAsync.valueOrNull ?? const <ModuleSummary>[];
+    final modules = modulesAsync.value ?? const <ModuleSummary>[];
     final selectedModuleId = ref.watch(
       workspacePanelByIdProvider(panelId).select((panel) => panel?.moduleId),
     );
@@ -130,11 +130,11 @@ class CommentaryPanelView extends ConsumerWidget {
 
   String _resolveReferenceLabel(WidgetRef ref, LinkSetReference reference) {
     final bibleModules =
-        ref.watch(bibleModulesProvider).valueOrNull ?? const <ModuleSummary>[];
+        ref.watch(bibleModulesProvider).value ?? const <ModuleSummary>[];
     final List<BookInfo> books = bibleModules.isNotEmpty
         ? (ref
                   .watch(bibleBooksByModuleProvider(bibleModules.first.id))
-                  .valueOrNull ??
+                  .value ??
               const <BookInfo>[])
         : const <BookInfo>[];
 
@@ -365,7 +365,7 @@ class _CommentaryBody extends ConsumerWidget {
       );
     }
 
-    final modules = modulesAsync.valueOrNull ?? const <ModuleSummary>[];
+    final modules = modulesAsync.value ?? const <ModuleSummary>[];
     if (modules.isEmpty) {
       return _EmptyCommentaryModulesState(
         onPickCommentaryFile: onPickCommentaryFile,
@@ -386,7 +386,7 @@ class _CommentaryBody extends ConsumerWidget {
       );
     }
 
-    final entries = entriesAsync.valueOrNull ?? const <CommentaryEntryDto>[];
+    final entries = entriesAsync.value ?? const <CommentaryEntryDto>[];
     if (entries.isEmpty) {
       return _EmptyCommentaryForVerseState(referenceLabel: referenceLabel);
     }

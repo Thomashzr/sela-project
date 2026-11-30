@@ -360,9 +360,9 @@ void main() {
           find.byKey(const ValueKey('module_store_installed_badge_rv1909')),
           findsOneWidget,
         );
-        expect(container.read(bibleModulesProvider).valueOrNull, hasLength(1));
+        expect(container.read(bibleModulesProvider).value, hasLength(1));
         expect(
-          container.read(bibleModulesProvider).valueOrNull!.first.id,
+          container.read(bibleModulesProvider).value!.first.id,
           'rv1909',
         );
       },

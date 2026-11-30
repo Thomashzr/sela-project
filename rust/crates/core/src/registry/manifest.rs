@@ -886,8 +886,12 @@ fn extract_manifest_from_zip_bytes(
             ))
         })?;
 
-        let raw_name = entry.name();
-        validate_zip_entry_safety(&entry, raw_name)?;
+        let raw_name = entry.name().map_err(|err| {
+            CoreError::InvalidModule(format!(
+                "Entrada ZIP #{idx} con nombre inválido en el manifiesto '{url_label}': {err}"
+            ))
+        })?;
+        validate_zip_entry_safety(&entry, raw_name.as_ref())?;
 
         if !entry.is_file() {
             continue;

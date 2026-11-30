@@ -26,19 +26,20 @@ class AppDiagnosticsSummary {
 
 /// Inicializa el motor Rust en los directorios de soporte de la plataforma
 /// y expone el resumen de diagnóstico para la UI.
-final appDiagnosticsProvider = FutureProvider<AppDiagnosticsSummary>((
-  ref,
-) async {
-  final supportDir = await getApplicationSupportDirectory();
-  final dataDir = supportDir.path;
-  final notesDir = '$dataDir${Platform.pathSeparator}notes';
+final appDiagnosticsProvider = FutureProvider<AppDiagnosticsSummary>(
+  (ref) async {
+    final supportDir = await getApplicationSupportDirectory();
+    final dataDir = supportDir.path;
+    final notesDir = '$dataDir${Platform.pathSeparator}notes';
 
-  final info = await initApp(dataDir: dataDir, notesDir: notesDir);
-  return AppDiagnosticsSummary(
-    appVersion: info.appVersion,
-    sqliteVersion: info.sqliteVersion,
-    fts5Enabled: info.fts5Enabled,
-    dataDir: info.dataDir,
-    notesDir: info.notesDir,
-  );
-});
+    final info = await initApp(dataDir: dataDir, notesDir: notesDir);
+    return AppDiagnosticsSummary(
+      appVersion: info.appVersion,
+      sqliteVersion: info.sqliteVersion,
+      fts5Enabled: info.fts5Enabled,
+      dataDir: info.dataDir,
+      notesDir: info.notesDir,
+    );
+  },
+  retry: (retryCount, error) => null,
+);

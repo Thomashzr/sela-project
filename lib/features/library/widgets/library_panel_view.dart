@@ -48,7 +48,7 @@ class LibraryPanelView extends ConsumerWidget {
       );
     }
 
-    final modules = modulesAsync.valueOrNull ?? const <ModuleSummary>[];
+    final modules = modulesAsync.value ?? const <ModuleSummary>[];
     if (modules.isEmpty) {
       return _EmptyLibraryState(
         panelId: panelId,

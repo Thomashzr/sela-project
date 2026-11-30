@@ -5,7 +5,6 @@ edition.workspace = true
 license.workspace = true
 
 [dependencies]
-anyhow.workspace = true
 thiserror.workspace = true
 serde.workspace = true
 serde_json.workspace = true
@@ -18,14 +17,13 @@ zip.workspace = true
 regex.workspace = true
 pulldown-cmark.workspace = true
 notify.workspace = true
-directories.workspace = true
 uuid.workspace = true
 sha2.workspace = true
 hex.workspace = true
 tracing.workspace = true
 # Fase 4:
 epub = "2"
-pdf-extract = "0.7"
+pdf-extract = "0.12"
 
 [dev-dependencies]
 tempfile = "3"

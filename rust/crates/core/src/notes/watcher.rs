@@ -22,7 +22,7 @@ enum WatcherSignal {
     Stop,
 }
 
-/// Observador de sistema de archivos para `<notes_dir>/` basado en `notify` v7.
+/// Observador de sistema de archivos para `<notes_dir>/` basado en `notify` v9.
 ///
 /// Reindexa automáticamente archivos `.md` creados, modificados o eliminados externamente
 /// (por ejemplo vía Git o Syncthing) aplicando debounce en un hilo dedicado.

@@ -115,6 +115,7 @@ void main() {
     ) async {
       await tester.pumpWidget(
         ProviderScope(
+          retry: (retryCount, error) => null,
           overrides: [
             appDiagnosticsProvider.overrideWith((ref) async => sampleSummary),
           ],
@@ -156,6 +157,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          retry: (retryCount, error) => null,
           overrides: [
             appDiagnosticsProvider.overrideWith((ref) {
               attempt += 1;
@@ -197,6 +199,7 @@ void main() {
 
       await tester.pumpWidget(
         ProviderScope(
+          retry: (retryCount, error) => null,
           overrides: [
             appDiagnosticsProvider.overrideWith(
               (ref) async => const AppDiagnosticsSummary(

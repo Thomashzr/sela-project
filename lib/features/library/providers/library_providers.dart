@@ -83,7 +83,7 @@ final panelEffectiveLibraryModuleIdProvider = Provider.family<String?, String>((
   final selectedModuleId = ref.watch(
     workspacePanelByIdProvider(panelId).select((panel) => panel?.moduleId),
   );
-  final modules = ref.watch(libraryModulesProvider).valueOrNull;
+  final modules = ref.watch(libraryModulesProvider).value;
 
   if (selectedModuleId != null) {
     if (modules == null || modules.any((m) => m.id == selectedModuleId)) {
@@ -178,10 +178,12 @@ class PanelDocumentState {
 }
 
 /// Administra el estado de navegación documental de un panel de biblioteca.
-class PanelDocumentStateNotifier
-    extends FamilyNotifier<PanelDocumentState, String> {
+class PanelDocumentStateNotifier extends Notifier<PanelDocumentState> {
+  PanelDocumentStateNotifier(this.arg);
+  final String arg;
+
   @override
-  PanelDocumentState build(String arg) => const PanelDocumentState();
+  PanelDocumentState build() => const PanelDocumentState();
 
   /// Actualiza la página PDF actual (1-based) y opcionalmente el código EGW.
   void setPageNumber(

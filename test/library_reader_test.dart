@@ -964,6 +964,12 @@ void main() {
       );
       addTearDown(container.dispose);
 
+      final subscription = container.listen(
+        searchPaletteProvider,
+        (_, _) {},
+      );
+      addTearDown(subscription.close);
+
       final notifier = container.read(searchPaletteProvider.notifier);
 
       final epubHandled = notifier.navigateToSearchHit(

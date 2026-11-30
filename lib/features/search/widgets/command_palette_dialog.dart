@@ -97,7 +97,7 @@ class _CommandPaletteDialogState extends ConsumerState<CommandPaletteDialog> {
   void _activateSelectedItem() {
     final state = ref.read(searchPaletteProvider);
     final quickJump = state.quickJumpReference;
-    final hits = state.results.valueOrNull ?? const <SearchHitDto>[];
+    final hits = state.results.value ?? const <SearchHitDto>[];
 
     if (quickJump != null) {
       if (state.selectedIndex == 0) {
@@ -381,7 +381,7 @@ class _PaletteResultsBody extends StatelessWidget {
     }
 
     final hitsAsync = state.results;
-    final hits = hitsAsync.valueOrNull ?? const <SearchHitDto>[];
+    final hits = hitsAsync.value ?? const <SearchHitDto>[];
     final hasQuickJump = quickJump != null;
 
     return ListView(

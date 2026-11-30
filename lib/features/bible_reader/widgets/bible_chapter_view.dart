@@ -230,7 +230,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
       );
     }
 
-    final modules = modulesAsync.valueOrNull ?? const <ModuleSummary>[];
+    final modules = modulesAsync.value ?? const <ModuleSummary>[];
     if (modules.isEmpty) {
       return _EmptyModulesState(
         onPickBibleFile: widget.onPickBibleFile,
@@ -257,7 +257,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
         ? ref.watch(panelCurrentChapterProvider(panelId))
         : ref.watch(currentChapterProvider);
 
-    final currentVerses = chapterAsync.valueOrNull;
+    final currentVerses = chapterAsync.value;
     if ((chapterAsync.isLoading &&
             (currentVerses == null || currentVerses.isEmpty)) ||
         (booksAsync.isLoading && !booksAsync.hasValue)) {
@@ -296,8 +296,8 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView> {
       );
     }
 
-    final books = booksAsync.valueOrNull ?? const <BookInfo>[];
-    final verses = chapterAsync.valueOrNull ?? const <VerseDto>[];
+    final books = booksAsync.value ?? const <BookInfo>[];
+    final verses = chapterAsync.value ?? const <VerseDto>[];
     final position = panelId != null
         ? ref.watch(panelBiblePositionProvider(panelId))
         : ref.watch(activeBiblePositionProvider);

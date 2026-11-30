@@ -138,9 +138,9 @@ class SabbathSchoolQuarterliesNotifier
   /// Consulta el catálogo remoto (`refreshRemote: true`) actualizando la lista disponible.
   Future<List<QuarterlySummaryDto>> refreshRemoteCatalog() async {
     final previous = state;
-    state = const AsyncLoading<List<QuarterlySummaryDto>>().copyWithPrevious(
-      previous,
-    );
+    if (!previous.hasValue) {
+      state = const AsyncLoading<List<QuarterlySummaryDto>>();
+    }
     try {
       await ref.read(appDiagnosticsProvider.future);
       final language = ref.read(sabbathSchoolLanguageProvider);
@@ -162,7 +162,7 @@ class SabbathSchoolQuarterliesNotifier
   /// Recarga la lista offline tras descargar [downloadedQuarterlyId], preservando
   /// entradas remotas previas no descargadas si el índice local aún no las incluye.
   Future<void> reloadAfterDownload(String downloadedQuarterlyId) async {
-    final previousList = state.valueOrNull;
+    final previousList = state.value;
     await ref.read(appDiagnosticsProvider.future);
     final language = ref.read(sabbathSchoolLanguageProvider);
     final freshLocal = await ref
@@ -417,9 +417,12 @@ class PanelSabbathSchoolState {
 
 /// Administra el trimestre, lección y día activo de un panel de Escuela Sabática.
 class PanelSabbathSchoolStateNotifier
-    extends FamilyNotifier<PanelSabbathSchoolState, String> {
+    extends Notifier<PanelSabbathSchoolState> {
+  PanelSabbathSchoolStateNotifier(this.arg);
+  final String arg;
+
   @override
-  PanelSabbathSchoolState build(String arg) {
+  PanelSabbathSchoolState build() {
     final initialTarget = ref.read(sabbathSchoolPanelTargetProvider(arg));
     ref.listen<SabbathSchoolPanelLocation?>(
       sabbathSchoolPanelTargetProvider(arg),
@@ -553,7 +556,7 @@ final panelEffectiveQuarterlyProvider =
       );
       final quarterlies = ref
           .watch(sabbathSchoolQuarterliesProvider)
-          .valueOrNull;
+          .value;
       if (quarterlies == null || quarterlies.isEmpty) {
         return null;
       }

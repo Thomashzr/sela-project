@@ -32,18 +32,19 @@ String? resolveMacOsBridgeLibraryPath({
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
+  Window? desktopWindow;
   if (Platform.isLinux || Platform.isWindows || Platform.isMacOS) {
-    await windowManager.ensureInitialized();
-    const windowOptions = WindowOptions(
-      size: Size(1200, 760),
-      minimumSize: Size(960, 640),
-      center: true,
-      title: 'Sela',
-    );
-    await windowManager.waitUntilReadyToShow(windowOptions, () async {
-      await windowManager.show();
-      await windowManager.focus();
-    });
+    try {
+      desktopWindow = WindowManager.instance.getCurrent();
+      if (desktopWindow != null) {
+        desktopWindow.title = 'Sela';
+        desktopWindow.minimumSize = const Size(960, 640).toNative();
+        desktopWindow.setSize(const Size(1200, 760).toNative(), false);
+        desktopWindow.center();
+      }
+    } catch (e) {
+      debugPrint('WindowManager init error: $e');
+    }
   }
 
   final macOsBridgePath = Platform.isMacOS
@@ -59,5 +60,19 @@ Future<void> main() async {
         : null,
   );
 
-  runApp(const ProviderScope(child: SelaApp()));
+  runApp(
+    ProviderScope(retry: (retryCount, error) => null, child: const SelaApp()),
+  );
+
+  if (desktopWindow != null) {
+    final windowToShow = desktopWindow;
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        windowToShow.show();
+        windowToShow.focus();
+      } catch (e) {
+        debugPrint('WindowManager show error: $e');
+      }
+    });
+  }
 }

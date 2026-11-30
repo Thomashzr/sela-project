@@ -118,7 +118,10 @@ class PulpitWindowController {
       return;
     }
     try {
-      await windowManager.setFullScreen(isFullScreen);
+      final window = WindowManager.instance.getCurrent();
+      if (window != null) {
+        window.isFullScreen = isFullScreen;
+      }
     } on MissingPluginException {
       // Entorno de tests o sin plugin nativo registrado.
     } on PlatformException {
@@ -137,7 +140,7 @@ class PulpitWindowController {
       return false;
     }
     try {
-      return await windowManager.isFullScreen();
+      return WindowManager.instance.getCurrent()?.isFullScreen ?? false;
     } on MissingPluginException {
       return false;
     } on PlatformException {

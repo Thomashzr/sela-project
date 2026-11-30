@@ -612,7 +612,7 @@ class _PulpitTopBar extends ConsumerWidget {
     final effectiveTitle = noteTitle.trim().isEmpty
         ? 'Sermón sin título'
         : noteTitle.trim();
-    final notes = notesAsync.valueOrNull ?? const <NoteSummaryDto>[];
+    final notes = notesAsync.value ?? const <NoteSummaryDto>[];
     final canDecreaseFont = pulpitState.fontSize > PulpitModeState.minFontSize;
     final canIncreaseFont = pulpitState.fontSize < PulpitModeState.maxFontSize;
     final canDecreaseTimer =

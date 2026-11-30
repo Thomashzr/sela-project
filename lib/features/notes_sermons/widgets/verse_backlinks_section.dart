@@ -84,7 +84,7 @@ class _VerseBacklinksSectionState extends ConsumerState<VerseBacklinksSection> {
     final backlinksAsync = ref.watch(verseBacklinksProvider(verseKey));
     final count = backlinksAsync.hasError
         ? null
-        : backlinksAsync.valueOrNull?.length;
+        : backlinksAsync.value?.length;
 
     return Container(
       key: ValueKey('verse_backlinks_section_${widget.panelId}'),
@@ -366,7 +366,7 @@ class _BacklinksBody extends StatelessWidget {
       );
     }
 
-    final backlinks = backlinksAsync.valueOrNull ?? const <BacklinkDto>[];
+    final backlinks = backlinksAsync.value ?? const <BacklinkDto>[];
     if (backlinks.isEmpty) {
       return Padding(
         padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),

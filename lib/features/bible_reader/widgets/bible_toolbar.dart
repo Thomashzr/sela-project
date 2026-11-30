@@ -96,8 +96,8 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
     final fontSize = ref.watch(readingFontSizeProvider);
     final importerAsync = ref.watch(bibleModuleImporterProvider);
 
-    final modules = modulesAsync.valueOrNull ?? const <ModuleSummary>[];
-    final books = booksAsync.valueOrNull ?? const <BookInfo>[];
+    final modules = modulesAsync.value ?? const <ModuleSummary>[];
+    final books = booksAsync.value ?? const <BookInfo>[];
 
     final String? validModuleId = modules.any((m) => m.id == effectiveModuleId)
         ? effectiveModuleId

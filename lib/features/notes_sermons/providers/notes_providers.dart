@@ -590,7 +590,7 @@ class NoteEditorController extends Notifier<NoteEditorState> {
   }
 
   Future<String> _resolveDefaultBibleId() async {
-    final cached = ref.read(bibleModulesProvider).valueOrNull;
+    final cached = ref.read(bibleModulesProvider).value;
     if (cached != null) {
       return cached.isNotEmpty ? cached.first.id : '';
     }
