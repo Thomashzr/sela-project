@@ -293,11 +293,8 @@ where
             format!("Descargando {}...", remote.short_name),
         ));
 
-        let client = build_http_client(
-            Duration::from_secs(30),
-            None,
-            Some(Duration::from_secs(60)),
-        )?;
+        let client =
+            build_http_client(Duration::from_secs(30), None, Some(Duration::from_secs(60)))?;
         let response = client.get(&download_url).send().await.map_err(|err| {
             CoreError::Network(format!("Error al conectar con '{download_url}': {err}"))
         })?;
@@ -419,11 +416,13 @@ where
 
             let state_for_index = state.clone();
             let module_id_for_index = installed.id.clone();
-            tokio::task::spawn_blocking(move || index_module(&state_for_index, &module_id_for_index))
-                .await
-                .map_err(|err| {
-                    CoreError::InvalidModule(format!("Error interno al indexar módulo: {err}"))
-                })??;
+            tokio::task::spawn_blocking(move || {
+                index_module(&state_for_index, &module_id_for_index)
+            })
+            .await
+            .map_err(|err| {
+                CoreError::InvalidModule(format!("Error interno al indexar módulo: {err}"))
+            })??;
             installed.is_indexed = true;
         }
 
@@ -580,6 +579,7 @@ fn install_validated_mybible_sqlite(
     let dest_path = dest_dir.join(&rel_file_name);
 
     copy_file_atomically(sqlite_source_path, &dest_path)?;
+    crate::modules::mybible::clear_mybible_conn_cache();
 
     let title = pick_non_empty(&remote.title)
         .or_else(|| info.description.as_deref().and_then(pick_non_empty))
@@ -1037,10 +1037,12 @@ pub(crate) fn validate_zip_entry_safety<R: Read>(
         )));
     };
 
-    if enclosed
-        .components()
-        .any(|c| matches!(c, Component::ParentDir | Component::RootDir | Component::Prefix(_)))
-    {
+    if enclosed.components().any(|c| {
+        matches!(
+            c,
+            Component::ParentDir | Component::RootDir | Component::Prefix(_)
+        )
+    }) {
         return Err(CoreError::InvalidModule(format!(
             "Entrada ZIP con componentes peligrosos rechazada (Zip Slip): '{raw_name}'"
         )));
@@ -1440,7 +1442,11 @@ mod tests {
             &zip_path,
             &[
                 ("copr.txt", b"Dominio Publico", None),
-                ("spaRV1909_vpl.txt.asc", b"-----BEGIN PGP SIGNATURE-----", None),
+                (
+                    "spaRV1909_vpl.txt.asc",
+                    b"-----BEGIN PGP SIGNATURE-----",
+                    None,
+                ),
                 ("spaRV1909_vpl.txt", vpl_content.as_bytes(), None),
             ],
         );
@@ -1498,7 +1504,11 @@ mod tests {
         let empty_vpl_zip = root.path().join("only_deutero_vpl.zip");
         build_zip_with_entries(
             &empty_vpl_zip,
-            &[("only_vpl.txt", b"TOB 1:1 Fuera de canon\nINVALID LINE\n", None)],
+            &[(
+                "only_vpl.txt",
+                b"TOB 1:1 Fuera de canon\nINVALID LINE\n",
+                None,
+            )],
         );
         assert!(matches!(
             install_downloaded_file(&state, &remote, &empty_vpl_zip),

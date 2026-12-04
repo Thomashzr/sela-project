@@ -84,7 +84,8 @@ pub fn inspect_dictionary_schema(conn: &Connection) -> CoreResult<DictionaryColu
         .find(|col| present_cols.contains(*col))
         .ok_or_else(|| {
             CoreError::InvalidModule(
-                "La tabla 'dictionary' no contiene columna de definición ('definition')".to_string(),
+                "La tabla 'dictionary' no contiene columna de definición ('definition')"
+                    .to_string(),
             )
         })?;
 
@@ -224,8 +225,7 @@ pub fn lookup_dictionary_in_conn(
 
     let raw_rows = if let Some((prefix, number, canonical)) = parse_strong_code_raw(&cleaned) {
         let candidates = strong_lookup_candidates(prefix, number, &cleaned);
-        let exact_hits =
-            query_exact_topics(conn, cols, &candidates, effective_limit)?;
+        let exact_hits = query_exact_topics(conn, cols, &candidates, effective_limit)?;
         if !exact_hits.is_empty() {
             exact_hits
         } else {
@@ -558,7 +558,10 @@ fn build_topic_autocomplete_prefixes(cleaned: &str) -> Vec<String> {
                 if !trimmed_zeros.is_empty() && trimmed_zeros != rest {
                     let normalized_prefix =
                         format!("{}{}", first.to_ascii_uppercase(), trimmed_zeros);
-                    if !out.iter().any(|x| x.eq_ignore_ascii_case(&normalized_prefix)) {
+                    if !out
+                        .iter()
+                        .any(|x| x.eq_ignore_ascii_case(&normalized_prefix))
+                    {
                         out.push(normalized_prefix);
                     }
                 }
@@ -696,12 +699,14 @@ mod tests {
         let all_santuario = lookup_dictionary(&state, "santuario", &[]).unwrap();
         assert_eq!(all_santuario.len(), 2);
 
-        let only_dict2 = lookup_dictionary(&state, "Santuario", &[dict2.id.clone()]).unwrap();
+        let only_dict2 =
+            lookup_dictionary(&state, "Santuario", std::slice::from_ref(&dict2.id)).unwrap();
         assert_eq!(only_dict2.len(), 1);
         assert_eq!(only_dict2[0].module_id, dict2.id);
 
         // 4. Fallback por prefijo cuando no hay coincidencia exacta.
-        let prefix_hits = lookup_dictionary(&state, "sant", &[dict1.id.clone()]).unwrap();
+        let prefix_hits =
+            lookup_dictionary(&state, "sant", std::slice::from_ref(&dict1.id)).unwrap();
         assert_eq!(prefix_hits.len(), 2);
         assert!(prefix_hits.iter().any(|e| e.topic == "Santidad"));
         assert!(prefix_hits.iter().any(|e| e.topic == "Santuario"));

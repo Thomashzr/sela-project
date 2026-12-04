@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/widgets/sela_html_content.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/utils/bible_reference_detector.dart';
 import '../../../shared/widgets/bible_link_context_menu.dart';
@@ -228,7 +228,9 @@ class _CommentarySubHeader extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final isImporting = ref.watch(commentaryModuleImporterProvider).isLoading;
+    final isImporting = ref.watch(
+      commentaryModuleImporterProvider.select((v) => v.isLoading),
+    );
 
     return Container(
       width: double.infinity,
@@ -629,8 +631,8 @@ class _CommentaryEntryCard extends ConsumerWidget {
           const SizedBox(height: 10),
           Divider(height: 1, color: colors.borderSubtle),
           const SizedBox(height: 10),
-          HtmlWidget(
-            entry.htmlContent,
+          SelaHtmlContent(
+            html: entry.htmlContent,
             factoryBuilder: () => SelaBibleLinkHtmlWidgetFactory(
               onSecondaryTapBibleUrl: onSecondaryTapBibleUrl,
               onSecondaryTapStrongUrl: onSecondaryTapStrongUrl,
@@ -678,7 +680,9 @@ class _EmptyCommentaryModulesState extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final isImporting = ref.watch(commentaryModuleImporterProvider).isLoading;
+    final isImporting = ref.watch(
+      commentaryModuleImporterProvider.select((v) => v.isLoading),
+    );
 
     return Center(
       child: SingleChildScrollView(

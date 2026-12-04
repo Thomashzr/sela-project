@@ -139,7 +139,7 @@ pub fn with_cached_mybible_conn<T>(
         let mut cache = CONN_CACHE.lock().unwrap_or_else(|e| e.into_inner());
         if let Some(pos) = cache.iter().position(|c| c.path == path) {
             let entry = cache.remove(pos);
-            if entry.stamp == stamp {
+            if stamp.is_some() && entry.stamp == stamp {
                 let conn = Arc::clone(&entry.conn);
                 cache.push(entry);
                 Some(conn)
@@ -228,10 +228,7 @@ pub fn read_mybible_info(conn: &Connection) -> CoreResult<MyBibleInfo> {
         }
     }
 
-    let description = raw
-        .get("description")
-        .or_else(|| raw.get("title"))
-        .cloned();
+    let description = raw.get("description").or_else(|| raw.get("title")).cloned();
     let short_name = raw
         .get("short_name")
         .or_else(|| raw.get("abbreviation"))
@@ -474,6 +471,7 @@ pub fn import_module(
 
     let dest_path = dest_dir.join(&rel_file_name);
     copy_file_atomically(source_file_path, &dest_path)?;
+    clear_mybible_conn_cache();
 
     // 7. Registrar en `user_data.sqlite3`.
     let record = NewModuleRecord {
@@ -599,7 +597,8 @@ pub fn clean_mybible_text(raw: &str) -> CleanedVerseText {
                     let tag_inner = raw[i + 1..close_idx].trim();
                     let next_pos = close_idx + 1;
 
-                    let (tag_name, is_closing, is_self_closing, attrs) = parse_tag_header(tag_inner);
+                    let (tag_name, is_closing, is_self_closing, attrs) =
+                        parse_tag_header(tag_inner);
 
                     if !is_closing {
                         match tag_name.as_str() {
@@ -623,9 +622,7 @@ pub fn clean_mybible_text(raw: &str) -> CleanedVerseText {
                                 let note = decode_html_entities(content.trim());
                                 if !note.is_empty() {
                                     let esc = escape_html(&note);
-                                    html.push_str(&format!(
-                                        "<sup class=\"footnote\">{esc}</sup>"
-                                    ));
+                                    html.push_str(&format!("<sup class=\"footnote\">{esc}</sup>"));
                                 }
                                 just_skipped_hidden = true;
                                 i = after_end;
@@ -838,9 +835,12 @@ fn read_books_table_names(conn: &Connection, tables: &HashSet<String>) -> CoreRe
 pub(crate) fn resolve_module_path(state: &AppState, module: &StoredModule) -> CoreResult<PathBuf> {
     let rel = Path::new(&module.file_path);
     if rel.is_absolute()
-        || rel
-            .components()
-            .any(|c| matches!(c, Component::ParentDir | Component::RootDir | Component::Prefix(_)))
+        || rel.components().any(|c| {
+            matches!(
+                c,
+                Component::ParentDir | Component::RootDir | Component::Prefix(_)
+            )
+        })
     {
         return Err(CoreError::InvalidModule(format!(
             "Ruta relativa de módulo inválida: '{}'",
@@ -1080,9 +1080,7 @@ pub(crate) fn extract_href(attrs: &str) -> Option<String> {
         let end = rest.find('"')?;
         Some(decode_html_entities(rest[..end].trim()))
     } else {
-        let end = after_eq
-            .find(char::is_whitespace)
-            .unwrap_or(after_eq.len());
+        let end = after_eq.find(char::is_whitespace).unwrap_or(after_eq.len());
         let val = after_eq[..end].trim();
         if val.is_empty() {
             None
@@ -1371,7 +1369,10 @@ mod tests {
         let bible_path = dir.path().join("b.SQLite3");
         create_synthetic_bible(&bible_path, true);
         let conn_b = open_mybible_ro(&bible_path).unwrap();
-        assert_eq!(detect_mybible_type(&conn_b).unwrap(), MyBibleModuleType::Bible);
+        assert_eq!(
+            detect_mybible_type(&conn_b).unwrap(),
+            MyBibleModuleType::Bible
+        );
 
         let comm_path = dir.path().join("c.commentaries.SQLite3");
         create_synthetic_commentary(&comm_path);
@@ -1393,7 +1394,8 @@ mod tests {
         let unknown_sqlite = dir.path().join("unknown.SQLite3");
         {
             let c = Connection::open(&unknown_sqlite).unwrap();
-            c.execute("CREATE TABLE arbitrary (id INTEGER)", []).unwrap();
+            c.execute("CREATE TABLE arbitrary (id INTEGER)", [])
+                .unwrap();
         }
         let conn_u = open_mybible_ro(&unknown_sqlite).unwrap();
         assert!(matches!(
@@ -1436,7 +1438,8 @@ mod tests {
 
     #[test]
     fn strips_unsafe_scripts_and_javascript_links_while_closing_malformed_tags() {
-        let raw = "<J>Texto seguro<script>alert(1)</script> y <a href='javascript:evil()'>enlace</a>";
+        let raw =
+            "<J>Texto seguro<script>alert(1)</script> y <a href='javascript:evil()'>enlace</a>";
         let cleaned = clean_mybible_text(raw);
 
         assert_eq!(cleaned.plain_text, "Texto seguro y enlace");

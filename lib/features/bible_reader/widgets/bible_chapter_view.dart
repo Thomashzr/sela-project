@@ -82,6 +82,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
   late final Animation<double> _pulseAnimation;
 
   Timer? _scrollSyncDebounceTimer;
+  int _scrollSyncGeneration = 0;
   List<int> _orderedVerseNumbers = const <int>[];
   String? _activeChapterKey;
   int _programmaticScrollCount = 0;
@@ -137,6 +138,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
   void _cancelScrollSyncTimer() {
     _scrollSyncDebounceTimer?.cancel();
     _scrollSyncDebounceTimer = null;
+    _scrollSyncGeneration += 1;
   }
 
   void _decrementProgrammaticScrollCount() {
@@ -200,10 +202,36 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
     }
 
     _scrollSyncDebounceTimer?.cancel();
+    final generation = ++_scrollSyncGeneration;
     _scrollSyncDebounceTimer = Timer(_scrollSyncDebounceDuration, () {
       _scrollSyncDebounceTimer = null;
-      _publishViewportVerseForChapter(expectedChapterKey);
+      if (!mounted || generation != _scrollSyncGeneration) {
+        return;
+      }
+      if (WidgetsBinding.instance.hasScheduledFrame) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted || generation != _scrollSyncGeneration) {
+            return;
+          }
+          _publishViewportVerseForChapter(expectedChapterKey);
+        });
+      } else {
+        _publishViewportVerseForChapter(expectedChapterKey);
+      }
     });
+    return false;
+  }
+
+  bool _isKeptAliveOffscreen(RenderObject obj, RenderObject viewportObject) {
+    RenderObject? current = obj;
+    while (current != null && current != viewportObject) {
+      final parentData = current.parentData;
+      if (parentData is SliverMultiBoxAdaptorParentData &&
+          parentData.keptAlive) {
+        return true;
+      }
+      current = current.parent;
+    }
     return false;
   }
 
@@ -232,7 +260,12 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
           ?.findRenderObject();
       if (verseObject is! RenderBox ||
           !verseObject.hasSize ||
-          !verseObject.attached) {
+          !verseObject.attached ||
+          _isKeptAliveOffscreen(verseObject, viewportObject)) {
+        continue;
+      }
+      final transform = verseObject.getTransformTo(viewportObject);
+      if (transform.isZero()) {
         continue;
       }
       final top = verseObject.localToGlobal(Offset.zero).dy;
@@ -716,10 +749,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
           key: ValueKey('verse_menu_copy_verse_text_${verse.verse}'),
           leadingIcon: const Icon(Icons.content_copy_outlined, size: 17),
           onPressed: () => unawaited(
-            _copyVersePlainText(
-              verse: verse,
-              referenceLabel: referenceLabel,
-            ),
+            _copyVersePlainText(verse: verse, referenceLabel: referenceLabel),
           ),
           child: const Text('Copiar texto del versículo'),
         ),
@@ -736,6 +766,91 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
         ),
       ],
     );
+  }
+
+  void _scrollToTargetVerse({
+    required String chapterKey,
+    required String targetKey,
+    required int targetVerse,
+    int attempt = 0,
+  }) {
+    if (!mounted || _activeChapterKey != chapterKey) {
+      return;
+    }
+
+    final targetContext = _verseKeys[targetVerse]?.currentContext;
+    if (targetContext != null) {
+      _lastScrolledTargetKey = targetKey;
+      _cancelScrollSyncTimer();
+      _programmaticScrollCount += 1;
+      Scrollable.ensureVisible(
+        targetContext,
+        duration: const Duration(milliseconds: 280),
+        curve: Curves.easeOutCubic,
+        alignment: 0.15,
+      ).whenComplete(() {
+        if (!mounted) {
+          return;
+        }
+        _decrementProgrammaticScrollCount();
+      });
+      return;
+    }
+
+    if (attempt >= 5 || !_scrollController.hasClients) {
+      return;
+    }
+    final targetIdx = _orderedVerseNumbers.indexOf(targetVerse);
+    if (targetIdx < 0) {
+      return;
+    }
+
+    final maxExtent = _scrollController.position.maxScrollExtent;
+    final currentOffset = _scrollController.offset;
+    final double nextOffset;
+    if (attempt == 0) {
+      final ratio = _orderedVerseNumbers.length <= 1
+          ? 0.0
+          : (targetIdx / (_orderedVerseNumbers.length - 1)).clamp(0.0, 1.0);
+      nextOffset = (maxExtent * ratio).clamp(0.0, maxExtent);
+    } else {
+      int? minMountedIdx;
+      int? maxMountedIdx;
+      for (var i = 0; i < _orderedVerseNumbers.length; i++) {
+        if (_verseKeys[_orderedVerseNumbers[i]]?.currentContext != null) {
+          minMountedIdx ??= i;
+          maxMountedIdx = i;
+        }
+      }
+      final step = _scrollController.position.viewportDimension * 0.75;
+      if (maxMountedIdx != null && targetIdx > maxMountedIdx) {
+        nextOffset = (currentOffset + step).clamp(0.0, maxExtent);
+      } else if (minMountedIdx != null && targetIdx < minMountedIdx) {
+        nextOffset = (currentOffset - step).clamp(0.0, maxExtent);
+      } else {
+        final ratio = _orderedVerseNumbers.length <= 1
+            ? 0.0
+            : (targetIdx / (_orderedVerseNumbers.length - 1)).clamp(0.0, 1.0);
+        nextOffset = (maxExtent * ratio).clamp(0.0, maxExtent);
+      }
+    }
+
+    _cancelScrollSyncTimer();
+    _programmaticScrollCount += 1;
+    try {
+      _scrollController.jumpTo(nextOffset);
+    } finally {
+      _decrementProgrammaticScrollCount();
+    }
+
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _scrollToTargetVerse(
+        chapterKey: chapterKey,
+        targetKey: targetKey,
+        targetVerse: targetVerse,
+        attempt: attempt + 1,
+      );
+    });
   }
 
   void _scheduleAutoScroll({
@@ -762,27 +877,11 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       _lastChapterKey = chapterKey;
 
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        if (!mounted) {
-          return;
-        }
-        final targetContext = _verseKeys[targetVerse]?.currentContext;
-        if (targetContext == null) {
-          return;
-        }
-        _lastScrolledTargetKey = targetKey;
-        _cancelScrollSyncTimer();
-        _programmaticScrollCount += 1;
-        Scrollable.ensureVisible(
-          targetContext,
-          duration: const Duration(milliseconds: 280),
-          curve: Curves.easeOutCubic,
-          alignment: 0.15,
-        ).whenComplete(() {
-          if (!mounted) {
-            return;
-          }
-          _decrementProgrammaticScrollCount();
-        });
+        _scrollToTargetVerse(
+          chapterKey: chapterKey,
+          targetKey: targetKey,
+          targetVerse: targetVerse,
+        );
       });
       return;
     }
@@ -1059,6 +1158,11 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
     );
 
     final seenVerseNumbers = <int>{};
+    final isFirstOccurrenceByIndex = List<bool>.generate(
+      verses.length,
+      (i) => seenVerseNumbers.add(verses[i].verse),
+      growable: false,
+    );
 
     return Focus(
       focusNode: _focusNode,
@@ -1070,180 +1174,207 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
         },
         child: NotificationListener<ScrollNotification>(
           onNotification: _handleScrollNotification,
-          child: SingleChildScrollView(
-            key: _viewportKey,
-            controller: _scrollController,
-            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 24),
             child: Center(
               child: ConstrainedBox(
                 constraints: const BoxConstraints(maxWidth: 720),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.stretch,
-                  children: [
-                    _ChapterHeader(
-                      bookTitle: bookTitle,
-                      chapter: position.chapter,
-                      moduleShortName: activeModule.shortName,
-                      fontSize: fontSize,
-                      fontFamily: resolvedFontFamily,
-                      fontFamilyFallback: resolvedFontFallback,
+                child: CustomScrollView(
+                  key: _viewportKey,
+                  controller: _scrollController,
+                  slivers: [
+                    SliverPadding(
+                      padding: const EdgeInsets.only(top: 32, bottom: 20),
+                      sliver: SliverToBoxAdapter(
+                        child: _ChapterHeader(
+                          bookTitle: bookTitle,
+                          chapter: position.chapter,
+                          moduleShortName: activeModule.shortName,
+                          fontSize: fontSize,
+                          fontFamily: resolvedFontFamily,
+                          fontFamilyFallback: resolvedFontFallback,
+                        ),
+                      ),
                     ),
-                    const SizedBox(height: 20),
                     if (verses.isEmpty)
-                      const _EmptyChapterNotice()
+                      const SliverToBoxAdapter(child: _EmptyChapterNotice())
                     else
-                      ...verses.map((verse) {
-                        final isFirstOccurrence = seenVerseNumbers.add(
-                          verse.verse,
-                        );
-                        final isTargeted = _isVerseInTargetRange(
-                          verse.verse,
-                          verseStart: position.verseStart,
-                          verseEnd: position.verseEnd,
-                        );
-                        final accessory = widget.verseAccessoryBuilder?.call(
-                          context,
-                          verse,
-                          isTargeted,
-                        );
-                        final isPulsing =
-                            isFirstOccurrence &&
-                            _pulsingVerse != null &&
-                            _pulsingVerse!.bookNumber == verse.bookNumber &&
-                            _pulsingVerse!.chapter == verse.chapter &&
-                            _pulsingVerse!.verse == verse.verse;
+                      SliverList.builder(
+                        itemCount: verses.length,
+                        itemBuilder: (context, index) {
+                          final verse = verses[index];
+                          final isFirstOccurrence =
+                              isFirstOccurrenceByIndex[index];
+                          final isTargeted = _isVerseInTargetRange(
+                            verse.verse,
+                            verseStart: position.verseStart,
+                            verseEnd: position.verseEnd,
+                          );
+                          final accessory = widget.verseAccessoryBuilder?.call(
+                            context,
+                            verse,
+                            isTargeted,
+                          );
+                          final isPulsing =
+                              isFirstOccurrence &&
+                              _pulsingVerse != null &&
+                              _pulsingVerse!.bookNumber == verse.bookNumber &&
+                              _pulsingVerse!.chapter == verse.chapter &&
+                              _pulsingVerse!.verse == verse.verse;
 
-                        Widget buildTile(double pulseIntensity) {
-                          return _VerseTile(
-                            key: isFirstOccurrence
-                                ? _verseKeys[verse.verse]
-                                : null,
-                            tapKey: isFirstOccurrence
-                                ? ValueKey(
-                                    'bible_verse_${panelId ?? 'default'}_${verse.bookNumber}_${verse.chapter}_${verse.verse}',
-                                  )
-                                : null,
-                            verse: verse,
-                            categories: categories,
-                            fontSize: fontSize,
-                            fontFamily: resolvedFontFamily,
-                            fontFamilyFallback: resolvedFontFallback,
-                            lineHeight: lineHeight,
-                            isTargeted: isTargeted,
-                            pulseIntensity: pulseIntensity,
-                            showHighlightSelector:
-                                isFirstOccurrence && isTargeted,
-                            isHighlightBusy: _isUpdatingHighlight,
-                            accessory: accessory,
-                            onSelectHighlightCategory: (category) =>
-                                _handleSelectHighlightCategory(verse, category),
-                            onClearHighlight: () =>
-                                _handleClearHighlight(verse),
-                            onToggleFavorite: () =>
-                                _handleToggleFavorite(verse),
-                            onTap: () => _handleVerseTap(
-                              chapterKey: chapterKey,
+                          Widget buildTile(double pulseIntensity) {
+                            return _VerseTile(
+                              key: isFirstOccurrence
+                                  ? _verseKeys[verse.verse]
+                                  : null,
+                              tapKey: isFirstOccurrence
+                                  ? ValueKey(
+                                      'bible_verse_${panelId ?? 'default'}_${verse.bookNumber}_${verse.chapter}_${verse.verse}',
+                                    )
+                                  : null,
                               verse: verse,
-                              currentBook: currentBook,
-                            ),
-                            onTapStrongCode: (strongCode, anchorPosition) =>
-                                unawaited(
-                                  openDictionaryLookup(
-                                    context: context,
-                                    ref: ref,
-                                    query: strongCode,
-                                    anchorPosition: anchorPosition,
-                                    sourceLinkSetId: panelLinkSetId,
-                                    panelId: widget.panelId,
+                              categories: categories,
+                              fontSize: fontSize,
+                              fontFamily: resolvedFontFamily,
+                              fontFamilyFallback: resolvedFontFallback,
+                              lineHeight: lineHeight,
+                              isTargeted: isTargeted,
+                              pulseIntensity: pulseIntensity,
+                              showHighlightSelector:
+                                  isFirstOccurrence && isTargeted,
+                              isHighlightBusy: _isUpdatingHighlight,
+                              accessory: accessory,
+                              onSelectHighlightCategory: (category) =>
+                                  _handleSelectHighlightCategory(
+                                    verse,
+                                    category,
                                   ),
-                                ),
-                            onTapBibleUri: (uri, label) {
-                              final parsed = parseBibleRefUriRange(uri);
-                              if (parsed == null) {
-                                return;
-                              }
-                              openBibleRefNavigation(
-                                ref,
-                                bookNumber: parsed.bookNumber,
-                                chapter: parsed.chapter,
-                                verseStart: parsed.verseStart,
-                                verseEnd: parsed.verseEnd,
-                                normalizedLabel: label,
-                                sourceLinkSetId: panelLinkSetId,
-                                panelId: widget.panelId,
-                              );
-                            },
-                            onSecondaryTapBibleUri: (
-                              uri,
-                              globalPosition,
-                              label,
-                            ) {
-                              _selectionContextGuard.suppressOnce();
-                              unawaited(
-                                showBibleLinkContextMenu(
-                                  context: context,
-                                  ref: ref,
-                                  globalPosition: globalPosition,
-                                  uri: uri,
+                              onClearHighlight: () =>
+                                  _handleClearHighlight(verse),
+                              onToggleFavorite: () =>
+                                  _handleToggleFavorite(verse),
+                              onTap: () => _handleVerseTap(
+                                chapterKey: chapterKey,
+                                verse: verse,
+                                currentBook: currentBook,
+                              ),
+                              onTapStrongCode: (strongCode, anchorPosition) =>
+                                  unawaited(
+                                    openDictionaryLookup(
+                                      context: context,
+                                      ref: ref,
+                                      query: strongCode,
+                                      anchorPosition: anchorPosition,
+                                      sourceLinkSetId: panelLinkSetId,
+                                      panelId: widget.panelId,
+                                    ),
+                                  ),
+                              onTapBibleUri: (uri, label) {
+                                final parsed = parseBibleRefUriRange(uri);
+                                if (parsed == null) {
+                                  return;
+                                }
+                                openBibleRefNavigation(
+                                  ref,
+                                  bookNumber: parsed.bookNumber,
+                                  chapter: parsed.chapter,
+                                  verseStart: parsed.verseStart,
+                                  verseEnd: parsed.verseEnd,
+                                  normalizedLabel: label,
                                   sourceLinkSetId: panelLinkSetId,
                                   panelId: widget.panelId,
-                                  displayLabel: label,
-                                ),
-                              );
-                            },
-                            onSecondaryTapDown: (details, cursorWord) =>
-                                unawaited(
-                                  _handleVerseSecondaryTapDown(
-                                    details: details,
-                                    verse: verse,
-                                    cursorWord: cursorWord,
-                                    categories: categories,
-                                    bibleModules: modules,
-                                    activeModule: activeModule,
-                                    currentBook: currentBook,
-                                    panelLinkSetId: panelLinkSetId,
+                                );
+                              },
+                              onSecondaryTapBibleUri:
+                                  (uri, globalPosition, label) {
+                                    _selectionContextGuard.suppressOnce();
+                                    unawaited(
+                                      showBibleLinkContextMenu(
+                                        context: context,
+                                        ref: ref,
+                                        globalPosition: globalPosition,
+                                        uri: uri,
+                                        sourceLinkSetId: panelLinkSetId,
+                                        panelId: widget.panelId,
+                                        displayLabel: label,
+                                      ),
+                                    );
+                                  },
+                              onSecondaryTapDown: (details, cursorWord) =>
+                                  unawaited(
+                                    _handleVerseSecondaryTapDown(
+                                      details: details,
+                                      verse: verse,
+                                      cursorWord: cursorWord,
+                                      categories: categories,
+                                      bibleModules: modules,
+                                      activeModule: activeModule,
+                                      currentBook: currentBook,
+                                      panelLinkSetId: panelLinkSetId,
+                                    ),
                                   ),
-                                ),
-                          );
-                        }
+                            );
+                          }
 
-                        if (!isPulsing) {
-                          return buildTile(0.0);
-                        }
-                        return AnimatedBuilder(
-                          animation: _pulseAnimation,
-                          builder: (context, _) =>
-                              buildTile(_pulseAnimation.value),
-                        );
-                      }),
-                    const SizedBox(height: 28),
-                    Divider(color: colors.borderSubtle, height: 1),
-                    const SizedBox(height: 20),
-                    _ChapterFooterNavigation(
-                      canGoPrevious: canGoPrevious,
-                      canGoNext: canGoNext,
-                      onPrevious: () {
-                        if (panelId != null) {
-                          ref
-                              .read(panelNavigationControllerProvider(panelId))
-                              .previousChapter(books);
-                        } else {
-                          ref
-                              .read(activeBiblePositionProvider.notifier)
-                              .previousChapter(books);
-                        }
-                      },
-                      onNext: () {
-                        if (panelId != null) {
-                          ref
-                              .read(panelNavigationControllerProvider(panelId))
-                              .nextChapter(books);
-                        } else {
-                          ref
-                              .read(activeBiblePositionProvider.notifier)
-                              .nextChapter(books);
-                        }
-                      },
+                          if (!isPulsing) {
+                            return buildTile(0.0);
+                          }
+                          return AnimatedBuilder(
+                            animation: _pulseAnimation,
+                            builder: (context, _) =>
+                                buildTile(_pulseAnimation.value),
+                          );
+                        },
+                      ),
+                    SliverPadding(
+                      padding: const EdgeInsets.only(top: 28, bottom: 32),
+                      sliver: SliverToBoxAdapter(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
+                            Divider(color: colors.borderSubtle, height: 1),
+                            const SizedBox(height: 20),
+                            _ChapterFooterNavigation(
+                              canGoPrevious: canGoPrevious,
+                              canGoNext: canGoNext,
+                              onPrevious: () {
+                                if (panelId != null) {
+                                  ref
+                                      .read(
+                                        panelNavigationControllerProvider(
+                                          panelId,
+                                        ),
+                                      )
+                                      .previousChapter(books);
+                                } else {
+                                  ref
+                                      .read(
+                                        activeBiblePositionProvider.notifier,
+                                      )
+                                      .previousChapter(books);
+                                }
+                              },
+                              onNext: () {
+                                if (panelId != null) {
+                                  ref
+                                      .read(
+                                        panelNavigationControllerProvider(
+                                          panelId,
+                                        ),
+                                      )
+                                      .nextChapter(books);
+                                } else {
+                                  ref
+                                      .read(
+                                        activeBiblePositionProvider.notifier,
+                                      )
+                                      .nextChapter(books);
+                                }
+                              },
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -1336,11 +1467,15 @@ class _ChapterHeader extends StatelessWidget {
   }
 }
 
-typedef _VerseSecondaryTapCallback =
-    void Function(TapDownDetails details, DetectedWordTarget? cursorWord);
+typedef _VerseSecondaryTapCallback = void Function(
+  TapDownDetails details,
+  DetectedWordTarget? cursorWord,
+);
 
-typedef _VerseStrongTapCallback =
-    void Function(String strongCode, Offset anchorPosition);
+typedef _VerseStrongTapCallback = void Function(
+  String strongCode,
+  Offset anchorPosition,
+);
 
 typedef _VerseBibleUriTapCallback = void Function(String uri, String? label);
 
@@ -1437,10 +1572,7 @@ class _VerseTileState extends State<_VerseTile> {
     _spanTapDownPositions.clear();
   }
 
-  TapGestureRecognizer _obtainStrongRecognizer(
-    String key,
-    String strongCode,
-  ) {
+  TapGestureRecognizer _obtainStrongRecognizer(String key, String strongCode) {
     final recognizer = _spanRecognizers.putIfAbsent(
       key,
       TapGestureRecognizer.new,
@@ -2199,7 +2331,9 @@ class _EmptyModulesState extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
-    final isImporting = ref.watch(bibleModuleImporterProvider).isLoading;
+    final isImporting = ref.watch(
+      bibleModuleImporterProvider.select((v) => v.isLoading),
+    );
 
     return Center(
       child: SingleChildScrollView(

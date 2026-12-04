@@ -640,7 +640,7 @@ void main() {
         john3Completer.complete(john3Verses);
         await tester.pumpAndSettle();
 
-        expect(find.text('Juan 3'), findsOneWidget);
+        expect(find.text('Juan 3', skipOffstage: false), findsOneWidget);
         final targetVerseFinder = find.byWidgetPredicate((widget) {
           return widget is Text &&
               widget.textSpan != null &&

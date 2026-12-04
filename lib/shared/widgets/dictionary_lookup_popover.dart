@@ -2,9 +2,9 @@ import 'dart:async';
 
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import 'sela_html_content.dart';
 import '../../features/bible_reader/providers/bible_providers.dart';
 import '../../features/bible_reader/widgets/bible_reader_helpers.dart'
     show bibleReadingSerifFallback;
@@ -92,18 +92,15 @@ class DictionaryLookupRequestNotifier
 
 /// Provider que expone la consulta activa hacia Diccionario.
 final dictionaryLookupRequestProvider =
-    NotifierProvider<
-      DictionaryLookupRequestNotifier,
-      DictionaryLookupRequest?
-    >(DictionaryLookupRequestNotifier.new);
+    NotifierProvider<DictionaryLookupRequestNotifier, DictionaryLookupRequest?>(
+      DictionaryLookupRequestNotifier.new,
+    );
 
 /// Callback para abrir o enfocar el panel lateral de Diccionario dentro del workspace.
 final dictionaryPanelOpenerProvider =
     Provider<void Function(DictionaryLookupRequest request)?>((ref) {
       return (request) {
-        ref
-            .read(workspacePanelsProvider.notifier)
-            .openOrFocusDictionaryPanel();
+        ref.read(workspacePanelsProvider.notifier).openOrFocusDictionaryPanel();
       };
     });
 
@@ -696,8 +693,8 @@ class _PopoverEntryTile extends StatelessWidget {
             ),
           ),
           const SizedBox(height: 6),
-          HtmlWidget(
-            entry.definitionHtml,
+          SelaHtmlContent(
+            html: entry.definitionHtml,
             factoryBuilder: () => SelaBibleLinkHtmlWidgetFactory(
               onSecondaryTapBibleUrl: onSecondaryTapBibleUrl,
             ),

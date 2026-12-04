@@ -1184,45 +1184,54 @@ class _WorkspacePanelHeader extends ConsumerWidget {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
+    String? findModuleShortName(
+      AsyncValue<List<ModuleSummary>> modulesAsync,
+      String? moduleId,
+    ) {
+      if (moduleId == null) {
+        return null;
+      }
+      final modules = modulesAsync.value;
+      if (modules == null) {
+        return null;
+      }
+      for (final module in modules) {
+        if (module.id == moduleId) {
+          return module.shortName;
+        }
+      }
+      return null;
+    }
+
     String? moduleShortName;
     if (panel.type == WorkspacePanelType.bible) {
       final effectiveModuleId = ref.watch(
         panelEffectiveModuleIdProvider(panel.id),
       );
-      final modules =
-          ref.watch(bibleModulesProvider).value ?? const <ModuleSummary>[];
-      for (final module in modules) {
-        if (module.id == effectiveModuleId) {
-          moduleShortName = module.shortName;
-          break;
-        }
-      }
+      moduleShortName = ref.watch(
+        bibleModulesProvider.select(
+          (async) => findModuleShortName(async, effectiveModuleId),
+        ),
+      );
     } else if (panel.type == WorkspacePanelType.library) {
       final effectiveModuleId = ref.watch(
         panelEffectiveLibraryModuleIdProvider(panel.id),
       );
-      final modules =
-          ref.watch(libraryModulesProvider).value ?? const <ModuleSummary>[];
-      for (final module in modules) {
-        if (module.id == effectiveModuleId) {
-          moduleShortName = module.shortName;
-          break;
-        }
-      }
+      moduleShortName = ref.watch(
+        libraryModulesProvider.select(
+          (async) => findModuleShortName(async, effectiveModuleId),
+        ),
+      );
     } else if (panel.type == WorkspacePanelType.dictionary) {
       final selectedId = ref.watch(
         dictionaryControllerProvider.select((s) => s.selectedModuleId),
       );
       if (selectedId != null) {
-        final modules =
-            ref.watch(dictionaryModulesProvider).value ??
-            const <ModuleSummary>[];
-        for (final module in modules) {
-          if (module.id == selectedId) {
-            moduleShortName = module.shortName;
-            break;
-          }
-        }
+        moduleShortName = ref.watch(
+          dictionaryModulesProvider.select(
+            (async) => findModuleShortName(async, selectedId),
+          ),
+        );
       }
     }
 

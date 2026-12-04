@@ -300,7 +300,9 @@ class _CommandPaletteDialogState extends ConsumerState<CommandPaletteDialog> {
                           size: 17,
                         ),
                         onPressed: () => unawaited(
-                          Clipboard.setData(ClipboardData(text: hit.titleLabel)),
+                          Clipboard.setData(
+                            ClipboardData(text: hit.titleLabel),
+                          ),
                         ),
                         child: const Text('Copiar título'),
                       ),
@@ -805,94 +807,120 @@ class _PaletteResultsBody extends StatelessWidget {
     final hits = hitsAsync.value ?? const <SearchHitDto>[];
     final hasQuickJump = quickJump != null;
 
-    return ListView(
-      shrinkWrap: true,
-      padding: const EdgeInsets.all(10),
-      children: [
-        if (hasQuickJump) ...[
-          _QuickJumpCard(
-            reference: quickJump,
-            isSelected: state.selectedIndex == 0,
-            onTap: () => onTapQuickJump(quickJump),
-            onSecondaryTapDown: (details) =>
-                onSecondaryTapQuickJump(quickJump, details),
-            onHover: () => onHoverIndex(0),
-          ),
-          const SizedBox(height: 8),
-        ],
-        if (hitsAsync.isLoading)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 20),
-            child: Center(
-              child: Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  SizedBox(
-                    width: 14,
-                    height: 14,
-                    child: CircularProgressIndicator(
-                      strokeWidth: 1.8,
-                      color: colorScheme.primary,
-                    ),
-                  ),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Buscando en índice FTS5...',
-                    style: textTheme.bodySmall?.copyWith(
-                      color: colorScheme.onSurfaceVariant,
-                    ),
-                  ),
-                ],
-              ),
+    if (hitsAsync.isLoading || hitsAsync.hasError || hits.isEmpty) {
+      return ListView(
+        shrinkWrap: true,
+        padding: const EdgeInsets.all(10),
+        children: [
+          if (hasQuickJump) ...[
+            _QuickJumpCard(
+              reference: quickJump,
+              isSelected: state.selectedIndex == 0,
+              onTap: () => onTapQuickJump(quickJump),
+              onSecondaryTapDown: (details) =>
+                  onSecondaryTapQuickJump(quickJump, details),
+              onHover: () => onHoverIndex(0),
             ),
-          )
-        else if (hitsAsync.hasError)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
-            child: Text(
-              formatBridgeErrorMessage(
-                hitsAsync.error!,
-                fallback: 'No se pudo completar la búsqueda.',
+            const SizedBox(height: 8),
+          ],
+          if (hitsAsync.isLoading)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 20),
+              child: Center(
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 14,
+                      height: 14,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 1.8,
+                        color: colorScheme.primary,
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      'Buscando en índice FTS5...',
+                      style: textTheme.bodySmall?.copyWith(
+                        color: colorScheme.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
-              style: textTheme.bodySmall?.copyWith(color: colorScheme.error),
-            ),
-          )
-        else if (hits.isEmpty && !hasQuickJump)
-          Padding(
-            padding: const EdgeInsets.symmetric(vertical: 24),
-            child: Center(
+            )
+          else if (hitsAsync.hasError)
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 16),
               child: Text(
-                'Sin coincidencias para "$trimmed".',
-                style: textTheme.bodyMedium?.copyWith(
+                formatBridgeErrorMessage(
+                  hitsAsync.error!,
+                  fallback: 'No se pudo completar la búsqueda.',
+                ),
+                style: textTheme.bodySmall?.copyWith(color: colorScheme.error),
+              ),
+            )
+          else if (!hasQuickJump)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 24),
+              child: Center(
+                child: Text(
+                  'Sin coincidencias para "$trimmed".',
+                  style: textTheme.bodyMedium?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ),
+            )
+          else
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
+              child: Text(
+                'Sin coincidencias adicionales de texto para "$trimmed".',
+                style: textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),
               ),
             ),
-          )
-        else if (hits.isEmpty && hasQuickJump)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
-            child: Text(
-              'Sin coincidencias adicionales de texto para "$trimmed".',
-              style: textTheme.bodySmall?.copyWith(
-                color: colorScheme.onSurfaceVariant,
-              ),
-            ),
-          )
-        else
-          for (var i = 0; i < hits.length; i++) ...[
-            _SearchHitRow(
-              hit: hits[i],
-              index: i,
-              isSelected: state.selectedIndex == (hasQuickJump ? i + 1 : i),
-              onTap: () => onTapHit(hits[i]),
+        ],
+      );
+    }
+
+    final totalCount = (hasQuickJump ? 1 : 0) + hits.length;
+    return ListView.builder(
+      shrinkWrap: true,
+      padding: const EdgeInsets.all(10),
+      itemCount: totalCount,
+      itemBuilder: (context, index) {
+        if (hasQuickJump && index == 0) {
+          return Padding(
+            padding: const EdgeInsets.only(bottom: 8),
+            child: _QuickJumpCard(
+              reference: quickJump,
+              isSelected: state.selectedIndex == 0,
+              onTap: () => onTapQuickJump(quickJump),
               onSecondaryTapDown: (details) =>
-                  onSecondaryTapHit(hits[i], details),
-              onHover: () => onHoverIndex(hasQuickJump ? i + 1 : i),
+                  onSecondaryTapQuickJump(quickJump, details),
+              onHover: () => onHoverIndex(0),
             ),
-            if (i < hits.length - 1) const SizedBox(height: 4),
-          ],
-      ],
+          );
+        }
+
+        final hitIndex = hasQuickJump ? index - 1 : index;
+        final hit = hits[hitIndex];
+        final selectionIndex = hasQuickJump ? hitIndex + 1 : hitIndex;
+        return Padding(
+          padding: EdgeInsets.only(bottom: hitIndex < hits.length - 1 ? 4 : 0),
+          child: _SearchHitRow(
+            hit: hit,
+            index: hitIndex,
+            isSelected: state.selectedIndex == selectionIndex,
+            onTap: () => onTapHit(hit),
+            onSecondaryTapDown: (details) => onSecondaryTapHit(hit, details),
+            onHover: () => onHoverIndex(selectionIndex),
+          ),
+        );
+      },
     );
   }
 }
@@ -925,79 +953,82 @@ class _QuickJumpCard extends StatelessWidget {
         child: InkWell(
           key: const ValueKey('command_palette_quick_jump_tile'),
           onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? colorScheme.primaryContainer.withValues(alpha: 0.55)
-                : colorScheme.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+            decoration: BoxDecoration(
               color: isSelected
-                  ? colorScheme.primary
-                  : colorScheme.outlineVariant,
-              width: 1,
+                  ? colorScheme.primaryContainer.withValues(alpha: 0.55)
+                  : colorScheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isSelected
+                    ? colorScheme.primary
+                    : colorScheme.outlineVariant,
+                width: 1,
+              ),
+            ),
+            child: Row(
+              children: [
+                Container(
+                  width: 26,
+                  height: 26,
+                  alignment: Alignment.center,
+                  decoration: BoxDecoration(
+                    color: colorScheme.secondaryContainer,
+                    borderRadius: BorderRadius.circular(6),
+                  ),
+                  child: Icon(
+                    Icons.arrow_forward,
+                    size: 14,
+                    color: colorScheme.onSecondaryContainer,
+                  ),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Salto rápido',
+                        style: textTheme.labelSmall?.copyWith(
+                          color: colorScheme.onSurfaceVariant,
+                        ),
+                      ),
+                      Text(
+                        'Ir a ${reference.normalizedLabel}',
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 7,
+                    vertical: 3,
+                  ),
+                  decoration: BoxDecoration(
+                    color: colorScheme.surfaceContainerLow,
+                    borderRadius: BorderRadius.circular(4),
+                    border: Border.all(
+                      color: colorScheme.outlineVariant,
+                      width: 1,
+                    ),
+                  ),
+                  child: Text(
+                    'Enter',
+                    style: textTheme.labelSmall?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
-          child: Row(
-            children: [
-              Container(
-                width: 26,
-                height: 26,
-                alignment: Alignment.center,
-                decoration: BoxDecoration(
-                  color: colorScheme.secondaryContainer,
-                  borderRadius: BorderRadius.circular(6),
-                ),
-                child: Icon(
-                  Icons.arrow_forward,
-                  size: 14,
-                  color: colorScheme.onSecondaryContainer,
-                ),
-              ),
-              const SizedBox(width: 10),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Salto rápido',
-                      style: textTheme.labelSmall?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    Text(
-                      'Ir a ${reference.normalizedLabel}',
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.onSurface,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              Container(
-                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 3),
-                decoration: BoxDecoration(
-                  color: colorScheme.surfaceContainerLow,
-                  borderRadius: BorderRadius.circular(4),
-                  border: Border.all(
-                    color: colorScheme.outlineVariant,
-                    width: 1,
-                  ),
-                ),
-                child: Text(
-                  'Enter',
-                  style: textTheme.labelSmall?.copyWith(
-                    color: colorScheme.onSurfaceVariant,
-                  ),
-                ),
-              ),
-            ],
-          ),
         ),
-      ),
       ),
     );
   }
@@ -1051,64 +1082,64 @@ class _SearchHitRow extends StatelessWidget {
         child: InkWell(
           key: ValueKey('command_palette_hit_$index'),
           onTap: onTap,
-        borderRadius: BorderRadius.circular(10),
-        child: Container(
-          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
-          decoration: BoxDecoration(
-            color: isSelected
-                ? colorScheme.secondaryContainer.withValues(alpha: 0.55)
-                : colorScheme.surface,
-            borderRadius: BorderRadius.circular(10),
-            border: Border.all(
+          borderRadius: BorderRadius.circular(10),
+          child: Container(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
+            decoration: BoxDecoration(
               color: isSelected
-                  ? colorScheme.primary
-                  : colorScheme.outlineVariant,
-              width: 1,
+                  ? colorScheme.secondaryContainer.withValues(alpha: 0.55)
+                  : colorScheme.surface,
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(
+                color: isSelected
+                    ? colorScheme.primary
+                    : colorScheme.outlineVariant,
+                width: 1,
+              ),
             ),
-          ),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Row(
-                children: [
-                  Expanded(
-                    child: Text(
-                      hit.titleLabel,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: textTheme.bodyMedium?.copyWith(
-                        fontWeight: FontWeight.w600,
-                        color: colorScheme.onSurface,
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Row(
+                  children: [
+                    Expanded(
+                      child: Text(
+                        hit.titleLabel,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: textTheme.bodyMedium?.copyWith(
+                          fontWeight: FontWeight.w600,
+                          color: colorScheme.onSurface,
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    _SourceBadge(
+                      label: _formatSourceTypeLabel(hit.sourceType),
+                      secondary: hit.sourceId,
+                    ),
+                  ],
+                ),
+                if (hit.snippetHtml.trim().isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  RichText(
+                    key: ValueKey('command_palette_snippet_$index'),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    text: TextSpan(
+                      style: baseSnippetStyle,
+                      children: buildSnippetTextSpans(
+                        snippetHtml: hit.snippetHtml,
+                        baseStyle: baseSnippetStyle,
+                        highlightStyle: highlightStyle,
                       ),
                     ),
                   ),
-                  const SizedBox(width: 8),
-                  _SourceBadge(
-                    label: _formatSourceTypeLabel(hit.sourceType),
-                    secondary: hit.sourceId,
-                  ),
                 ],
-              ),
-              if (hit.snippetHtml.trim().isNotEmpty) ...[
-                const SizedBox(height: 4),
-                RichText(
-                  key: ValueKey('command_palette_snippet_$index'),
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  text: TextSpan(
-                    style: baseSnippetStyle,
-                    children: buildSnippetTextSpans(
-                      snippetHtml: hit.snippetHtml,
-                      baseStyle: baseSnippetStyle,
-                      highlightStyle: highlightStyle,
-                    ),
-                  ),
-                ),
               ],
-            ],
+            ),
           ),
         ),
-      ),
       ),
     );
   }

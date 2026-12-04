@@ -1,9 +1,9 @@
 import 'dart:async';
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/widgets/sela_html_content.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/widgets/bible_link_context_menu.dart';
 import '../../../src/rust/api/sabbath_school.dart'
@@ -141,17 +141,19 @@ class _SabbathSchoolPanelState extends ConsumerState<SabbathSchoolPanel> {
 
     final colors = context.appColors;
     final quarterliesAsync = ref.watch(sabbathSchoolQuarterliesProvider);
-    final quarterlies =
-        quarterliesAsync.value ?? const <QuarterlySummaryDto>[];
+    final quarterlies = quarterliesAsync.value ?? const <QuarterlySummaryDto>[];
     final activeQuarterly = ref.watch(
       panelEffectiveQuarterlyProvider(widget.panelId),
     );
     final panelState = ref.watch(
       panelSabbathSchoolStateProvider(widget.panelId),
     );
-    final downloads = ref.watch(sabbathSchoolDownloadControllerProvider);
     final activeDownload = activeQuarterly != null
-        ? downloads[activeQuarterly.id]
+        ? ref.watch(
+            sabbathSchoolDownloadControllerProvider.select(
+              (map) => map[activeQuarterly.id],
+            ),
+          )
         : null;
 
     return Column(
@@ -914,8 +916,8 @@ class _LessonReadingViewState extends ConsumerState<_LessonReadingView> {
                       ),
                     )
                   else
-                    HtmlWidget(
-                      lesson.htmlContent,
+                    SelaHtmlContent(
+                      html: lesson.htmlContent,
                       factoryBuilder: () => SelaBibleLinkHtmlWidgetFactory(
                         onSecondaryTapBibleUrl:
                             (url, globalPosition, displayLabel) {
@@ -967,8 +969,7 @@ class _LessonReadingViewState extends ConsumerState<_LessonReadingView> {
                         if (url.trim().toLowerCase().startsWith('bible://')) {
                           showSelaSnackBar(
                             context,
-                            message:
-                                'No se pudo interpretar la cita bíblica seleccionada.',
+                            message: 'No se pudo interpretar la cita bíblica seleccionada.',
                             isError: true,
                           );
                           return true;

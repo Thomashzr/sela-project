@@ -856,7 +856,7 @@ void main() {
         // Scrollear BibleChapterView hacia abajo.
         final bibleScrollable = find.descendant(
           of: find.byType(BibleChapterView),
-          matching: find.byType(SingleChildScrollView),
+          matching: find.byType(CustomScrollView),
         );
         await tester.drag(bibleScrollable, const Offset(0, -520));
         await tester.pump(const Duration(milliseconds: 100));
@@ -1002,7 +1002,7 @@ void main() {
 
         final bibleScrollable = find.descendant(
           of: find.byType(BibleChapterView),
-          matching: find.byType(SingleChildScrollView),
+          matching: find.byType(CustomScrollView),
         );
         await tester.drag(bibleScrollable, const Offset(0, -520));
         await tester.pump(const Duration(milliseconds: 300));
@@ -1052,10 +1052,7 @@ void main() {
         await tester.pumpAndSettle();
 
         // Inicia un scroll (programa timer de 180ms) y desmonta inmediatamente antes de vencer.
-        await tester.drag(
-          find.byType(SingleChildScrollView),
-          const Offset(0, -400),
-        );
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -400));
         await tester.pump(const Duration(milliseconds: 50));
 
         await tester.pumpWidget(const SizedBox.shrink());
@@ -1099,10 +1096,7 @@ void main() {
           tester.element(find.byType(BibleChapterView)),
         );
 
-        await tester.drag(
-          find.byType(SingleChildScrollView),
-          const Offset(0, -520),
-        );
+        await tester.drag(find.byType(CustomScrollView), const Offset(0, -520));
         await tester.pump(const Duration(milliseconds: 80));
 
         // Desactivar commentaryScrollSync antes de los 180ms cancela el timer pendiente.
@@ -1172,11 +1166,11 @@ void main() {
 
         final leftScroll = find.descendant(
           of: find.byKey(const ValueKey('bible_panel_left')),
-          matching: find.byType(SingleChildScrollView),
+          matching: find.byType(CustomScrollView),
         );
         final rightScroll = find.descendant(
           of: find.byKey(const ValueKey('bible_panel_right')),
-          matching: find.byType(SingleChildScrollView),
+          matching: find.byType(CustomScrollView),
         );
 
         await tester.drag(leftScroll, const Offset(0, -520));
@@ -1189,7 +1183,7 @@ void main() {
         expect(viewportVerse, isNotNull);
         expect(viewportVerse!, greaterThan(1));
 
-        final rightWidget = tester.widget<SingleChildScrollView>(rightScroll);
+        final rightWidget = tester.widget<CustomScrollView>(rightScroll);
         expect(rightWidget.controller!.offset, 0);
       },
     );
@@ -1414,8 +1408,8 @@ void main() {
         final refAfterJump = container.read(linkSetProvider(LinkSetId.a));
         expect(refAfterJump.selectedVerse, 20);
         expect(refAfterJump.viewportVerse, isNull);
-        final scrollView = tester.widget<SingleChildScrollView>(
-          find.byType(SingleChildScrollView),
+        final scrollView = tester.widget<CustomScrollView>(
+          find.byType(CustomScrollView),
         );
         expect(scrollView.controller!.offset, greaterThan(0));
       },

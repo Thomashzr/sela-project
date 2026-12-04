@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/widgets/sela_html_content.dart';
 import '../../../l10n/l10n.dart';
 import '../../../shared/utils/bible_reference_detector.dart';
 import '../../../shared/widgets/bible_link_context_menu.dart';
@@ -160,7 +160,9 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
     final dictState = ref.watch(dictionaryControllerProvider);
     final dictNotifier = ref.read(dictionaryControllerProvider.notifier);
     final modulesAsync = ref.watch(dictionaryModulesProvider);
-    final isImporting = ref.watch(dictionaryImporterProvider).isLoading;
+    final isImporting = ref.watch(
+      dictionaryImporterProvider.select((v) => v.isLoading),
+    );
 
     final installedModules = modulesAsync.value ?? const <ModuleSummary>[];
     final effectiveModuleId =
@@ -226,7 +228,11 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
                   onImportDictionary: _pickAndImportDictionary,
                 ),
               ),
-              Divider(height: 1, thickness: 1, color: colorScheme.outlineVariant),
+              Divider(
+                height: 1,
+                thickness: 1,
+                color: colorScheme.outlineVariant,
+              ),
               Expanded(
                 child: _buildBody(
                   context: context,
@@ -490,7 +496,8 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
             },
             onTapStrongOrDictUrl: (url) {
               final target = buildWordTargetFromRaw(url);
-              final cleaned = target?.normalizedQuery ??
+              final cleaned =
+                  target?.normalizedQuery ??
                   url.replaceFirst(RegExp(r'^(strong|dict)://'), '').trim();
               if (cleaned.isEmpty) {
                 return false;
@@ -853,8 +860,8 @@ class _DictionaryEntryCard extends StatelessWidget {
           const SizedBox(height: 8),
           Divider(height: 1, color: colorScheme.outlineVariant),
           const SizedBox(height: 10),
-          HtmlWidget(
-            entry.definitionHtml,
+          SelaHtmlContent(
+            html: entry.definitionHtml,
             factoryBuilder: () => SelaBibleLinkHtmlWidgetFactory(
               onSecondaryTapBibleUrl: onSecondaryTapBibleUrl,
             ),

@@ -460,7 +460,13 @@ class _PulpitModeViewState extends ConsumerState<PulpitModeView> {
 
   @override
   Widget build(BuildContext context) {
-    final pulpitState = ref.watch(pulpitModeProvider);
+    final isHighContrastDark = ref.watch(
+      pulpitModeProvider.select((s) => s.isHighContrastDark),
+    );
+    final activeSectionIndex = ref.watch(
+      pulpitModeProvider.select((s) => s.activeSectionIndex),
+    );
+    final fontSize = ref.watch(pulpitModeProvider.select((s) => s.fontSize));
     final noteTitle = ref.watch(
       noteEditorControllerProvider.select((s) => s.title),
     );
@@ -472,14 +478,14 @@ class _PulpitModeViewState extends ConsumerState<PulpitModeView> {
     );
     final notesListAsync = ref.watch(notesListProvider);
 
-    final palette = pulpitState.isHighContrastDark
+    final palette = isHighContrastDark
         ? _PulpitPalette.dark
         : _PulpitPalette.light;
     final sections = parsePulpitH2Sections(markdownBody);
     final blocks = _parsePulpitMarkdownBlocks(markdownBody, sections);
     final safeActiveSectionIndex = sections.isEmpty
         ? 0
-        : pulpitState.activeSectionIndex.clamp(0, sections.length - 1);
+        : activeSectionIndex.clamp(0, sections.length - 1);
 
     return Focus(
       focusNode: _rootFocusNode,
@@ -492,7 +498,8 @@ class _PulpitModeViewState extends ConsumerState<PulpitModeView> {
           children: [
             _PulpitTopBar(
               palette: palette,
-              pulpitState: pulpitState,
+              fontSize: fontSize,
+              isHighContrastDark: isHighContrastDark,
               noteId: noteId,
               noteTitle: noteTitle,
               notesAsync: notesListAsync,
@@ -545,7 +552,7 @@ class _PulpitModeViewState extends ConsumerState<PulpitModeView> {
                                   noteTitle.trim(),
                                   style: TextStyle(
                                     fontFamily: 'Inter',
-                                    fontSize: pulpitState.fontSize + 10,
+                                    fontSize: fontSize + 10,
                                     fontWeight: FontWeight.w700,
                                     color: palette.textPrimary,
                                     height: 1.25,
@@ -567,7 +574,7 @@ class _PulpitModeViewState extends ConsumerState<PulpitModeView> {
                                       : null,
                                   block: block,
                                   palette: palette,
-                                  fontSize: pulpitState.fontSize,
+                                  fontSize: fontSize,
                                 ),
                               const SizedBox(height: 120),
                             ],
@@ -585,7 +592,8 @@ class _PulpitModeViewState extends ConsumerState<PulpitModeView> {
 
 class _PulpitTopBar extends ConsumerWidget {
   final _PulpitPalette palette;
-  final PulpitModeState pulpitState;
+  final double fontSize;
+  final bool isHighContrastDark;
   final String? noteId;
   final String noteTitle;
   final AsyncValue<List<NoteSummaryDto>> notesAsync;
@@ -596,7 +604,8 @@ class _PulpitTopBar extends ConsumerWidget {
 
   const _PulpitTopBar({
     required this.palette,
-    required this.pulpitState,
+    required this.fontSize,
+    required this.isHighContrastDark,
     required this.noteId,
     required this.noteTitle,
     required this.notesAsync,
@@ -613,25 +622,8 @@ class _PulpitTopBar extends ConsumerWidget {
         ? 'Sermón sin título'
         : noteTitle.trim();
     final notes = notesAsync.value ?? const <NoteSummaryDto>[];
-    final canDecreaseFont = pulpitState.fontSize > PulpitModeState.minFontSize;
-    final canIncreaseFont = pulpitState.fontSize < PulpitModeState.maxFontSize;
-    final canDecreaseTimer =
-        pulpitState.targetDurationMinutes > PulpitModeState.minDurationMinutes;
-    final canIncreaseTimer =
-        pulpitState.targetDurationMinutes < PulpitModeState.maxDurationMinutes;
-
-    final Color timerBorderColor;
-    final Color timerTextColor;
-    if (pulpitState.isOvertime) {
-      timerBorderColor = palette.overtimeAccent;
-      timerTextColor = palette.overtimeAccent;
-    } else if (pulpitState.isWarningZone) {
-      timerBorderColor = palette.warningAccent;
-      timerTextColor = palette.warningAccent;
-    } else {
-      timerBorderColor = palette.borderSubtle;
-      timerTextColor = palette.textPrimary;
-    }
+    final canDecreaseFont = fontSize > PulpitModeState.minFontSize;
+    final canIncreaseFont = fontSize < PulpitModeState.maxFontSize;
 
     return Container(
       width: double.infinity,
@@ -767,139 +759,8 @@ class _PulpitTopBar extends ConsumerWidget {
                 crossAxisAlignment: WrapCrossAlignment.center,
                 alignment: WrapAlignment.end,
                 children: [
-                  // Grupo del temporizador
-                  Container(
-                    height: 30,
-                    decoration: BoxDecoration(
-                      color: palette.bgSurface,
-                      borderRadius: BorderRadius.circular(6),
-                      border: Border.all(color: timerBorderColor, width: 1),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        _PulpitSegmentButton(
-                          buttonKey: const ValueKey(
-                            'pulpit_timer_minus_5_button',
-                          ),
-                          tooltip: 'Restar 5 minutos al objetivo',
-                          palette: palette,
-                          onTap: canDecreaseTimer
-                              ? () => notifier.adjustTargetDurationMinutes(-5)
-                              : null,
-                          child: const Text('-5m'),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 16,
-                          color: palette.borderSubtle,
-                        ),
-                        Padding(
-                          padding: const EdgeInsets.symmetric(horizontal: 7),
-                          child: Text(
-                            '${pulpitState.targetDurationMinutes}m',
-                            key: const ValueKey('pulpit_timer_target_label'),
-                            style: TextStyle(
-                              fontFamily: 'Inter',
-                              fontSize: 11,
-                              color: palette.textSecondary,
-                              fontFeatures: const [
-                                FontFeature.tabularFigures(),
-                              ],
-                            ),
-                          ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 16,
-                          color: palette.borderSubtle,
-                        ),
-                        _PulpitSegmentButton(
-                          buttonKey: const ValueKey(
-                            'pulpit_timer_plus_5_button',
-                          ),
-                          tooltip: 'Sumar 5 minutos al objetivo',
-                          palette: palette,
-                          onTap: canIncreaseTimer
-                              ? () => notifier.adjustTargetDurationMinutes(5)
-                              : null,
-                          child: const Text('+5m'),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 16,
-                          color: palette.borderSubtle,
-                        ),
-                        Tooltip(
-                          message: pulpitState.showRemaining
-                              ? 'Tiempo restante (clic para ver transcurrido)'
-                              : 'Tiempo transcurrido (clic para ver restante)',
-                          child: InkWell(
-                            key: const ValueKey('pulpit_timer_display'),
-                            canRequestFocus: false,
-                            onTap: notifier.toggleTimerDisplay,
-                            child: Padding(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 10,
-                              ),
-                              child: Text(
-                                pulpitState.formattedTimerText,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 13,
-                                  fontWeight: FontWeight.w700,
-                                  color: timerTextColor,
-                                  fontFeatures: const [
-                                    FontFeature.tabularFigures(),
-                                  ],
-                                ),
-                              ),
-                            ),
-                          ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 16,
-                          color: palette.borderSubtle,
-                        ),
-                        _PulpitSegmentButton(
-                          buttonKey: const ValueKey(
-                            'pulpit_timer_toggle_button',
-                          ),
-                          tooltip: pulpitState.isTimerRunning
-                              ? 'Pausar temporizador (Espacio)'
-                              : 'Iniciar temporizador (Espacio)',
-                          palette: palette,
-                          onTap: notifier.toggleTimer,
-                          child: Icon(
-                            pulpitState.isTimerRunning
-                                ? Icons.pause
-                                : Icons.play_arrow,
-                            size: 15,
-                            color: palette.textPrimary,
-                          ),
-                        ),
-                        Container(
-                          width: 1,
-                          height: 16,
-                          color: palette.borderSubtle,
-                        ),
-                        _PulpitSegmentButton(
-                          buttonKey: const ValueKey(
-                            'pulpit_timer_reset_button',
-                          ),
-                          tooltip: 'Reiniciar temporizador',
-                          palette: palette,
-                          onTap: notifier.resetTimer,
-                          child: Icon(
-                            Icons.refresh,
-                            size: 14,
-                            color: palette.textSecondary,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  // Grupo del temporizador (aislado para evitar rebuilds del cuerpo cada segundo)
+                  _PulpitTimerControls(palette: palette),
 
                   // Controles de tamaño de fuente (20px-36px)
                   Container(
@@ -931,7 +792,7 @@ class _PulpitTopBar extends ConsumerWidget {
                         Padding(
                           padding: const EdgeInsets.symmetric(horizontal: 8),
                           child: Text(
-                            '${pulpitState.fontSize.round()}px',
+                            '${fontSize.round()}px',
                             key: const ValueKey('pulpit_font_size_label'),
                             style: TextStyle(
                               fontFamily: 'Inter',
@@ -967,11 +828,11 @@ class _PulpitTopBar extends ConsumerWidget {
                   // Alto contraste claro/oscuro
                   _PulpitBarButton(
                     buttonKey: const ValueKey('pulpit_contrast_toggle_button'),
-                    tooltip: pulpitState.isHighContrastDark
+                    tooltip: isHighContrastDark
                         ? 'Cambiar a alto contraste claro'
                         : 'Cambiar a alto contraste oscuro',
                     palette: palette,
-                    icon: pulpitState.isHighContrastDark
+                    icon: isHighContrastDark
                         ? Icons.light_mode_outlined
                         : Icons.dark_mode_outlined,
                     onTap: notifier.toggleContrast,
@@ -1010,6 +871,140 @@ class _PulpitTopBar extends ConsumerWidget {
                 ],
               ),
             ),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PulpitTimerControls extends ConsumerWidget {
+  final _PulpitPalette palette;
+
+  const _PulpitTimerControls({required this.palette});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final notifier = ref.read(pulpitModeProvider.notifier);
+    final timerState = ref.watch(
+      pulpitModeProvider.select(
+        (s) => (
+          targetDurationMinutes: s.targetDurationMinutes,
+          isOvertime: s.isOvertime,
+          isWarningZone: s.isWarningZone,
+          showRemaining: s.showRemaining,
+          formattedTimerText: s.formattedTimerText,
+          isTimerRunning: s.isTimerRunning,
+        ),
+      ),
+    );
+
+    final canDecreaseTimer =
+        timerState.targetDurationMinutes > PulpitModeState.minDurationMinutes;
+    final canIncreaseTimer =
+        timerState.targetDurationMinutes < PulpitModeState.maxDurationMinutes;
+
+    final Color timerBorderColor;
+    final Color timerTextColor;
+    if (timerState.isOvertime) {
+      timerBorderColor = palette.overtimeAccent;
+      timerTextColor = palette.overtimeAccent;
+    } else if (timerState.isWarningZone) {
+      timerBorderColor = palette.warningAccent;
+      timerTextColor = palette.warningAccent;
+    } else {
+      timerBorderColor = palette.borderSubtle;
+      timerTextColor = palette.textPrimary;
+    }
+
+    return Container(
+      height: 30,
+      decoration: BoxDecoration(
+        color: palette.bgSurface,
+        borderRadius: BorderRadius.circular(6),
+        border: Border.all(color: timerBorderColor, width: 1),
+      ),
+      child: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          _PulpitSegmentButton(
+            buttonKey: const ValueKey('pulpit_timer_minus_5_button'),
+            tooltip: 'Restar 5 minutos al objetivo',
+            palette: palette,
+            onTap: canDecreaseTimer
+                ? () => notifier.adjustTargetDurationMinutes(-5)
+                : null,
+            child: const Text('-5m'),
+          ),
+          Container(width: 1, height: 16, color: palette.borderSubtle),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 7),
+            child: Text(
+              '${timerState.targetDurationMinutes}m',
+              key: const ValueKey('pulpit_timer_target_label'),
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 11,
+                color: palette.textSecondary,
+                fontFeatures: const [FontFeature.tabularFigures()],
+              ),
+            ),
+          ),
+          Container(width: 1, height: 16, color: palette.borderSubtle),
+          _PulpitSegmentButton(
+            buttonKey: const ValueKey('pulpit_timer_plus_5_button'),
+            tooltip: 'Sumar 5 minutos al objetivo',
+            palette: palette,
+            onTap: canIncreaseTimer
+                ? () => notifier.adjustTargetDurationMinutes(5)
+                : null,
+            child: const Text('+5m'),
+          ),
+          Container(width: 1, height: 16, color: palette.borderSubtle),
+          Tooltip(
+            message: timerState.showRemaining
+                ? 'Tiempo restante (clic para ver transcurrido)'
+                : 'Tiempo transcurrido (clic para ver restante)',
+            child: InkWell(
+              key: const ValueKey('pulpit_timer_display'),
+              canRequestFocus: false,
+              onTap: notifier.toggleTimerDisplay,
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 10),
+                child: Text(
+                  timerState.formattedTimerText,
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w700,
+                    color: timerTextColor,
+                    fontFeatures: const [FontFeature.tabularFigures()],
+                  ),
+                ),
+              ),
+            ),
+          ),
+          Container(width: 1, height: 16, color: palette.borderSubtle),
+          _PulpitSegmentButton(
+            buttonKey: const ValueKey('pulpit_timer_toggle_button'),
+            tooltip: timerState.isTimerRunning
+                ? 'Pausar temporizador (Espacio)'
+                : 'Iniciar temporizador (Espacio)',
+            palette: palette,
+            onTap: notifier.toggleTimer,
+            child: Icon(
+              timerState.isTimerRunning ? Icons.pause : Icons.play_arrow,
+              size: 15,
+              color: palette.textPrimary,
+            ),
+          ),
+          Container(width: 1, height: 16, color: palette.borderSubtle),
+          _PulpitSegmentButton(
+            buttonKey: const ValueKey('pulpit_timer_reset_button'),
+            tooltip: 'Reiniciar temporizador',
+            palette: palette,
+            onTap: notifier.resetTimer,
+            child: Icon(Icons.refresh, size: 14, color: palette.textSecondary),
           ),
         ],
       ),

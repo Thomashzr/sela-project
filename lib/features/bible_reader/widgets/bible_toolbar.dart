@@ -101,7 +101,9 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
             ),
           );
     final fontSize = ref.watch(readingFontSizeProvider);
-    final importerAsync = ref.watch(bibleModuleImporterProvider);
+    final bool isImporting = ref.watch(
+      bibleModuleImporterProvider.select((v) => v.isLoading),
+    );
 
     final modules = modulesAsync.value ?? const <ModuleSummary>[];
     final books = booksAsync.value ?? const <BookInfo>[];
@@ -129,7 +131,6 @@ class _BibleToolbarState extends ConsumerState<BibleToolbar> {
 
     final bool canDecreaseFont = fontSize > ReadingFontSizeNotifier.minSize;
     final bool canIncreaseFont = fontSize < ReadingFontSizeNotifier.maxSize;
-    final bool isImporting = importerAsync.isLoading;
 
     final fontNotifier = ref.read(readingFontSizeProvider.notifier);
 

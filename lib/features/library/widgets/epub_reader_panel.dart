@@ -3,9 +3,9 @@ import 'dart:async';
 import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../../shared/widgets/sela_html_content.dart';
 import '../../../app/theme/app_theme.dart';
 import '../../../shared/utils/bible_reference_detector.dart';
 import '../../../shared/widgets/bible_link_context_menu.dart';
@@ -285,121 +285,121 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
                   onPointerDown: (e) => _lastPointerPosition = e.position,
                   child: SelectionArea(
                     contextMenuBuilder: _selectionContextGuard.buildContextMenu,
-                  onSelectionChanged: (SelectedContent? content) {
-                    final nextSelectedText = content?.plainText ?? '';
-                    final previousEgw = extractFirstEgwCode(_selectedText);
-                    final nextEgw = extractFirstEgwCode(nextSelectedText);
-                    _selectedText = nextSelectedText;
-                    if (previousEgw != nextEgw && mounted) {
-                      setState(() {});
-                    }
-                  },
-                  child: SingleChildScrollView(
-                    controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 24,
-                      vertical: 24,
-                    ),
-                    child: Center(
-                      child: ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 720),
-                        child: Container(
-                          width: double.infinity,
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 28,
-                            vertical: 24,
-                          ),
-                          decoration: BoxDecoration(
-                            color: colors.bgSurface,
-                            borderRadius: BorderRadius.circular(8),
-                            border: Border.all(
-                              color: colors.borderSubtle,
-                              width: 1,
+                    onSelectionChanged: (SelectedContent? content) {
+                      final nextSelectedText = content?.plainText ?? '';
+                      final previousEgw = extractFirstEgwCode(_selectedText);
+                      final nextEgw = extractFirstEgwCode(nextSelectedText);
+                      _selectedText = nextSelectedText;
+                      if (previousEgw != nextEgw && mounted) {
+                        setState(() {});
+                      }
+                    },
+                    child: SingleChildScrollView(
+                      controller: _scrollController,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 24,
+                        vertical: 24,
+                      ),
+                      child: Center(
+                        child: ConstrainedBox(
+                          constraints: const BoxConstraints(maxWidth: 720),
+                          child: Container(
+                            width: double.infinity,
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 28,
+                              vertical: 24,
                             ),
-                          ),
-                          child: HtmlWidget(
-                            html,
-                            factoryBuilder: () =>
-                                SelaBibleLinkHtmlWidgetFactory(
-                                  onSecondaryTapBibleUrl:
-                                      (url, globalPosition, displayLabel) {
-                                        _selectionContextGuard.suppressOnce();
-                                        unawaited(
-                                          showBibleLinkContextMenu(
-                                            context: context,
-                                            ref: ref,
-                                            globalPosition: globalPosition,
-                                            uri: url,
-                                            panelId: widget.panelId,
-                                            displayLabel: displayLabel,
-                                          ),
-                                        );
-                                      },
-                                  onSecondaryTapStrongUrl:
-                                      (url, globalPosition, displayLabel) {
-                                        _selectionContextGuard.suppressOnce();
-                                        unawaited(
-                                          openDictionaryLookup(
-                                            context: context,
-                                            ref: ref,
-                                            query: url,
-                                            anchorPosition: globalPosition,
-                                            panelId: widget.panelId,
-                                          ),
-                                        );
-                                      },
-                                ),
-                            textStyle: TextStyle(
-                              fontFamily: 'Literata',
-                              fontFamilyFallback: bibleReadingSerifFallback,
-                              fontSize: fontSize,
-                              height: 1.65,
-                              color: colors.textPrimary,
+                            decoration: BoxDecoration(
+                              color: colors.bgSurface,
+                              borderRadius: BorderRadius.circular(8),
+                              border: Border.all(
+                                color: colors.borderSubtle,
+                                width: 1,
+                              ),
                             ),
-                            onTapUrl: (url) {
-                              final parsedBible = parseBibleRefUriRange(url);
-                              if (parsedBible != null) {
-                                ref
-                                    .read(
-                                      panelNavigationControllerProvider(
-                                        widget.panelId,
-                                      ),
-                                    )
-                                    .goToReference(
-                                      bookNumber: parsedBible.bookNumber,
-                                      chapter: parsedBible.chapter,
-                                      verseStart: parsedBible.verseStart,
-                                      verseEnd:
-                                          parsedBible.verseEnd ??
-                                          parsedBible.verseStart,
-                                    );
-                                return true;
-                              }
-                              final strong = normalizeStrongCode(url);
-                              if (strong != null) {
-                                unawaited(
-                                  openDictionaryLookup(
-                                    context: context,
-                                    ref: ref,
-                                    query: strong,
-                                    anchorPosition: _lastPointerPosition,
-                                    panelId: widget.panelId,
+                            child: SelaHtmlContent(
+                              html: html,
+                              factoryBuilder: () =>
+                                  SelaBibleLinkHtmlWidgetFactory(
+                                    onSecondaryTapBibleUrl:
+                                        (url, globalPosition, displayLabel) {
+                                          _selectionContextGuard.suppressOnce();
+                                          unawaited(
+                                            showBibleLinkContextMenu(
+                                              context: context,
+                                              ref: ref,
+                                              globalPosition: globalPosition,
+                                              uri: url,
+                                              panelId: widget.panelId,
+                                              displayLabel: displayLabel,
+                                            ),
+                                          );
+                                        },
+                                    onSecondaryTapStrongUrl:
+                                        (url, globalPosition, displayLabel) {
+                                          _selectionContextGuard.suppressOnce();
+                                          unawaited(
+                                            openDictionaryLookup(
+                                              context: context,
+                                              ref: ref,
+                                              query: url,
+                                              anchorPosition: globalPosition,
+                                              panelId: widget.panelId,
+                                            ),
+                                          );
+                                        },
                                   ),
-                                );
-                                return true;
-                              }
-                              if (isDocUri(url)) {
-                                unawaited(_openNestedDocUri(url));
-                                return true;
-                              }
-                              return false;
-                            },
+                              textStyle: TextStyle(
+                                fontFamily: 'Literata',
+                                fontFamilyFallback: bibleReadingSerifFallback,
+                                fontSize: fontSize,
+                                height: 1.65,
+                                color: colors.textPrimary,
+                              ),
+                              onTapUrl: (url) {
+                                final parsedBible = parseBibleRefUriRange(url);
+                                if (parsedBible != null) {
+                                  ref
+                                      .read(
+                                        panelNavigationControllerProvider(
+                                          widget.panelId,
+                                        ),
+                                      )
+                                      .goToReference(
+                                        bookNumber: parsedBible.bookNumber,
+                                        chapter: parsedBible.chapter,
+                                        verseStart: parsedBible.verseStart,
+                                        verseEnd:
+                                            parsedBible.verseEnd ??
+                                            parsedBible.verseStart,
+                                      );
+                                  return true;
+                                }
+                                final strong = normalizeStrongCode(url);
+                                if (strong != null) {
+                                  unawaited(
+                                    openDictionaryLookup(
+                                      context: context,
+                                      ref: ref,
+                                      query: strong,
+                                      anchorPosition: _lastPointerPosition,
+                                      panelId: widget.panelId,
+                                    ),
+                                  );
+                                  return true;
+                                }
+                                if (isDocUri(url)) {
+                                  unawaited(_openNestedDocUri(url));
+                                  return true;
+                                }
+                                return false;
+                              },
+                            ),
                           ),
                         ),
                       ),
                     ),
                   ),
-                ),
                 );
               },
             ),
