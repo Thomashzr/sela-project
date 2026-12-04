@@ -1,4 +1,5 @@
 use std::collections::{HashMap, HashSet};
+use std::path::PathBuf;
 
 use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
@@ -6,7 +7,7 @@ use tracing::{debug, warn};
 use uuid::Uuid;
 
 use crate::error::{CoreError, CoreResult};
-use crate::modules::mybible::{clean_mybible_text, open_mybible_ro, resolve_module_path};
+use crate::modules::mybible::{clean_mybible_text, resolve_module_path, with_cached_mybible_conn};
 use crate::parser::canonical_book_name;
 use crate::state::AppState;
 use crate::storage::user_db::{get_module_by_id, list_modules as list_stored_modules};
@@ -842,21 +843,28 @@ pub fn list_saved_verses(
     sort_by: &str,
 ) -> CoreResult<Vec<SavedVerseItem>> {
     let user_db = state.open_user_db()?;
-    let bible_conn = open_optional_bible_conn(state, &user_db, bible_module_id);
-    list_saved_verses_in_conn(
-        &user_db,
-        bible_conn.as_ref(),
-        only_favorites,
-        category_id,
-        sort_by,
-    )
+    if let Some(path) = resolve_optional_bible_path(state, &user_db, bible_module_id) {
+        match with_cached_mybible_conn(&path, |conn| {
+            list_saved_verses_in_conn(&user_db, Some(conn), only_favorites, category_id, sort_by)
+        }) {
+            Ok(items) => return Ok(items),
+            Err(err) => {
+                warn!(
+                    path = %path.display(),
+                    error = %err,
+                    "No se pudo abrir módulo bíblico RO para resolver texto en list_saved_verses"
+                );
+            }
+        }
+    }
+    list_saved_verses_in_conn(&user_db, None, only_favorites, category_id, sort_by)
 }
 
-fn open_optional_bible_conn(
+fn resolve_optional_bible_path(
     state: &AppState,
     user_db: &Connection,
     bible_module_id: &str,
-) -> Option<Connection> {
+) -> Option<PathBuf> {
     let requested = bible_module_id.trim();
     let candidate = if !requested.is_empty() {
         get_module_by_id(user_db, requested)
@@ -880,13 +888,13 @@ fn open_optional_bible_conn(
             })
     })?;
 
-    match resolve_module_path(state, &resolved).and_then(|p| open_mybible_ro(&p)) {
-        Ok(conn) => Some(conn),
+    match resolve_module_path(state, &resolved) {
+        Ok(path) => Some(path),
         Err(err) => {
             warn!(
                 module_id = %resolved.id,
                 error = %err,
-                "No se pudo abrir módulo bíblico RO para resolver texto en list_saved_verses"
+                "No se pudo resolver ruta del módulo bíblico en list_saved_verses"
             );
             None
         }

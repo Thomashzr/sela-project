@@ -8,22 +8,49 @@ use crate::registry::{
 };
 use crate::state::AppState;
 
+/// Normaliza nombres legados de fuentes públicas precargadas sin alterar fuentes personalizadas ni re-insertar fuentes eliminadas.
+pub fn normalize_legacy_default_source_names(conn: &Connection) -> CoreResult<()> {
+    let table_exists: bool = conn.query_row(
+        "SELECT EXISTS(SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'module_sources')",
+        [],
+        |row| row.get(0),
+    )?;
+    if !table_exists {
+        return Ok(());
+    }
+
+    let mut rename_legacy_stmt = conn.prepare(
+        r#"
+        UPDATE module_sources
+        SET name = ?1
+        WHERE id = ?2
+          AND name = ?3
+        "#,
+    )?;
+    for source in DEFAULT_PUBLIC_SOURCES {
+        let legacy_name = format!("{} (MyBible)", source.name);
+        rename_legacy_stmt.execute(params![source.name, source.id, legacy_name])?;
+    }
+    Ok(())
+}
+
 /// Inserta de forma idempotente todos los repositorios públicos precargados (dominio público / libres).
 pub fn ensure_default_module_source(conn: &Connection) -> CoreResult<()> {
-    let mut stmt = conn.prepare(
+    let mut insert_stmt = conn.prepare(
         r#"
         INSERT OR IGNORE INTO module_sources (id, name, url, source_format, enabled)
         VALUES (?1, ?2, ?3, ?4, 1)
         "#,
     )?;
     for source in DEFAULT_PUBLIC_SOURCES {
-        stmt.execute(params![
+        insert_stmt.execute(params![
             source.id,
             source.name,
             source.url,
             source.source_format,
         ])?;
     }
+    normalize_legacy_default_source_names(conn)?;
     Ok(())
 }
 

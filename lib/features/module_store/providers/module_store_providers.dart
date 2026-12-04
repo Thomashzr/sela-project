@@ -115,7 +115,7 @@ bool _isEgwModule(RemoteModuleDto module) {
 /// Formatos de repositorio soportados por el motor Rust.
 enum ModuleSourceFormatOption {
   selaV1(value: 'sela_v1', label: 'sela_v1'),
-  myBibleRegistry(value: 'mybible_registry', label: 'mybible_registry'),
+  myBibleRegistry(value: 'mybible_registry', label: 'Registro .registry.json'),
   ebibleCatalog(value: 'ebible_catalog', label: 'ebible_catalog');
 
   final String value;

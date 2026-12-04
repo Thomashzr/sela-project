@@ -105,9 +105,8 @@ void main() {
         return switch (moduleType) {
           'bible' => const [rv1960],
           'commentary' => const [cbaModule],
-          'dictionary' => includeDictionaries
-              ? const [strongDict, bibDict]
-              : const [],
+          'dictionary' =>
+            includeDictionaries ? const [strongDict, bibDict] : const [],
           _ => [
             rv1960,
             cbaModule,
@@ -124,26 +123,26 @@ void main() {
         john,
         hebrews,
       ],
-      getChapter: ({
-        required String moduleId,
-        required int bookNumber,
-        required int chapter,
-      }) async => const [
-        VerseDto(
-          bookNumber: 10,
-          chapter: 1,
-          verse: 1,
-          plainText:
-              'Porque de tal manera amó Dios al mundo Luc 3:16.',
-          richHtml:
-              '<span class="jesus">Porque de tal manera amó'
-              '<a class="strong" href="strong://G25">G25</a> '
-              'Dios<a class="strong" href="strong://G2316">G2316</a> '
-              'al mundo<sup class="footnote">[1]</sup> '
-              '<a href="bible://ref/500/3/16">Luc 3:16</a>.</span>',
-          isFavorite: false,
-        ),
-      ],
+      getChapter:
+          ({
+            required String moduleId,
+            required int bookNumber,
+            required int chapter,
+          }) async => const [
+            VerseDto(
+              bookNumber: 10,
+              chapter: 1,
+              verse: 1,
+              plainText: 'Porque de tal manera amó Dios al mundo Luc 3:16.',
+              richHtml:
+                  '<span class="jesus">Porque de tal manera amó'
+                  '<a class="strong" href="strong://G25">G25</a> '
+                  'Dios<a class="strong" href="strong://G2316">G2316</a> '
+                  'al mundo<sup class="footnote">[1]</sup> '
+                  '<a href="bible://ref/500/3/16">Luc 3:16</a>.</span>',
+              isFavorite: false,
+            ),
+          ],
       parseReference: ({required String input}) => throw Exception(input),
     );
   }
@@ -153,64 +152,63 @@ void main() {
     List<(String prefix, String? moduleId)>? topicCalls,
   }) {
     return DictionaryBridgeClient(
-      lookupDictionary: ({
-        required String query,
-        required List<String> moduleIds,
-      }) async {
-        lookupCalls?.add((query, List<String>.of(moduleIds)));
-        final norm = query.trim().toUpperCase();
-        if (norm == 'G25' || norm == 'G0025') {
-          return const [
-            DictionaryEntryDto(
-              moduleId: 'strong_es',
-              moduleShortName: 'Strong',
-              topic: 'G25',
-              definitionHtml:
-                  '<p><strong>Agapáo</strong>: amar incondicionalmente. '
-                  'Ver <a class="strong" href="strong://G2316">G2316</a>.</p>',
-            ),
-          ];
-        }
-        if (norm == 'G2316' || norm == 'G02316') {
-          return const [
-            DictionaryEntryDto(
-              moduleId: 'strong_es',
-              moduleShortName: 'Strong',
-              topic: 'G2316',
-              definitionHtml:
-                  '<p><strong>Theós</strong>: Dios supremo y creador. '
-                  'Véase <a href="bible://ref/500/3/16">Juan 3:16</a>.</p>',
-            ),
-          ];
-        }
-        if (query.toLowerCase() == 'santuario') {
-          final entries = <DictionaryEntryDto>[
-            if (moduleIds.isEmpty || moduleIds.contains('bib_es'))
-              const DictionaryEntryDto(
-                moduleId: 'bib_es',
-                moduleShortName: 'DBI',
-                topic: 'Santuario',
-                definitionHtml:
-                    '<p>Tabernáculo celestial en '
-                    '<a href="bible://ref/650/8/1-2">Heb 8:1-2</a> y '
-                    '<a class="strong" href="strong://G2316">G2316</a>.</p>',
-              ),
-          ];
-          return entries;
-        }
-        return const [];
-      },
-      searchDictionaryTopics: ({
-        required String prefix,
-        String? moduleId,
-        required int limit,
-      }) async {
-        topicCalls?.add((prefix, moduleId));
-        if (prefix.toLowerCase().startsWith('san')) {
-          return const ['Santidad', 'Santuario'];
-        }
-        return const [];
-      },
+      lookupDictionary:
+          ({required String query, required List<String> moduleIds}) async {
+            lookupCalls?.add((query, List<String>.of(moduleIds)));
+            final norm = query.trim().toUpperCase();
+            if (norm == 'G25' || norm == 'G0025') {
+              return const [
+                DictionaryEntryDto(
+                  moduleId: 'strong_es',
+                  moduleShortName: 'Strong',
+                  topic: 'G25',
+                  definitionHtml:
+                      '<p><strong>Agapáo</strong>: amar incondicionalmente. '
+                      'Ver <a class="strong" href="strong://G2316">G2316</a>.</p>',
+                ),
+              ];
+            }
+            if (norm == 'G2316' || norm == 'G02316') {
+              return const [
+                DictionaryEntryDto(
+                  moduleId: 'strong_es',
+                  moduleShortName: 'Strong',
+                  topic: 'G2316',
+                  definitionHtml:
+                      '<p><strong>Theós</strong>: Dios supremo y creador. '
+                      'Véase <a href="bible://ref/500/3/16">Juan 3:16</a>.</p>',
+                ),
+              ];
+            }
+            if (query.toLowerCase() == 'santuario') {
+              final entries = <DictionaryEntryDto>[
+                if (moduleIds.isEmpty || moduleIds.contains('bib_es'))
+                  const DictionaryEntryDto(
+                    moduleId: 'bib_es',
+                    moduleShortName: 'DBI',
+                    topic: 'Santuario',
+                    definitionHtml:
+                        '<p>Tabernáculo celestial en '
+                        '<a href="bible://ref/650/8/1-2">Heb 8:1-2</a> y '
+                        '<a class="strong" href="strong://G2316">G2316</a>.</p>',
+                  ),
+              ];
+              return entries;
+            }
+            return const [];
+          },
+      searchDictionaryTopics:
+          ({
+            required String prefix,
+            String? moduleId,
+            required int limit,
+          }) async {
+            topicCalls?.add((prefix, moduleId));
+            if (prefix.toLowerCase().startsWith('san')) {
+              return const ['Santidad', 'Santuario'];
+            }
+            return const [];
+          },
     );
   }
 
@@ -300,7 +298,9 @@ void main() {
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
               bibleBridgeProvider.overrideWithValue(createFakeBibleBridge()),
               dictionaryBridgeProvider.overrideWithValue(
                 createFakeDictionaryBridge(
@@ -316,6 +316,7 @@ void main() {
                 ...GlobalMaterialLocalizations.delegates,
               ],
               supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('es'),
               theme: AppTheme.light(),
               home: const Scaffold(
                 body: DictionaryPanelView(
@@ -333,9 +334,7 @@ void main() {
           find.byKey(const ValueKey('dictionary_module_selector')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.text('DBI · Diccionario Bíblico Ilustrado').last,
-        );
+        await tester.tap(find.text('DBI · Diccionario Bíblico Ilustrado').last);
         await tester.pumpAndSettle();
 
         // Escribir prefijo "san" -> debounce 120ms -> autocompletado.
@@ -420,19 +419,22 @@ void main() {
             }
             return const [rv1960];
           },
-          importModule: ({
-            required String sourceFilePath,
-            required String moduleType,
-          }) async {
-            importedOnce = true;
-            return strongDict;
-          },
+          importModule:
+              ({
+                required String sourceFilePath,
+                required String moduleType,
+              }) async {
+                importedOnce = true;
+                return strongDict;
+              },
         );
 
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
               bibleBridgeProvider.overrideWithValue(dynamicBibleBridge),
               dictionaryBridgeProvider.overrideWithValue(
                 createFakeDictionaryBridge(),
@@ -444,6 +446,7 @@ void main() {
                 ...GlobalMaterialLocalizations.delegates,
               ],
               supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('es'),
               theme: AppTheme.light(),
               home: Scaffold(
                 body: DictionaryPanelView(
@@ -474,7 +477,10 @@ void main() {
           find.byKey(const ValueKey('dictionary_module_selector')),
         );
         await tester.pumpAndSettle();
-        expect(find.textContaining('Strong · Diccionario Strong'), findsWidgets);
+        expect(
+          find.textContaining('Strong · Diccionario Strong'),
+          findsWidgets,
+        );
       },
     );
   });
@@ -488,43 +494,47 @@ void main() {
 
         final studyBridge = StudyBridgeClient(
           listHighlightCategories: () async => const [],
-          getCommentariesForVerse: ({
-            required List<String> moduleIds,
-            required int bookNumber,
-            required int chapter,
-            required int verse,
-          }) async => const [
-            CommentaryEntryDto(
-              moduleId: 'cba_es',
-              moduleShortName: 'CBA',
-              rangeLabel: 'Gn 1:1',
-              htmlContent:
-                  '<p>Análisis de <a class="strong" href="strong://G25">G25</a> aquí.</p>',
-            ),
-          ],
-          searchGlobal: ({
-            required String query,
-            required SearchFiltersDto filters,
-          }) async {
-            if (filters.sourceTypes.contains('dictionary')) {
-              return const [
-                SearchHitDto(
-                  sourceType: 'dictionary',
-                  sourceId: 'strong_es',
-                  locationKey: 'G2316',
-                  titleLabel: 'G2316 (Strong)',
-                  snippetHtml: '<mark>Theós</mark>: Dios supremo y creador.',
+          getCommentariesForVerse:
+              ({
+                required List<String> moduleIds,
+                required int bookNumber,
+                required int chapter,
+                required int verse,
+              }) async => const [
+                CommentaryEntryDto(
+                  moduleId: 'cba_es',
+                  moduleShortName: 'CBA',
+                  rangeLabel: 'Gn 1:1',
+                  htmlContent: '<p>Análisis de <a class="strong" href="strong://G25">G25</a> aquí.</p>',
                 ),
-              ];
-            }
-            return const [];
-          },
+              ],
+          searchGlobal:
+              ({
+                required String query,
+                required SearchFiltersDto filters,
+              }) async {
+                if (filters.sourceTypes.contains('dictionary')) {
+                  return const [
+                    SearchHitDto(
+                      sourceType: 'dictionary',
+                      sourceId: 'strong_es',
+                      locationKey: 'G2316',
+                      titleLabel: 'G2316 (Strong)',
+                      snippetHtml:
+                          '<mark>Theós</mark>: Dios supremo y creador.',
+                    ),
+                  ];
+                }
+                return const [];
+              },
         );
 
         await tester.pumpWidget(
           ProviderScope(
             overrides: [
-              appDiagnosticsProvider.overrideWith((ref) async => diagnosticsStub),
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
               bibleBridgeProvider.overrideWithValue(createFakeBibleBridge()),
               dictionaryBridgeProvider.overrideWithValue(
                 createFakeDictionaryBridge(),
@@ -554,7 +564,10 @@ void main() {
           final richBox = tester.renderObject<RenderParagraph>(richFinder);
           final idx = richBox.text.toPlainText().indexOf(substring);
           final boxes = richBox.getBoxesForSelection(
-            TextSelection(baseOffset: idx, extentOffset: idx + substring.length),
+            TextSelection(
+              baseOffset: idx,
+              extentOffset: idx + substring.length,
+            ),
           );
           return richBox.localToGlobal(boxes.first.toRect().center);
         }
@@ -633,7 +646,9 @@ void main() {
         final commBoxes = commBox.getBoxesForSelection(
           TextSelection(baseOffset: g25Offset, extentOffset: g25Offset + 1),
         );
-        await tester.tapAt(commBox.localToGlobal(commBoxes.first.toRect().center));
+        await tester.tapAt(
+          commBox.localToGlobal(commBoxes.first.toRect().center),
+        );
         await tester.pumpAndSettle();
 
         expect(
@@ -665,10 +680,71 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.byType(CommandPaletteDialog), findsNothing);
-        expect(
-          find.textContaining('Theós', findRichText: true),
-          findsWidgets,
+        expect(find.textContaining('Theós', findRichText: true), findsWidgets);
+      },
+    );
+
+    testWidgets(
+      'en vista completa (panelId == null), tocar enlace bible:// invoca onBackToStudy tras navegar',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+        var backToStudyCalls = 0;
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(createFakeBibleBridge()),
+              dictionaryBridgeProvider.overrideWithValue(
+                createFakeDictionaryBridge(),
+              ),
+              studyBridgeProvider.overrideWithValue(const StudyBridgeClient()),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('es'),
+              theme: AppTheme.light(),
+              home: Scaffold(
+                body: DictionaryPanelView(
+                  onBackToStudy: () => backToStudyCalls += 1,
+                ),
+              ),
+            ),
+          ),
         );
+        await tester.pumpAndSettle();
+
+        await tester.enterText(
+          find.byKey(const ValueKey('dictionary_search_field')),
+          'Santuario',
+        );
+        await tester.testTextInput.receiveAction(TextInputAction.search);
+        await tester.pumpAndSettle();
+
+        final richFinder = find.byWidgetPredicate(
+          (w) => w is RichText && w.text.toPlainText().contains('Heb 8:1-2'),
+        );
+        final richBox = tester.renderObject<RenderParagraph>(richFinder);
+        final hebOffset = richBox.text.toPlainText().indexOf('Heb 8:1-2') + 2;
+        final boxes = richBox.getBoxesForSelection(
+          TextSelection(baseOffset: hebOffset, extentOffset: hebOffset + 2),
+        );
+        await tester.tapAt(richBox.localToGlobal(boxes.first.toRect().center));
+        await tester.pumpAndSettle();
+
+        expect(backToStudyCalls, 1);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(DictionaryPanelView)),
+        );
+        final refA = container.read(linkSetProvider(LinkSetId.a));
+        expect(refA.bookNumber, 650);
+        expect(refA.chapter, 8);
       },
     );
   });

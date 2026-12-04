@@ -321,8 +321,7 @@ class _CatalogTabBody extends ConsumerWidget {
                                 contentPadding: const EdgeInsets.symmetric(
                                   vertical: 6,
                                 ),
-                                hintText:
-                                    'Filtrar por título, sigla, autor o idioma...',
+                                hintText: 'Filtrar por título, sigla, autor o idioma...',
                                 hintStyle: textTheme.bodySmall?.copyWith(
                                   color: colors.textSecondary,
                                 ),
@@ -863,9 +862,9 @@ String _formatModuleTypeLabel(String moduleType) {
 
 String _formatModuleFormatLabel(String format) {
   return switch (format.trim().toLowerCase()) {
-    'ebible_vpl_zip' => 'eBible -> MyBible',
-    'mybible_zip' => 'MyBible ZIP',
-    'sqlite3' => 'SQLite3',
+    'ebible_vpl_zip' => 'eBible -> .SQLite3',
+    'mybible_zip' => '.SQLite3 ZIP',
+    'sqlite3' => '.SQLite3',
     'pdf' || 'epub' => '',
     _ => format.trim(),
   };
@@ -1222,8 +1221,7 @@ class _AddSourceForm extends StatelessWidget {
                   fieldKey: const ValueKey('module_store_source_url_field'),
                   controller: urlController,
                   label: 'URL del manifiesto',
-                  hintText:
-                      'https://ejemplo.org/registry.json, .registry.json, .zip o translations.csv',
+                  hintText: 'https://ejemplo.org/registry.json, .registry.json, .zip o translations.csv',
                 ),
               ),
             ],
@@ -1245,7 +1243,9 @@ class _AddSourceForm extends StatelessWidget {
                     ),
                     for (final option in ModuleSourceFormatOption.values)
                       _FilterPill(
-                        pillKey: ValueKey('module_store_format_${option.value}'),
+                        pillKey: ValueKey(
+                          'module_store_format_${option.value}',
+                        ),
                         label: option.label,
                         selected: option == selectedFormat,
                         onTap: () => onFormatChanged(option),

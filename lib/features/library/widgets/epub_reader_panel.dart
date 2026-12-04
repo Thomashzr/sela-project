@@ -14,9 +14,10 @@ import '../../../src/rust/api/bible.dart' show ModuleSummary;
 import '../../bible_reader/providers/bible_providers.dart'
     show formatBridgeErrorMessage, readingFontSizeProvider;
 import '../../bible_reader/widgets/bible_reader_helpers.dart'
-    show bibleReadingSerifFallback, showSelaSnackBar;
+    show resolveReadingFontFallback, resolveReadingFontFamily, showSelaSnackBar;
 import '../../commentary/providers/commentary_providers.dart'
     show parseBibleRefUriRange;
+import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart'
     show panelNavigationControllerProvider;
 import '../providers/library_providers.dart';
@@ -189,6 +190,9 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
 
     final colors = context.appColors;
     final fontSize = ref.watch(readingFontSizeProvider);
+    final readingFontFamily = ref.watch(
+      settingsProvider.select((s) => s.fontFamily),
+    );
     final docState = ref.watch(panelDocumentStateProvider(widget.panelId));
     final chapterIndex = docState.chapterIndex;
     final chapterNumber = chapterIndex + 1;
@@ -350,8 +354,12 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
                                         },
                                   ),
                               textStyle: TextStyle(
-                                fontFamily: 'Literata',
-                                fontFamilyFallback: bibleReadingSerifFallback,
+                                fontFamily: resolveReadingFontFamily(
+                                  readingFontFamily,
+                                ),
+                                fontFamilyFallback: resolveReadingFontFallback(
+                                  readingFontFamily,
+                                ),
                                 fontSize: fontSize,
                                 height: 1.65,
                                 color: colors.textPrimary,

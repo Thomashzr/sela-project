@@ -653,7 +653,7 @@ fn ensure_mybible_compatible_type(requested_type: &str, format: &str) -> CoreRes
     match requested_type {
         "bible" | "commentary" | "dictionary" => Ok(()),
         other => Err(CoreError::InvalidModule(format!(
-            "El formato '{format}' solo es válido para módulos MyBible (bible, commentary, dictionary), no para '{other}'"
+            "El formato '{format}' solo es válido para módulos .SQLite3 (bible, commentary, dictionary), no para '{other}'"
         ))),
     }
 }

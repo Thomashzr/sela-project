@@ -256,13 +256,13 @@ pub fn parse_mybible_registry_manifest(
     let clean_json = strip_utf8_bom(json_str);
     let manifest: MyBibleRegistryManifest = serde_json::from_str(clean_json).map_err(|err| {
         CoreError::InvalidInput(format!(
-            "Manifiesto mybible_registry inválido (JSON): {err}"
+            "Manifiesto .registry.json inválido (JSON): {err}"
         ))
     })?;
 
     if manifest.downloads.is_none() && manifest.modules.is_none() {
         return Err(CoreError::InvalidInput(
-            "Manifiesto mybible_registry inválido: debe incluir 'downloads' o 'modules'".to_string(),
+            "Manifiesto .registry.json inválido: debe incluir 'downloads' o 'modules'".to_string(),
         ));
     }
 

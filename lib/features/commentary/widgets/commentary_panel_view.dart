@@ -582,6 +582,11 @@ class _CommentaryEntryCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
+    final fontFamilySetting = ref.watch(
+      settingsProvider.select((s) => s.fontFamily),
+    );
+    final resolvedFontFamily = resolveReadingFontFamily(fontFamilySetting);
+    final resolvedFontFallback = resolveReadingFontFallback(fontFamilySetting);
 
     return Container(
       padding: const EdgeInsets.all(14),
@@ -638,8 +643,8 @@ class _CommentaryEntryCard extends ConsumerWidget {
               onSecondaryTapStrongUrl: onSecondaryTapStrongUrl,
             ),
             textStyle: TextStyle(
-              fontFamily: 'Literata',
-              fontFamilyFallback: bibleReadingSerifFallback,
+              fontFamily: resolvedFontFamily,
+              fontFamilyFallback: resolvedFontFallback,
               fontSize: bodyFontSize,
               height: 1.65,
               color: colors.textPrimary,

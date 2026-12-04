@@ -290,8 +290,8 @@ class _CommandPaletteDialogState extends ConsumerState<CommandPaletteDialog> {
                         onPressed: () => _activateSearchHit(hit),
                         child: Text(
                           hit.sourceType == 'dictionary'
-                              ? 'Abrir en Diccionario'
-                              : 'Abrir resultado',
+                              ? l10n.searchOpenInDictionary
+                              : l10n.searchOpenResult,
                         ),
                       ),
                       MenuItemButton(
@@ -304,7 +304,7 @@ class _CommandPaletteDialogState extends ConsumerState<CommandPaletteDialog> {
                             ClipboardData(text: hit.titleLabel),
                           ),
                         ),
-                        child: const Text('Copiar título'),
+                        child: Text(l10n.searchCopyTitle),
                       ),
                     ],
                   );
@@ -840,7 +840,7 @@ class _PaletteResultsBody extends StatelessWidget {
                     ),
                     const SizedBox(width: 8),
                     Text(
-                      'Buscando en índice FTS5...',
+                      l10n.searchSearchingFts,
                       style: textTheme.bodySmall?.copyWith(
                         color: colorScheme.onSurfaceVariant,
                       ),
@@ -855,7 +855,7 @@ class _PaletteResultsBody extends StatelessWidget {
               child: Text(
                 formatBridgeErrorMessage(
                   hitsAsync.error!,
-                  fallback: 'No se pudo completar la búsqueda.',
+                  fallback: l10n.searchErrorFallback,
                 ),
                 style: textTheme.bodySmall?.copyWith(color: colorScheme.error),
               ),
@@ -865,7 +865,7 @@ class _PaletteResultsBody extends StatelessWidget {
               padding: const EdgeInsets.symmetric(vertical: 24),
               child: Center(
                 child: Text(
-                  'Sin coincidencias para "$trimmed".',
+                  l10n.searchNoMatches(trimmed),
                   style: textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurfaceVariant,
                   ),
@@ -876,7 +876,7 @@ class _PaletteResultsBody extends StatelessWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
               child: Text(
-                'Sin coincidencias adicionales de texto para "$trimmed".',
+                l10n.searchNoExtraTextMatches(trimmed),
                 style: textTheme.bodySmall?.copyWith(
                   color: colorScheme.onSurfaceVariant,
                 ),

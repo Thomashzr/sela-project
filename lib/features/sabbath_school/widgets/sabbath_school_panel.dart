@@ -11,10 +11,11 @@ import '../../../src/rust/api/sabbath_school.dart'
 import '../../bible_reader/providers/bible_providers.dart'
     show formatBridgeErrorMessage, readingFontSizeProvider;
 import '../../bible_reader/widgets/bible_reader_helpers.dart'
-    show bibleReadingSerifFallback, showSelaSnackBar;
+    show resolveReadingFontFallback, resolveReadingFontFamily, showSelaSnackBar;
 import '../../commentary/providers/commentary_providers.dart'
     show parseBibleRefUri;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart'
     show LinkSetId, workspacePanelsProvider;
 import '../providers/sabbath_school_providers.dart';
@@ -849,6 +850,11 @@ class _LessonReadingViewState extends ConsumerState<_LessonReadingView> {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final fontSize = ref.watch(readingFontSizeProvider);
+    final fontFamilySetting = ref.watch(
+      settingsProvider.select((s) => s.fontFamily),
+    );
+    final resolvedFontFamily = resolveReadingFontFamily(fontFamilySetting);
+    final resolvedFontFallback = resolveReadingFontFallback(fontFamilySetting);
     final lesson = widget.lesson;
     final dayLabel = sabbathSchoolDayLabel(lesson.dayIndex);
     final linkColorHex = _colorToCssHex(colors.accentNeutral);
@@ -897,8 +903,8 @@ class _LessonReadingViewState extends ConsumerState<_LessonReadingView> {
                   Text(
                     lesson.title,
                     style: TextStyle(
-                      fontFamily: 'Literata',
-                      fontFamilyFallback: bibleReadingSerifFallback,
+                      fontFamily: resolvedFontFamily,
+                      fontFamilyFallback: resolvedFontFallback,
                       fontSize: (fontSize + 4).clamp(18.0, 28.0),
                       fontWeight: FontWeight.w600,
                       height: 1.35,
@@ -936,8 +942,8 @@ class _LessonReadingViewState extends ConsumerState<_LessonReadingView> {
                             },
                       ),
                       textStyle: TextStyle(
-                        fontFamily: 'Literata',
-                        fontFamilyFallback: bibleReadingSerifFallback,
+                        fontFamily: resolvedFontFamily,
+                        fontFamilyFallback: resolvedFontFallback,
                         fontSize: fontSize,
                         height: 1.65,
                         color: colors.textPrimary,

@@ -488,7 +488,10 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
     if (!mounted) {
       return;
     }
-    showSelaSnackBar(context, message: 'Texto copiado: $referenceLabel');
+    showSelaSnackBar(
+      context,
+      message: context.l10n.bibleVerseTextCopied(referenceLabel),
+    );
   }
 
   Future<void> _handleCreateLinkedNote({
@@ -521,7 +524,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       }
       showSelaSnackBar(
         context,
-        message: 'Nota creada y vinculada a $referenceLabel.',
+        message: context.l10n.bibleLinkedNoteCreated(referenceLabel),
       );
     } catch (error) {
       if (!mounted) {
@@ -531,7 +534,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
         context,
         message: formatBridgeErrorMessage(
           error,
-          fallback: 'No se pudo crear la nota vinculada.',
+          fallback: context.l10n.bibleLinkedNoteError,
         ),
         isError: true,
       );
@@ -606,6 +609,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       return;
     }
 
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final activeHighlightKey =
         (verse.highlightCategoryId ?? verse.highlightCategory)
@@ -636,8 +640,8 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
                 ),
           child: Text(
             wordTarget == null
-                ? 'Buscar en Diccionario'
-                : 'Buscar "${wordTarget.displayWord}" en Diccionario',
+                ? l10n.verseMenuLookupDictionary
+                : l10n.verseMenuLookupWordDictionary(wordTarget.displayWord),
           ),
         ),
         MenuItemButton(
@@ -649,7 +653,9 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
           ),
           onPressed: () => unawaited(_handleToggleFavorite(verse)),
           child: Text(
-            verse.isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos',
+            verse.isFavorite
+                ? l10n.verseMenuRemoveFavorite
+                : l10n.verseMenuAddFavorite,
           ),
         ),
         SubmenuButton(
@@ -692,16 +698,17 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
                   size: 16,
                 ),
                 onPressed: () => unawaited(_handleClearHighlight(verse)),
-                child: const Text('Quitar resaltado'),
+                child: Text(l10n.verseMenuClearHighlight),
               ),
             ],
           ],
-          child: const Text('Resaltar con categoría'),
+          child: Text(l10n.verseMenuHighlightWithCategory),
         ),
         const Divider(height: 1),
         buildOpenInCommentarySubmenu(
+          l10n: l10n,
           commentaryModules: commentaryModules,
-          label: 'Abrir versículo en Comentario',
+          label: l10n.verseMenuOpenCommentary,
           onSelectCommentary: (commentaryModuleId) {
             openBibleRefInCommentary(
               ref,
@@ -717,8 +724,9 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
           },
         ),
         buildOpenInNewBiblePanelSubmenu(
+          l10n: l10n,
           bibleModules: bibleModules,
-          label: 'Abrir en otra versión',
+          label: l10n.verseMenuOpenOtherVersion,
           onSelectBible: (module) {
             openBibleRefInNewPanel(
               ref,
@@ -742,7 +750,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
               panelLinkSetId: panelLinkSetId,
             ),
           ),
-          child: const Text('Crear nota vinculada a este versículo'),
+          child: Text(l10n.verseMenuCreateLinkedNote),
         ),
         const Divider(height: 1),
         MenuItemButton(
@@ -751,7 +759,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
           onPressed: () => unawaited(
             _copyVersePlainText(verse: verse, referenceLabel: referenceLabel),
           ),
-          child: const Text('Copiar texto del versículo'),
+          child: Text(l10n.verseMenuCopyVerseText),
         ),
         MenuItemButton(
           key: ValueKey('verse_menu_copy_reference_${verse.verse}'),
@@ -762,7 +770,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
               referenceLabel: referenceLabel,
             ),
           ),
-          child: const Text('Copiar referencia'),
+          child: Text(l10n.contextMenuCopyReference),
         ),
       ],
     );
@@ -970,18 +978,19 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       }
     });
 
+    final l10n = context.l10n;
     final panelId = widget.panelId;
     final modulesAsync = ref.watch(bibleModulesProvider);
 
     if (modulesAsync.isLoading && !modulesAsync.hasValue) {
       _cancelScrollSyncTimer();
-      return const _LoadingState(message: 'Cargando módulos bíblicos...');
+      return _LoadingState(message: l10n.bibleLoadingModules);
     }
 
     if (modulesAsync.hasError && !modulesAsync.hasValue) {
       _cancelScrollSyncTimer();
       return _ErrorState(
-        title: 'No se pudieron cargar los módulos bíblicos',
+        title: l10n.bibleLoadModulesError,
         message: formatBridgeErrorMessage(modulesAsync.error!),
         onRetry: () {
           ref.invalidate(appDiagnosticsProvider);
@@ -1023,13 +1032,13 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
             (currentVerses == null || currentVerses.isEmpty)) ||
         (booksAsync.isLoading && !booksAsync.hasValue)) {
       _cancelScrollSyncTimer();
-      return const _LoadingState(message: 'Cargando capítulo...');
+      return _LoadingState(message: l10n.bibleLoadingChapter);
     }
 
     if (chapterAsync.hasError) {
       _cancelScrollSyncTimer();
       return _ErrorState(
-        title: 'No se pudo cargar el capítulo',
+        title: l10n.bibleLoadChapterError,
         message: formatBridgeErrorMessage(chapterAsync.error!),
         onRetry: () {
           if (panelId != null) {
@@ -1046,7 +1055,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
     if (booksAsync.hasError) {
       _cancelScrollSyncTimer();
       return _ErrorState(
-        title: 'No se pudieron cargar los libros del módulo',
+        title: l10n.bibleLoadBooksError,
         message: formatBridgeErrorMessage(booksAsync.error!),
         onRetry: () {
           if (panelId != null) {
@@ -1089,7 +1098,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
     );
     if (!versesMatchPosition) {
       _cancelScrollSyncTimer();
-      return const _LoadingState(message: 'Cargando capítulo...');
+      return _LoadingState(message: l10n.bibleLoadingChapter);
     }
 
     final fontSize = ref.watch(readingFontSizeProvider);
@@ -1114,13 +1123,8 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       activeChapter: position.chapter,
       versesReady: versesMatchPosition && verses.isNotEmpty,
     );
-    final resolvedFontFamily = fontFamilySetting == 'System'
-        ? null
-        : fontFamilySetting;
-    final resolvedFontFallback =
-        (fontFamilySetting == 'System' || fontFamilySetting == 'Inter')
-        ? null
-        : bibleReadingSerifFallback;
+    final resolvedFontFamily = resolveReadingFontFamily(fontFamilySetting);
+    final resolvedFontFallback = resolveReadingFontFallback(fontFamilySetting);
     final colors = context.appColors;
 
     final bookIndex = books.indexWhere(
@@ -2295,6 +2299,7 @@ class _ChapterFooterNavigation extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     return Wrap(
       alignment: WrapAlignment.spaceBetween,
       spacing: 12,
@@ -2303,16 +2308,16 @@ class _ChapterFooterNavigation extends StatelessWidget {
         OutlinedButton.icon(
           onPressed: canGoPrevious ? onPrevious : null,
           icon: const Icon(Icons.chevron_left, size: 18),
-          label: const Text('Capítulo anterior'),
+          label: Text(l10n.biblePreviousChapter),
         ),
         OutlinedButton(
           onPressed: canGoNext ? onNext : null,
-          child: const Row(
+          child: Row(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Text('Capítulo siguiente'),
-              SizedBox(width: 6),
-              Icon(Icons.chevron_right, size: 18),
+              Text(l10n.bibleNextChapter),
+              const SizedBox(width: 6),
+              const Icon(Icons.chevron_right, size: 18),
             ],
           ),
         ),
@@ -2329,6 +2334,7 @@ class _EmptyModulesState extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l10n = context.l10n;
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final isImporting = ref.watch(
@@ -2362,13 +2368,13 @@ class _EmptyModulesState extends ConsumerWidget {
                   ),
                   const SizedBox(height: 16),
                   Text(
-                    'No hay módulos bíblicos instalados',
+                    l10n.bibleEmptyModulesTitle,
                     textAlign: TextAlign.center,
                     style: textTheme.titleMedium,
                   ),
                   const SizedBox(height: 8),
                   Text(
-                    'Importá un archivo .SQLite3 en formato MyBible para comenzar tu lectura bíblica.',
+                    l10n.bibleEmptyModulesSubtitle,
                     textAlign: TextAlign.center,
                     style: textTheme.bodyMedium?.copyWith(
                       color: colors.textSecondary,
@@ -2396,8 +2402,8 @@ class _EmptyModulesState extends ConsumerWidget {
                         : const Icon(Icons.file_upload_outlined, size: 17),
                     label: Text(
                       isImporting
-                          ? 'Importando módulo...'
-                          : 'Importar archivo .SQLite3',
+                          ? l10n.bibleImportingModule
+                          : l10n.bibleImportSqliteAction,
                     ),
                   ),
                 ],
@@ -2424,7 +2430,7 @@ class _EmptyChapterNotice extends StatelessWidget {
         border: Border.all(color: colors.borderSubtle, width: 1),
       ),
       child: Text(
-        'Este capítulo no contiene versículos en el módulo seleccionado.',
+        context.l10n.bibleEmptyChapterNotice,
         style: Theme.of(context).textTheme.bodyMedium
             ?.copyWith(color: colors.textSecondary),
       ),

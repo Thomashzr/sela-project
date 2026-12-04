@@ -393,42 +393,6 @@ abstract class AppLocalizations {
   /// **'Volver al estudio'**
   String get backToStudy;
 
-  /// No description provided for @bookmarksPlaceholderTitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Favoritos y Resaltados'**
-  String get bookmarksPlaceholderTitle;
-
-  /// No description provided for @bookmarksPlaceholderSubtitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Aquí podrás explorar y filtrar tus versículos resaltados por categoría semántica, favoritos y notas rápidas.'**
-  String get bookmarksPlaceholderSubtitle;
-
-  /// No description provided for @bookmarksPlaceholderBadge.
-  ///
-  /// In es, this message translates to:
-  /// **'Próximamente · Fase 8'**
-  String get bookmarksPlaceholderBadge;
-
-  /// No description provided for @dictionaryPlaceholderTitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Diccionario Bíblico y Concordancia'**
-  String get dictionaryPlaceholderTitle;
-
-  /// No description provided for @dictionaryPlaceholderSubtitle.
-  ///
-  /// In es, this message translates to:
-  /// **'Consulta definiciones léxicas, códigos Strong y términos teológicos sin perder el contexto del estudio.'**
-  String get dictionaryPlaceholderSubtitle;
-
-  /// No description provided for @dictionaryPlaceholderBadge.
-  ///
-  /// In es, this message translates to:
-  /// **'Próximamente · Fase 7'**
-  String get dictionaryPlaceholderBadge;
-
   /// No description provided for @settingsPlaceholderSubtitle.
   ///
   /// In es, this message translates to:
@@ -708,7 +672,7 @@ abstract class AppLocalizations {
   /// No description provided for @shortcutExitPulpitLabel.
   ///
   /// In es, this message translates to:
-  /// **'Salir del Modo Púlpito / cerrar diálogo'**
+  /// **'Salir del Modo Púlpito, cerrar diálogo o deseleccionar versículo'**
   String get shortcutExitPulpitLabel;
 
   /// No description provided for @shortcutFontSizeLabel.
@@ -782,18 +746,6 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'{ms} ms'**
   String settingsAutosaveMsOption(int ms);
-
-  /// No description provided for @settingsOpenFolderAction.
-  ///
-  /// In es, this message translates to:
-  /// **'Abrir carpeta'**
-  String get settingsOpenFolderAction;
-
-  /// No description provided for @settingsResetDefaultsAction.
-  ///
-  /// In es, this message translates to:
-  /// **'Restablecer valores'**
-  String get settingsResetDefaultsAction;
 
   /// No description provided for @favoritesSubtitle.
   ///
@@ -1206,7 +1158,7 @@ abstract class AppLocalizations {
   /// No description provided for @dictionaryEmptyModulesSubtitle.
   ///
   /// In es, this message translates to:
-  /// **'Importá un archivo .dictionary.SQLite3 en formato MyBible o descargá uno desde el Gestor de Módulos.'**
+  /// **'Importá un archivo .dictionary.SQLite3 o descargá uno desde el Gestor de Módulos.'**
   String get dictionaryEmptyModulesSubtitle;
 
   /// No description provided for @dictionaryImportAction.
@@ -1238,6 +1190,366 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'Abrir como panel'**
   String get dictionaryOpenAsPanel;
+
+  /// No description provided for @contextMenuReferenceCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Referencia copiada: {ref}'**
+  String contextMenuReferenceCopied(String ref);
+
+  /// No description provided for @contextMenuVerseCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Versículo copiado: {ref}'**
+  String contextMenuVerseCopied(String ref);
+
+  /// No description provided for @contextMenuNoBibleModulesToCopy.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay módulos bíblicos instalados para copiar el versículo.'**
+  String get contextMenuNoBibleModulesToCopy;
+
+  /// No description provided for @contextMenuFetchVerseError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo obtener el texto del versículo.'**
+  String get contextMenuFetchVerseError;
+
+  /// No description provided for @contextMenuVerseNotFoundInModule.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontró texto para {ref} en {module}.'**
+  String contextMenuVerseNotFoundInModule(String ref, String module);
+
+  /// No description provided for @contextMenuOpenNewBible.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en un nuevo panel de Biblia'**
+  String get contextMenuOpenNewBible;
+
+  /// No description provided for @contextMenuNoBibleModules.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin versiones bíblicas instaladas'**
+  String get contextMenuNoBibleModules;
+
+  /// No description provided for @contextMenuOpenCommentary.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en Comentario'**
+  String get contextMenuOpenCommentary;
+
+  /// No description provided for @contextMenuNoCommentaries.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin comentarios instalados'**
+  String get contextMenuNoCommentaries;
+
+  /// No description provided for @contextMenuAllCommentaries.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los comentarios'**
+  String get contextMenuAllCommentaries;
+
+  /// No description provided for @contextMenuOpenInThisLinkSet.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en este Link Set'**
+  String get contextMenuOpenInThisLinkSet;
+
+  /// No description provided for @contextMenuCopyVerse.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar versículo'**
+  String get contextMenuCopyVerse;
+
+  /// No description provided for @contextMenuCopyReference.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar referencia'**
+  String get contextMenuCopyReference;
+
+  /// No description provided for @dictionaryPopoverTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Diccionario · {query}'**
+  String dictionaryPopoverTitle(String query);
+
+  /// No description provided for @dictionaryStrongCodeBadge.
+  ///
+  /// In es, this message translates to:
+  /// **'Código Strong'**
+  String get dictionaryStrongCodeBadge;
+
+  /// No description provided for @dictionaryLookupError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo consultar el diccionario para \"{query}\".'**
+  String dictionaryLookupError(String query);
+
+  /// No description provided for @dictionaryPopoverNoModules.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay módulos de diccionario (.dictionary.SQLite3) instalados.'**
+  String get dictionaryPopoverNoModules;
+
+  /// No description provided for @dictionaryPopoverNoDefinitions.
+  ///
+  /// In es, this message translates to:
+  /// **'No se encontraron definiciones para \"{query}\".'**
+  String dictionaryPopoverNoDefinitions(String query);
+
+  /// No description provided for @dictionaryPopoverInstallAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Instalar diccionario'**
+  String get dictionaryPopoverInstallAction;
+
+  /// No description provided for @dictionaryPopoverOpenPanelAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en panel'**
+  String get dictionaryPopoverOpenPanelAction;
+
+  /// No description provided for @dictionaryPopoverSearchLibraryAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar en biblioteca'**
+  String get dictionaryPopoverSearchLibraryAction;
+
+  /// No description provided for @bibleVerseTextCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Texto copiado: {ref}'**
+  String bibleVerseTextCopied(String ref);
+
+  /// No description provided for @bibleLinkedNoteCreated.
+  ///
+  /// In es, this message translates to:
+  /// **'Nota creada y vinculada a {ref}.'**
+  String bibleLinkedNoteCreated(String ref);
+
+  /// No description provided for @bibleLinkedNoteError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo crear la nota vinculada.'**
+  String get bibleLinkedNoteError;
+
+  /// No description provided for @verseMenuLookupDictionary.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar en Diccionario'**
+  String get verseMenuLookupDictionary;
+
+  /// No description provided for @verseMenuLookupWordDictionary.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar \"{word}\" en Diccionario'**
+  String verseMenuLookupWordDictionary(String word);
+
+  /// No description provided for @verseMenuRemoveFavorite.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar de favoritos'**
+  String get verseMenuRemoveFavorite;
+
+  /// No description provided for @verseMenuAddFavorite.
+  ///
+  /// In es, this message translates to:
+  /// **'Agregar a favoritos'**
+  String get verseMenuAddFavorite;
+
+  /// No description provided for @verseMenuClearHighlight.
+  ///
+  /// In es, this message translates to:
+  /// **'Quitar resaltado'**
+  String get verseMenuClearHighlight;
+
+  /// No description provided for @verseMenuHighlightWithCategory.
+  ///
+  /// In es, this message translates to:
+  /// **'Resaltar con categoría'**
+  String get verseMenuHighlightWithCategory;
+
+  /// No description provided for @verseMenuOpenCommentary.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir versículo en Comentario'**
+  String get verseMenuOpenCommentary;
+
+  /// No description provided for @verseMenuOpenOtherVersion.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en otra versión'**
+  String get verseMenuOpenOtherVersion;
+
+  /// No description provided for @verseMenuCreateLinkedNote.
+  ///
+  /// In es, this message translates to:
+  /// **'Crear nota vinculada a este versículo'**
+  String get verseMenuCreateLinkedNote;
+
+  /// No description provided for @verseMenuCopyVerseText.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar texto del versículo'**
+  String get verseMenuCopyVerseText;
+
+  /// No description provided for @bibleLoadingModules.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando módulos bíblicos...'**
+  String get bibleLoadingModules;
+
+  /// No description provided for @bibleLoadModulesError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los módulos bíblicos'**
+  String get bibleLoadModulesError;
+
+  /// No description provided for @bibleLoadingChapter.
+  ///
+  /// In es, this message translates to:
+  /// **'Cargando capítulo...'**
+  String get bibleLoadingChapter;
+
+  /// No description provided for @bibleLoadChapterError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo cargar el capítulo'**
+  String get bibleLoadChapterError;
+
+  /// No description provided for @bibleLoadBooksError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los libros del módulo'**
+  String get bibleLoadBooksError;
+
+  /// No description provided for @biblePreviousChapter.
+  ///
+  /// In es, this message translates to:
+  /// **'Capítulo anterior'**
+  String get biblePreviousChapter;
+
+  /// No description provided for @bibleNextChapter.
+  ///
+  /// In es, this message translates to:
+  /// **'Capítulo siguiente'**
+  String get bibleNextChapter;
+
+  /// No description provided for @bibleEmptyModulesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay módulos bíblicos instalados'**
+  String get bibleEmptyModulesTitle;
+
+  /// No description provided for @bibleEmptyModulesSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Importá un archivo .SQLite3 para comenzar tu lectura bíblica.'**
+  String get bibleEmptyModulesSubtitle;
+
+  /// No description provided for @bibleImportingModule.
+  ///
+  /// In es, this message translates to:
+  /// **'Importando módulo...'**
+  String get bibleImportingModule;
+
+  /// No description provided for @bibleImportSqliteAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar archivo .SQLite3'**
+  String get bibleImportSqliteAction;
+
+  /// No description provided for @bibleEmptyChapterNotice.
+  ///
+  /// In es, this message translates to:
+  /// **'Este capítulo no contiene versículos en el módulo seleccionado.'**
+  String get bibleEmptyChapterNotice;
+
+  /// No description provided for @dictionaryImportDialogTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar diccionario (.dictionary.SQLite3)'**
+  String get dictionaryImportDialogTitle;
+
+  /// No description provided for @dictionaryImportedSuccess.
+  ///
+  /// In es, this message translates to:
+  /// **'Diccionario \"{name}\" importado.'**
+  String dictionaryImportedSuccess(String name);
+
+  /// No description provided for @dictionaryImportError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo importar el módulo de diccionario.'**
+  String get dictionaryImportError;
+
+  /// No description provided for @dictionaryDefinitionCopied.
+  ///
+  /// In es, this message translates to:
+  /// **'Definición copiada: {topic}'**
+  String dictionaryDefinitionCopied(String topic);
+
+  /// No description provided for @dictionaryLoadModulesError.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudieron cargar los diccionarios.'**
+  String get dictionaryLoadModulesError;
+
+  /// No description provided for @dictionaryQueryError.
+  ///
+  /// In es, this message translates to:
+  /// **'Error al consultar el diccionario.'**
+  String get dictionaryQueryError;
+
+  /// No description provided for @dictionaryCopyDefinitionTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar definición'**
+  String get dictionaryCopyDefinitionTooltip;
+
+  /// No description provided for @searchOpenInDictionary.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir en Diccionario'**
+  String get searchOpenInDictionary;
+
+  /// No description provided for @searchOpenResult.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir resultado'**
+  String get searchOpenResult;
+
+  /// No description provided for @searchCopyTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Copiar título'**
+  String get searchCopyTitle;
+
+  /// No description provided for @searchSearchingFts.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscando en índice FTS5...'**
+  String get searchSearchingFts;
+
+  /// No description provided for @searchErrorFallback.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo completar la búsqueda.'**
+  String get searchErrorFallback;
+
+  /// No description provided for @searchNoMatches.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin coincidencias para \"{query}\".'**
+  String searchNoMatches(String query);
+
+  /// No description provided for @searchNoExtraTextMatches.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin coincidencias adicionales de texto para \"{query}\".'**
+  String searchNoExtraTextMatches(String query);
 }
 
 class _AppLocalizationsDelegate

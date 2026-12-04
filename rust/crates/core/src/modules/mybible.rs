@@ -188,7 +188,7 @@ pub fn detect_mybible_type(conn: &Connection) -> CoreResult<MyBibleModuleType> {
         Ok(MyBibleModuleType::Dictionary)
     } else {
         Err(CoreError::InvalidModule(
-            "El archivo SQLite no contiene un esquema MyBible reconocible (se esperaba tabla 'verses', 'commentaries' o 'dictionary')".to_string(),
+            "El archivo SQLite no contiene un esquema .SQLite3 reconocible (se esperaba tabla 'verses', 'commentaries' o 'dictionary')".to_string(),
         ))
     }
 }
@@ -203,7 +203,7 @@ pub fn read_mybible_info(conn: &Connection) -> CoreResult<MyBibleInfo> {
     let mut stmt = conn
         .prepare("SELECT name, value FROM info")
         .map_err(|err| {
-            CoreError::InvalidModule(format!("Tabla 'info' inválida en módulo MyBible: {err}"))
+            CoreError::InvalidModule(format!("Tabla 'info' inválida en módulo .SQLite3: {err}"))
         })?;
 
     let rows = stmt
@@ -213,7 +213,7 @@ pub fn read_mybible_info(conn: &Connection) -> CoreResult<MyBibleInfo> {
             Ok((name, value))
         })
         .map_err(|err| {
-            CoreError::InvalidModule(format!("Error al leer tabla 'info' de MyBible: {err}"))
+            CoreError::InvalidModule(format!("Error al leer tabla 'info' de módulo .SQLite3: {err}"))
         })?;
 
     let mut raw = HashMap::new();

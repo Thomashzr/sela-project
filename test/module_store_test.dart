@@ -669,7 +669,7 @@ void main() {
             ),
             ModuleSourceDto(
               id: 'public_tkju_mybible',
-              name: 'TKJU — Timeless King James Update (MyBible)',
+              name: 'TKJU — Timeless King James Update',
               url: 'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
               sourceFormat: 'mybible_registry',
               enabled: true,
@@ -723,7 +723,7 @@ void main() {
         expect(find.text('Reina-Valera 1909 (eBible)'), findsOneWidget);
         expect(find.text('Timeless King James Update'), findsOneWidget);
         expect(find.text('SBL Greek New Testament'), findsOneWidget);
-        expect(find.text('eBible -> MyBible'), findsNWidgets(2));
+        expect(find.text('eBible -> .SQLite3'), findsNWidgets(2));
         expect(
           find.descendant(
             of: find.byKey(
@@ -803,7 +803,7 @@ void main() {
           ),
           const ModuleSourceDto(
             id: 'public_tkju_mybible',
-            name: 'TKJU — Timeless King James Update (MyBible)',
+            name: 'TKJU — Timeless King James Update',
             url: 'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
             sourceFormat: 'mybible_registry',
             enabled: true,
@@ -877,9 +877,7 @@ void main() {
           find.byKey(const ValueKey('module_store_source_filter_dropdown')),
         );
         await tester.pumpAndSettle();
-        await tester.tap(
-          find.text('TKJU — Timeless King James Update (MyBible)').last,
-        );
+        await tester.tap(find.text('TKJU — Timeless King James Update').last);
         await tester.pumpAndSettle();
 
         expect(
@@ -929,14 +927,14 @@ void main() {
           ),
           const ModuleSourceDto(
             id: 'public_tkju_mybible',
-            name: 'TKJU — Timeless King James Update (MyBible)',
+            name: 'TKJU — Timeless King James Update',
             url: 'https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json',
             sourceFormat: 'mybible_registry',
             enabled: true,
           ),
           const ModuleSourceDto(
             id: 'public_pearl_mybible',
-            name: 'Pearl Bible NT (MyBible)',
+            name: 'Pearl Bible NT',
             url: 'https://pearl-bible.com/mybible/registry.json',
             sourceFormat: 'mybible_registry',
             enabled: true,
@@ -1002,11 +1000,8 @@ void main() {
           find.text('eBible.org — Biblias Abiertas y Dominio Público'),
           findsOneWidget,
         );
-        expect(
-          find.text('TKJU — Timeless King James Update (MyBible)'),
-          findsOneWidget,
-        );
-        expect(find.text('Pearl Bible NT (MyBible)'), findsOneWidget);
+        expect(find.text('TKJU — Timeless King James Update'), findsOneWidget);
+        expect(find.text('Pearl Bible NT'), findsOneWidget);
         expect(find.text('Precargado'), findsNWidgets(3));
         expect(
           find.byKey(

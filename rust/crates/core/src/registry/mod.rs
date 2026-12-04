@@ -21,7 +21,8 @@ pub use manifest::{
 pub use sources::{
     add_module_source, add_module_source_in_conn, ensure_default_module_source,
     get_module_source_by_id_in_conn, list_module_sources, list_module_sources_in_conn,
-    remove_module_source, remove_module_source_in_conn, touch_module_source_synced,
+    normalize_legacy_default_source_names, remove_module_source, remove_module_source_in_conn,
+    touch_module_source_synced,
 };
 
 /// Definición estática de un repositorio público precargado (100% libre / dominio público).
@@ -61,13 +62,13 @@ pub const DEFAULT_PUBLIC_SOURCES: &[DefaultPublicSource] = &[
     },
     DefaultPublicSource {
         id: "public_tkju_mybible",
-        name: "TKJU — Timeless King James Update (MyBible)",
+        name: "TKJU — Timeless King James Update",
         url: "https://tkjubible.com/wp-content/uploads/TKJUmyBible.registry.json",
         source_format: "mybible_registry",
     },
     DefaultPublicSource {
         id: "public_pearl_mybible",
-        name: "Pearl Bible NT (MyBible)",
+        name: "Pearl Bible NT",
         url: "https://pearl-bible.com/mybible/registry.json",
         source_format: "mybible_registry",
     },

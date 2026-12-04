@@ -13,6 +13,7 @@ import '../../features/commentary/providers/commentary_providers.dart'
     show commentaryModulesProvider, parseBibleRefUriRange;
 import '../../features/settings/providers/settings_provider.dart';
 import '../../features/workspace/providers/workspace_providers.dart';
+import '../../l10n/l10n.dart';
 import '../../src/rust/api/bible.dart' show ModuleSummary, VerseDto;
 import '../utils/bible_reference_detector.dart';
 
@@ -342,7 +343,10 @@ Future<void> copyBibleReferenceToClipboard(
   if (!context.mounted) {
     return;
   }
-  showSelaSnackBar(context, message: 'Referencia copiada: $referenceLabel');
+  showSelaSnackBar(
+    context,
+    message: context.l10n.contextMenuReferenceCopied(referenceLabel),
+  );
 }
 
 /// Copia el texto de un versículo (o pasaje) desde el módulo bíblico activo o texto precargado.
@@ -356,6 +360,7 @@ Future<void> copyBibleVerseToClipboard(
   required String referenceLabel,
   String? preloadedVerseText,
 }) async {
+  final l10n = context.l10n;
   final preloaded = preloadedVerseText?.trim();
   if (preloaded != null && preloaded.isNotEmpty) {
     final text = '$preloaded — $referenceLabel';
@@ -363,7 +368,10 @@ Future<void> copyBibleVerseToClipboard(
     if (!context.mounted) {
       return;
     }
-    showSelaSnackBar(context, message: 'Versículo copiado: $referenceLabel');
+    showSelaSnackBar(
+      context,
+      message: l10n.contextMenuVerseCopied(referenceLabel),
+    );
     return;
   }
 
@@ -382,7 +390,7 @@ Future<void> copyBibleVerseToClipboard(
     }
     showSelaSnackBar(
       context,
-      message: 'No hay módulos bíblicos instalados para copiar el versículo.',
+      message: l10n.contextMenuNoBibleModulesToCopy,
       isError: true,
     );
     return;
@@ -413,7 +421,7 @@ Future<void> copyBibleVerseToClipboard(
       context,
       message: formatBridgeErrorMessage(
         error,
-        fallback: 'No se pudo obtener el texto del versículo.',
+        fallback: l10n.contextMenuFetchVerseError,
       ),
       isError: true,
     );
@@ -439,7 +447,10 @@ Future<void> copyBibleVerseToClipboard(
     }
     showSelaSnackBar(
       context,
-      message: 'No se encontró texto para $referenceLabel en ${activeModule.shortName}.',
+      message: l10n.contextMenuVerseNotFoundInModule(
+        referenceLabel,
+        activeModule.shortName,
+      ),
       isError: true,
     );
     return;
@@ -454,23 +465,27 @@ Future<void> copyBibleVerseToClipboard(
   if (!context.mounted) {
     return;
   }
-  showSelaSnackBar(context, message: 'Versículo copiado: $referenceLabel');
+  showSelaSnackBar(
+    context,
+    message: l10n.contextMenuVerseCopied(referenceLabel),
+  );
 }
 
 /// Construye las entradas de submenú para abrir en un nuevo panel de Biblia.
 Widget buildOpenInNewBiblePanelSubmenu({
+  required AppLocalizations l10n,
   required List<ModuleSummary> bibleModules,
   required ValueChanged<ModuleSummary> onSelectBible,
-  String label = 'Abrir en un nuevo panel de Biblia',
+  String? label,
 }) {
   return SubmenuButton(
     key: const ValueKey('context_menu_open_new_bible_submenu'),
     leadingIcon: const Icon(Icons.vertical_split_outlined, size: 17),
     menuChildren: bibleModules.isEmpty
-        ? const [
+        ? [
             MenuItemButton(
               onPressed: null,
-              child: Text('Sin versiones bíblicas instaladas'),
+              child: Text(l10n.contextMenuNoBibleModules),
             ),
           ]
         : [
@@ -482,24 +497,25 @@ Widget buildOpenInNewBiblePanelSubmenu({
                 child: Text('${module.shortName} · ${module.title}'),
               ),
           ],
-    child: Text(label),
+    child: Text(label ?? l10n.contextMenuOpenNewBible),
   );
 }
 
 /// Construye las entradas de submenú para abrir en Comentario (CBA, EGW, etc.).
 Widget buildOpenInCommentarySubmenu({
+  required AppLocalizations l10n,
   required List<ModuleSummary> commentaryModules,
   required ValueChanged<String?> onSelectCommentary,
-  String label = 'Abrir en Comentario',
+  String? label,
 }) {
   return SubmenuButton(
     key: const ValueKey('context_menu_open_commentary_submenu'),
     leadingIcon: const Icon(Icons.comment_outlined, size: 17),
     menuChildren: commentaryModules.isEmpty
-        ? const [
+        ? [
             MenuItemButton(
               onPressed: null,
-              child: Text('Sin comentarios instalados'),
+              child: Text(l10n.contextMenuNoCommentaries),
             ),
           ]
         : [
@@ -507,7 +523,7 @@ Widget buildOpenInCommentarySubmenu({
               key: const ValueKey('context_menu_commentary_all'),
               leadingIcon: const Icon(Icons.layers_outlined, size: 16),
               onPressed: () => onSelectCommentary(null),
-              child: const Text('Todos los comentarios'),
+              child: Text(l10n.contextMenuAllCommentaries),
             ),
             const Divider(height: 1),
             for (final module in commentaryModules)
@@ -518,7 +534,7 @@ Widget buildOpenInCommentarySubmenu({
                 child: Text('${module.shortName} · ${module.title}'),
               ),
           ],
-    child: Text(label),
+    child: Text(label ?? l10n.contextMenuOpenCommentary),
   );
 }
 
@@ -562,6 +578,7 @@ Future<void> showBibleLinkContextMenu({
   if (!context.mounted) {
     return;
   }
+  final l10n = context.l10n;
 
   showSelaContextMenu(
     context: context,
@@ -584,9 +601,10 @@ Future<void> showBibleLinkContextMenu({
           );
           onAfterNavigate?.call();
         },
-        child: const Text('Abrir en este Link Set'),
+        child: Text(l10n.contextMenuOpenInThisLinkSet),
       ),
       buildOpenInNewBiblePanelSubmenu(
+        l10n: l10n,
         bibleModules: bibleModules,
         onSelectBible: (module) {
           openBibleRefInNewPanel(
@@ -602,6 +620,7 @@ Future<void> showBibleLinkContextMenu({
         },
       ),
       buildOpenInCommentarySubmenu(
+        l10n: l10n,
         commentaryModules: commentaryModules,
         onSelectCommentary: (commentaryModuleId) {
           openBibleRefInCommentary(
@@ -634,7 +653,7 @@ Future<void> showBibleLinkContextMenu({
             preloadedVerseText: preloadedVerseText,
           ),
         ),
-        child: const Text('Copiar versículo'),
+        child: Text(l10n.contextMenuCopyVerse),
       ),
       MenuItemButton(
         key: const ValueKey('bible_link_menu_copy_reference'),
@@ -645,7 +664,7 @@ Future<void> showBibleLinkContextMenu({
             referenceLabel: referenceLabel,
           ),
         ),
-        child: const Text('Copiar referencia'),
+        child: Text(l10n.contextMenuCopyReference),
       ),
     ],
   );
@@ -669,8 +688,11 @@ Future<List<ModuleSummary>> _resolveModules(
 }
 
 /// Callback para manejar click derecho sobre un enlace `<a href="bible://...">` o `strong://` en `HtmlWidget`.
-typedef HtmlBibleLinkSecondaryTapFn =
-    void Function(String url, Offset globalPosition, String? displayLabel);
+typedef HtmlBibleLinkSecondaryTapFn = void Function(
+  String url,
+  Offset globalPosition,
+  String? displayLabel,
+);
 
 /// Evita que `SelectionArea` abra su barra nativa de "Copiar / Seleccionar todo"
 /// encima de un menú contextual personalizado de Sela al hacer clic derecho.

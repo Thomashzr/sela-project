@@ -7,7 +7,7 @@ import 'package:material_ui/material_ui.dart';
 import 'sela_html_content.dart';
 import '../../features/bible_reader/providers/bible_providers.dart';
 import '../../features/bible_reader/widgets/bible_reader_helpers.dart'
-    show bibleReadingSerifFallback;
+    show resolveReadingFontFallback, resolveReadingFontFamily;
 import '../../features/commentary/providers/commentary_providers.dart'
     show parseBibleRefUriRange;
 import '../../features/dictionary/providers/dictionary_providers.dart';
@@ -15,6 +15,7 @@ import '../../features/module_store/widgets/module_store_dialog.dart';
 import '../../features/search/widgets/command_palette_dialog.dart';
 import '../../features/settings/providers/settings_provider.dart';
 import '../../features/workspace/providers/workspace_providers.dart';
+import '../../l10n/l10n.dart';
 import '../../src/rust/api/bible.dart' show ModuleSummary;
 import '../../src/rust/api/dictionary.dart' show DictionaryEntryDto;
 import '../utils/bible_reference_detector.dart';
@@ -397,6 +398,7 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
 
   @override
   Widget build(BuildContext context) {
+    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
 
@@ -450,7 +452,9 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
                             const SizedBox(width: 8),
                             Expanded(
                               child: Text(
-                                'Diccionario · ${widget.request.normalizedQuery}',
+                                l10n.dictionaryPopoverTitle(
+                                  widget.request.normalizedQuery,
+                                ),
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
                                 style: textTheme.titleSmall?.copyWith(
@@ -470,7 +474,7 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
                                   borderRadius: BorderRadius.circular(6),
                                 ),
                                 child: Text(
-                                  'Código Strong',
+                                  l10n.dictionaryStrongCodeBadge,
                                   style: textTheme.labelSmall?.copyWith(
                                     color: colorScheme.onSecondaryContainer,
                                     fontWeight: FontWeight.w600,
@@ -521,8 +525,9 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
                               return Text(
                                 formatBridgeErrorMessage(
                                   outcome!.error!,
-                                  fallback:
-                                      'No se pudo consultar el diccionario para "${widget.request.normalizedQuery}".',
+                                  fallback: l10n.dictionaryLookupError(
+                                    widget.request.normalizedQuery,
+                                  ),
                                 ),
                                 style: textTheme.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
@@ -537,8 +542,10 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
                             if (entries.isEmpty) {
                               return Text(
                                 widget.dictionaryModules.isEmpty
-                                    ? 'No hay módulos de diccionario (.dictionary.SQLite3) instalados.'
-                                    : 'No se encontraron definiciones para "${widget.request.normalizedQuery}".',
+                                    ? l10n.dictionaryPopoverNoModules
+                                    : l10n.dictionaryPopoverNoDefinitions(
+                                        widget.request.normalizedQuery,
+                                      ),
                                 style: textTheme.bodySmall?.copyWith(
                                   color: colorScheme.onSurfaceVariant,
                                   height: 1.4,
@@ -591,7 +598,9 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
                                   'dictionary_popover_open_store_button',
                                 ),
                                 onPressed: widget.onOpenModuleStore,
-                                child: const Text('Instalar diccionario'),
+                                child: Text(
+                                  l10n.dictionaryPopoverInstallAction,
+                                ),
                               ),
                             if (widget.request.openMode ==
                                 DictionaryOpenMode.popover)
@@ -600,7 +609,9 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
                                   'dictionary_popover_open_panel_button',
                                 ),
                                 onPressed: widget.onOpenInPanel,
-                                child: const Text('Abrir en panel'),
+                                child: Text(
+                                  l10n.dictionaryPopoverOpenPanelAction,
+                                ),
                               ),
                             FilledButton.tonalIcon(
                               key: const ValueKey(
@@ -608,7 +619,9 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
                               ),
                               onPressed: widget.onSearchInPalette,
                               icon: const Icon(Icons.search, size: 15),
-                              label: const Text('Buscar en biblioteca'),
+                              label: Text(
+                                l10n.dictionaryPopoverSearchLibraryAction,
+                              ),
                             ),
                           ],
                         ),
@@ -625,7 +638,7 @@ class _DictionaryPopoverHostState extends State<_DictionaryPopoverHost> {
   }
 }
 
-class _PopoverEntryTile extends StatelessWidget {
+class _PopoverEntryTile extends ConsumerWidget {
   final DictionaryEntryDto entry;
   final bool Function(String url) onTapBibleUrl;
   final HtmlBibleLinkSecondaryTapFn onSecondaryTapBibleUrl;
@@ -639,9 +652,14 @@ class _PopoverEntryTile extends StatelessWidget {
   });
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
+    final fontFamilySetting = ref.watch(
+      settingsProvider.select((s) => s.fontFamily),
+    );
+    final resolvedFontFamily = resolveReadingFontFamily(fontFamilySetting);
+    final resolvedFontFallback = resolveReadingFontFallback(fontFamilySetting);
 
     return Container(
       padding: const EdgeInsets.all(10),
@@ -699,8 +717,8 @@ class _PopoverEntryTile extends StatelessWidget {
               onSecondaryTapBibleUrl: onSecondaryTapBibleUrl,
             ),
             textStyle: TextStyle(
-              fontFamily: 'Literata',
-              fontFamilyFallback: bibleReadingSerifFallback,
+              fontFamily: resolvedFontFamily,
+              fontFamilyFallback: resolvedFontFallback,
               fontSize: 13.5,
               height: 1.5,
               color: colorScheme.onSurface,

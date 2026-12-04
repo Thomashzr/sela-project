@@ -63,12 +63,6 @@
   "linkSetB": "Link Set B",
   "linkSetC": "Link Set C",
   "backToStudy": "Volver al estudio",
-  "bookmarksPlaceholderTitle": "Favoritos y Resaltados",
-  "bookmarksPlaceholderSubtitle": "Aquí podrás explorar y filtrar tus versículos resaltados por categoría semántica, favoritos y notas rápidas.",
-  "bookmarksPlaceholderBadge": "Próximamente · Fase 8",
-  "dictionaryPlaceholderTitle": "Diccionario Bíblico y Concordancia",
-  "dictionaryPlaceholderSubtitle": "Consulta definiciones léxicas, códigos Strong y términos teológicos sin perder el contexto del estudio.",
-  "dictionaryPlaceholderBadge": "Próximamente · Fase 7",
   "settingsPlaceholderSubtitle": "Personaliza la apariencia Material Design 3, tipografía de lectura, idioma, comandos y almacenamiento.",
   "colorPresetIndigo": "Índigo",
   "colorPresetSage": "Salvia",
@@ -122,7 +116,7 @@
   "shortcutSearchLabel": "Abrir búsqueda y salto rápido",
   "shortcutSplitBibleLabel": "Agregar panel de Biblia paralela",
   "shortcutPulpitLabel": "Alternar Modo Púlpito",
-  "shortcutExitPulpitLabel": "Salir del Modo Púlpito / cerrar diálogo",
+  "shortcutExitPulpitLabel": "Salir del Modo Púlpito, cerrar diálogo o deseleccionar versículo",
   "shortcutFontSizeLabel": "Aumentar o reducir tamaño de fuente",
   "shortcutFontResetLabel": "Restablecer tamaño de fuente",
   "slashBibleLabel": "Inserta el pasaje bíblico citado",
@@ -142,8 +136,6 @@
       }
     }
   },
-  "settingsOpenFolderAction": "Abrir carpeta",
-  "settingsResetDefaultsAction": "Restablecer valores",
   "favoritesSubtitle": "Explora, filtra y organiza tus versículos favoritos y subrayados por categoría.",
   "favoritesFilterAll": "Todos los marcados",
   "favoritesFilterOnly": "Solo Favoritos",
@@ -254,7 +246,7 @@
   "dictionaryAllModules": "Todos los diccionarios",
   "dictionarySearchHint": "Buscar palabra o código Strong (ej. G2316, H430, Santuario)...",
   "dictionaryEmptyModulesTitle": "No hay diccionarios instalados",
-  "dictionaryEmptyModulesSubtitle": "Importá un archivo .dictionary.SQLite3 en formato MyBible o descargá uno desde el Gestor de Módulos.",
+  "dictionaryEmptyModulesSubtitle": "Importá un archivo .dictionary.SQLite3 o descargá uno desde el Gestor de Módulos.",
   "dictionaryImportAction": "Importar .dictionary.SQLite3",
   "dictionaryOpenStoreAction": "Abrir Gestor de Módulos",
   "dictionaryEmptyPrompt": "Escribí un término o código Strong, o hacé click derecho sobre una palabra en el lector bíblico.",
@@ -266,5 +258,159 @@
       }
     }
   },
-  "dictionaryOpenAsPanel": "Abrir como panel"
+  "dictionaryOpenAsPanel": "Abrir como panel",
+  "contextMenuReferenceCopied": "Referencia copiada: {ref}",
+  "@contextMenuReferenceCopied": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "contextMenuVerseCopied": "Versículo copiado: {ref}",
+  "@contextMenuVerseCopied": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "contextMenuNoBibleModulesToCopy": "No hay módulos bíblicos instalados para copiar el versículo.",
+  "contextMenuFetchVerseError": "No se pudo obtener el texto del versículo.",
+  "contextMenuVerseNotFoundInModule": "No se encontró texto para {ref} en {module}.",
+  "@contextMenuVerseNotFoundInModule": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      },
+      "module": {
+        "type": "String"
+      }
+    }
+  },
+  "contextMenuOpenNewBible": "Abrir en un nuevo panel de Biblia",
+  "contextMenuNoBibleModules": "Sin versiones bíblicas instaladas",
+  "contextMenuOpenCommentary": "Abrir en Comentario",
+  "contextMenuNoCommentaries": "Sin comentarios instalados",
+  "contextMenuAllCommentaries": "Todos los comentarios",
+  "contextMenuOpenInThisLinkSet": "Abrir en este Link Set",
+  "contextMenuCopyVerse": "Copiar versículo",
+  "contextMenuCopyReference": "Copiar referencia",
+  "dictionaryPopoverTitle": "Diccionario · {query}",
+  "@dictionaryPopoverTitle": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryStrongCodeBadge": "Código Strong",
+  "dictionaryLookupError": "No se pudo consultar el diccionario para \"{query}\".",
+  "@dictionaryLookupError": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryPopoverNoModules": "No hay módulos de diccionario (.dictionary.SQLite3) instalados.",
+  "dictionaryPopoverNoDefinitions": "No se encontraron definiciones para \"{query}\".",
+  "@dictionaryPopoverNoDefinitions": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryPopoverInstallAction": "Instalar diccionario",
+  "dictionaryPopoverOpenPanelAction": "Abrir en panel",
+  "dictionaryPopoverSearchLibraryAction": "Buscar en biblioteca",
+  "bibleVerseTextCopied": "Texto copiado: {ref}",
+  "@bibleVerseTextCopied": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "bibleLinkedNoteCreated": "Nota creada y vinculada a {ref}.",
+  "@bibleLinkedNoteCreated": {
+    "placeholders": {
+      "ref": {
+        "type": "String"
+      }
+    }
+  },
+  "bibleLinkedNoteError": "No se pudo crear la nota vinculada.",
+  "verseMenuLookupDictionary": "Buscar en Diccionario",
+  "verseMenuLookupWordDictionary": "Buscar \"{word}\" en Diccionario",
+  "@verseMenuLookupWordDictionary": {
+    "placeholders": {
+      "word": {
+        "type": "String"
+      }
+    }
+  },
+  "verseMenuRemoveFavorite": "Quitar de favoritos",
+  "verseMenuAddFavorite": "Agregar a favoritos",
+  "verseMenuClearHighlight": "Quitar resaltado",
+  "verseMenuHighlightWithCategory": "Resaltar con categoría",
+  "verseMenuOpenCommentary": "Abrir versículo en Comentario",
+  "verseMenuOpenOtherVersion": "Abrir en otra versión",
+  "verseMenuCreateLinkedNote": "Crear nota vinculada a este versículo",
+  "verseMenuCopyVerseText": "Copiar texto del versículo",
+  "bibleLoadingModules": "Cargando módulos bíblicos...",
+  "bibleLoadModulesError": "No se pudieron cargar los módulos bíblicos",
+  "bibleLoadingChapter": "Cargando capítulo...",
+  "bibleLoadChapterError": "No se pudo cargar el capítulo",
+  "bibleLoadBooksError": "No se pudieron cargar los libros del módulo",
+  "biblePreviousChapter": "Capítulo anterior",
+  "bibleNextChapter": "Capítulo siguiente",
+  "bibleEmptyModulesTitle": "No hay módulos bíblicos instalados",
+  "bibleEmptyModulesSubtitle": "Importá un archivo .SQLite3 para comenzar tu lectura bíblica.",
+  "bibleImportingModule": "Importando módulo...",
+  "bibleImportSqliteAction": "Importar archivo .SQLite3",
+  "bibleEmptyChapterNotice": "Este capítulo no contiene versículos en el módulo seleccionado.",
+  "dictionaryImportDialogTitle": "Importar diccionario (.dictionary.SQLite3)",
+  "dictionaryImportedSuccess": "Diccionario \"{name}\" importado.",
+  "@dictionaryImportedSuccess": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryImportError": "No se pudo importar el módulo de diccionario.",
+  "dictionaryDefinitionCopied": "Definición copiada: {topic}",
+  "@dictionaryDefinitionCopied": {
+    "placeholders": {
+      "topic": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryLoadModulesError": "No se pudieron cargar los diccionarios.",
+  "dictionaryQueryError": "Error al consultar el diccionario.",
+  "dictionaryCopyDefinitionTooltip": "Copiar definición",
+  "searchOpenInDictionary": "Abrir en Diccionario",
+  "searchOpenResult": "Abrir resultado",
+  "searchCopyTitle": "Copiar título",
+  "searchSearchingFts": "Buscando en índice FTS5...",
+  "searchErrorFallback": "No se pudo completar la búsqueda.",
+  "searchNoMatches": "Sin coincidencias para \"{query}\".",
+  "@searchNoMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "searchNoExtraTextMatches": "Sin coincidencias adicionales de texto para \"{query}\".",
+  "@searchNoExtraTextMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  }
 }

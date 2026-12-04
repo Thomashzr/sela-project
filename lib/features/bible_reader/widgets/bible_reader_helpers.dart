@@ -16,6 +16,18 @@ const List<String> bibleReadingSerifFallback = <String>[
   'serif',
 ];
 
+/// Resuelve `fontFamily` efectivo desde la preferencia guardada en ajustes.
+String? resolveReadingFontFamily(String fontFamilySetting) {
+  return fontFamilySetting == 'System' ? null : fontFamilySetting;
+}
+
+/// Resuelve `fontFamilyFallback` efectivo según la familia elegida.
+List<String>? resolveReadingFontFallback(String fontFamilySetting) {
+  return (fontFamilySetting == 'System' || fontFamilySetting == 'Inter')
+      ? null
+      : bibleReadingSerifFallback;
+}
+
 /// Indica si el foco primario actual pertenece a un campo de texto editable.
 bool isTextInputFocused() {
   final focusedContext = FocusManager.instance.primaryFocus?.context;

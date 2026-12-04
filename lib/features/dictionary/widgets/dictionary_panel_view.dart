@@ -14,10 +14,11 @@ import '../../../src/rust/api/dictionary.dart' show DictionaryEntryDto;
 import '../../bible_reader/providers/bible_providers.dart'
     show formatBridgeErrorMessage, readingFontSizeProvider;
 import '../../bible_reader/widgets/bible_reader_helpers.dart'
-    show bibleReadingSerifFallback, showSelaSnackBar;
+    show resolveReadingFontFallback, resolveReadingFontFamily, showSelaSnackBar;
 import '../../commentary/providers/commentary_providers.dart'
     show parseBibleRefUriRange;
 import '../../module_store/widgets/module_store_dialog.dart';
+import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/dictionary_providers.dart';
 
@@ -79,7 +80,7 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
       path = await widget.onPickDictionaryFile!();
     } else {
       final result = await FilePicker.platform.pickFiles(
-        dialogTitle: 'Importar diccionario MyBible (.dictionary.SQLite3)',
+        dialogTitle: context.l10n.dictionaryImportDialogTitle,
         type: FileType.custom,
         allowedExtensions: const ['sqlite3', 'SQLite3', 'db', 'sqlite'],
       );
@@ -100,7 +101,7 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
       if (imported != null) {
         showSelaSnackBar(
           context,
-          message: 'Diccionario "${imported.shortName}" importado.',
+          message: context.l10n.dictionaryImportedSuccess(imported.shortName),
         );
       }
     } catch (error) {
@@ -111,7 +112,7 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
         context,
         message: formatBridgeErrorMessage(
           error,
-          fallback: 'No se pudo importar el módulo de diccionario.',
+          fallback: context.l10n.dictionaryImportError,
         ),
         isError: true,
       );
@@ -134,7 +135,10 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
     if (!mounted) {
       return;
     }
-    showSelaSnackBar(context, message: 'Definición copiada: ${entry.topic}');
+    showSelaSnackBar(
+      context,
+      message: context.l10n.dictionaryDefinitionCopied(entry.topic),
+    );
   }
 
   @override
@@ -278,7 +282,7 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
               Text(
                 formatBridgeErrorMessage(
                   modulesAsync.error!,
-                  fallback: 'No se pudieron cargar los diccionarios.',
+                  fallback: l10n.dictionaryLoadModulesError,
                 ),
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
@@ -399,7 +403,7 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
               Text(
                 formatBridgeErrorMessage(
                   entriesAsync.error!,
-                  fallback: 'Error al consultar el diccionario.',
+                  fallback: l10n.dictionaryQueryError,
                 ),
                 textAlign: TextAlign.center,
                 style: textTheme.bodyMedium?.copyWith(color: colorScheme.error),
@@ -462,6 +466,11 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
 
     final readingFontSize = ref.watch(readingFontSizeProvider);
     final bodyFontSize = (readingFontSize - 2).clamp(13.0, 20.0);
+    final fontFamilySetting = ref.watch(
+      settingsProvider.select((s) => s.fontFamily),
+    );
+    final resolvedFontFamily = resolveReadingFontFamily(fontFamilySetting);
+    final resolvedFontFallback = resolveReadingFontFallback(fontFamilySetting);
 
     return SelectionArea(
       contextMenuBuilder: _selectionContextGuard.buildContextMenu,
@@ -477,6 +486,8 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
             ),
             entry: entry,
             bodyFontSize: bodyFontSize,
+            fontFamily: resolvedFontFamily,
+            fontFamilyFallback: resolvedFontFallback,
             onCopy: () => unawaited(_copyEntry(entry)),
             onTapBibleUrl: (url) {
               final parsed = parseBibleRefUriRange(url);
@@ -492,6 +503,7 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
                 sourceLinkSetId: widget.linkSetId,
                 panelId: widget.panelId,
               );
+              widget.onBackToStudy?.call();
               return true;
             },
             onTapStrongOrDictUrl: (url) {
@@ -518,6 +530,7 @@ class _DictionaryPanelViewState extends ConsumerState<DictionaryPanelView> {
                   sourceLinkSetId: widget.linkSetId,
                   panelId: widget.panelId,
                   displayLabel: displayLabel,
+                  onAfterNavigate: widget.onBackToStudy,
                 ),
               );
             },
@@ -780,6 +793,8 @@ class _DictionarySearchControls extends StatelessWidget {
 class _DictionaryEntryCard extends StatelessWidget {
   final DictionaryEntryDto entry;
   final double bodyFontSize;
+  final String? fontFamily;
+  final List<String>? fontFamilyFallback;
   final VoidCallback onCopy;
   final bool Function(String url) onTapBibleUrl;
   final bool Function(String url) onTapStrongOrDictUrl;
@@ -789,6 +804,8 @@ class _DictionaryEntryCard extends StatelessWidget {
     super.key,
     required this.entry,
     required this.bodyFontSize,
+    required this.fontFamily,
+    required this.fontFamilyFallback,
     required this.onCopy,
     required this.onTapBibleUrl,
     required this.onTapStrongOrDictUrl,
@@ -845,7 +862,7 @@ class _DictionaryEntryCard extends StatelessWidget {
                   key: ValueKey(
                     'dictionary_copy_entry_${entry.moduleId}_${entry.topic}',
                   ),
-                  tooltip: 'Copiar definición',
+                  tooltip: context.l10n.dictionaryCopyDefinitionTooltip,
                   onPressed: onCopy,
                   visualDensity: VisualDensity.compact,
                   iconSize: 16,
@@ -866,8 +883,8 @@ class _DictionaryEntryCard extends StatelessWidget {
               onSecondaryTapBibleUrl: onSecondaryTapBibleUrl,
             ),
             textStyle: TextStyle(
-              fontFamily: 'Literata',
-              fontFamilyFallback: bibleReadingSerifFallback,
+              fontFamily: fontFamily,
+              fontFamilyFallback: fontFamilyFallback,
               fontSize: bodyFontSize,
               height: 1.6,
               color: colorScheme.onSurface,

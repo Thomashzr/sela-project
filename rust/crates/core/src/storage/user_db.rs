@@ -8,7 +8,7 @@ use tracing::debug;
 use crate::error::{CoreError, CoreResult};
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
-pub const CURRENT_SCHEMA_VERSION: i32 = 10;
+pub const CURRENT_SCHEMA_VERSION: i32 = 11;
 
 const PRAGMAS_SQL: &str = r#"
 PRAGMA journal_mode = WAL;
@@ -361,6 +361,14 @@ pub fn migrate_user_db(conn: &mut Connection) -> CoreResult<()> {
     if current_version < 10 {
         migrate_to_v10(conn)?;
         debug!("Migración v10 aplicada en user_data.sqlite3 (highlight_categories y favorite_verses)");
+    }
+
+    if current_version < 11 {
+        let tx = conn.transaction()?;
+        crate::registry::normalize_legacy_default_source_names(&tx)?;
+        tx.execute_batch("PRAGMA user_version = 11;")?;
+        tx.commit()?;
+        debug!("Migración v11 aplicada en user_data.sqlite3 (normalización nombres fuentes públicas)");
     }
 
     Ok(())
@@ -1578,5 +1586,64 @@ mod tests {
             .query_row("SELECT count(*) FROM highlights", [], |r| r.get(0))
             .unwrap();
         assert_eq!(count_after, 3);
+    }
+
+    #[test]
+    fn migrate_from_v10_normalizes_legacy_public_source_names() {
+        let mut conn = open_in_memory_user_db().unwrap();
+
+        // Simular una base existente en v10 con los nombres legados previos a v1.1.0
+        // y una fuente personalizada del usuario que no debe alterarse.
+        conn.execute(
+            "UPDATE module_sources SET name = 'TKJU — Timeless King James Update (MyBible)' WHERE id = 'public_tkju_mybible'",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "UPDATE module_sources SET name = 'Pearl Bible NT (MyBible)' WHERE id = 'public_pearl_mybible'",
+            [],
+        )
+        .unwrap();
+        conn.execute(
+            "INSERT INTO module_sources (id, name, url, source_format, enabled) VALUES ('custom_user_src', 'Mi Fuente (MyBible)', 'https://example.org/registry.json', 'mybible_registry', 1)",
+            [],
+        )
+        .unwrap();
+        conn.execute_batch("PRAGMA user_version = 10;").unwrap();
+
+        migrate_user_db(&mut conn).unwrap();
+
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, CURRENT_SCHEMA_VERSION);
+        assert_eq!(version, 11);
+
+        let tkju_name: String = conn
+            .query_row(
+                "SELECT name FROM module_sources WHERE id = 'public_tkju_mybible'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(tkju_name, "TKJU — Timeless King James Update");
+
+        let pearl_name: String = conn
+            .query_row(
+                "SELECT name FROM module_sources WHERE id = 'public_pearl_mybible'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(pearl_name, "Pearl Bible NT");
+
+        let custom_name: String = conn
+            .query_row(
+                "SELECT name FROM module_sources WHERE id = 'custom_user_src'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(custom_name, "Mi Fuente (MyBible)");
     }
 }

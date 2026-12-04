@@ -121,7 +121,7 @@ pub async fn import_module(
     tokio::task::spawn_blocking(move || {
         let source_path = PathBuf::from(source_file_path);
         let summary = sela_core::import_module(&state, &source_path, &module_type)
-            .context("Error al importar módulo MyBible")?;
+            .context("Error al importar módulo .SQLite3")?;
         Ok(ModuleSummary::from(summary))
     })
     .await

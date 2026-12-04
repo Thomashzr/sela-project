@@ -169,26 +169,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String get backToStudy => 'Volver al estudio';
 
   @override
-  String get bookmarksPlaceholderTitle => 'Favoritos y Resaltados';
-
-  @override
-  String get bookmarksPlaceholderSubtitle =>
-      'Aquí podrás explorar y filtrar tus versículos resaltados por categoría semántica, favoritos y notas rápidas.';
-
-  @override
-  String get bookmarksPlaceholderBadge => 'Próximamente · Fase 8';
-
-  @override
-  String get dictionaryPlaceholderTitle => 'Diccionario Bíblico y Concordancia';
-
-  @override
-  String get dictionaryPlaceholderSubtitle =>
-      'Consulta definiciones léxicas, códigos Strong y términos teológicos sin perder el contexto del estudio.';
-
-  @override
-  String get dictionaryPlaceholderBadge => 'Próximamente · Fase 7';
-
-  @override
   String get settingsPlaceholderSubtitle =>
       'Personaliza la apariencia Material Design 3, tipografía de lectura, idioma, comandos y almacenamiento.';
 
@@ -338,7 +318,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get shortcutExitPulpitLabel =>
-      'Salir del Modo Púlpito / cerrar diálogo';
+      'Salir del Modo Púlpito, cerrar diálogo o deseleccionar versículo';
 
   @override
   String get shortcutFontSizeLabel => 'Aumentar o reducir tamaño de fuente';
@@ -377,12 +357,6 @@ class AppLocalizationsEs extends AppLocalizations {
   String settingsAutosaveMsOption(int ms) {
     return '$ms ms';
   }
-
-  @override
-  String get settingsOpenFolderAction => 'Abrir carpeta';
-
-  @override
-  String get settingsResetDefaultsAction => 'Restablecer valores';
 
   @override
   String get favoritesSubtitle =>
@@ -616,7 +590,7 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dictionaryEmptyModulesSubtitle =>
-      'Importá un archivo .dictionary.SQLite3 en formato MyBible o descargá uno desde el Gestor de Módulos.';
+      'Importá un archivo .dictionary.SQLite3 o descargá uno desde el Gestor de Módulos.';
 
   @override
   String get dictionaryImportAction => 'Importar .dictionary.SQLite3';
@@ -635,4 +609,221 @@ class AppLocalizationsEs extends AppLocalizations {
 
   @override
   String get dictionaryOpenAsPanel => 'Abrir como panel';
+
+  @override
+  String contextMenuReferenceCopied(String ref) {
+    return 'Referencia copiada: $ref';
+  }
+
+  @override
+  String contextMenuVerseCopied(String ref) {
+    return 'Versículo copiado: $ref';
+  }
+
+  @override
+  String get contextMenuNoBibleModulesToCopy =>
+      'No hay módulos bíblicos instalados para copiar el versículo.';
+
+  @override
+  String get contextMenuFetchVerseError =>
+      'No se pudo obtener el texto del versículo.';
+
+  @override
+  String contextMenuVerseNotFoundInModule(String ref, String module) {
+    return 'No se encontró texto para $ref en $module.';
+  }
+
+  @override
+  String get contextMenuOpenNewBible => 'Abrir en un nuevo panel de Biblia';
+
+  @override
+  String get contextMenuNoBibleModules => 'Sin versiones bíblicas instaladas';
+
+  @override
+  String get contextMenuOpenCommentary => 'Abrir en Comentario';
+
+  @override
+  String get contextMenuNoCommentaries => 'Sin comentarios instalados';
+
+  @override
+  String get contextMenuAllCommentaries => 'Todos los comentarios';
+
+  @override
+  String get contextMenuOpenInThisLinkSet => 'Abrir en este Link Set';
+
+  @override
+  String get contextMenuCopyVerse => 'Copiar versículo';
+
+  @override
+  String get contextMenuCopyReference => 'Copiar referencia';
+
+  @override
+  String dictionaryPopoverTitle(String query) {
+    return 'Diccionario · $query';
+  }
+
+  @override
+  String get dictionaryStrongCodeBadge => 'Código Strong';
+
+  @override
+  String dictionaryLookupError(String query) {
+    return 'No se pudo consultar el diccionario para \"$query\".';
+  }
+
+  @override
+  String get dictionaryPopoverNoModules =>
+      'No hay módulos de diccionario (.dictionary.SQLite3) instalados.';
+
+  @override
+  String dictionaryPopoverNoDefinitions(String query) {
+    return 'No se encontraron definiciones para \"$query\".';
+  }
+
+  @override
+  String get dictionaryPopoverInstallAction => 'Instalar diccionario';
+
+  @override
+  String get dictionaryPopoverOpenPanelAction => 'Abrir en panel';
+
+  @override
+  String get dictionaryPopoverSearchLibraryAction => 'Buscar en biblioteca';
+
+  @override
+  String bibleVerseTextCopied(String ref) {
+    return 'Texto copiado: $ref';
+  }
+
+  @override
+  String bibleLinkedNoteCreated(String ref) {
+    return 'Nota creada y vinculada a $ref.';
+  }
+
+  @override
+  String get bibleLinkedNoteError => 'No se pudo crear la nota vinculada.';
+
+  @override
+  String get verseMenuLookupDictionary => 'Buscar en Diccionario';
+
+  @override
+  String verseMenuLookupWordDictionary(String word) {
+    return 'Buscar \"$word\" en Diccionario';
+  }
+
+  @override
+  String get verseMenuRemoveFavorite => 'Quitar de favoritos';
+
+  @override
+  String get verseMenuAddFavorite => 'Agregar a favoritos';
+
+  @override
+  String get verseMenuClearHighlight => 'Quitar resaltado';
+
+  @override
+  String get verseMenuHighlightWithCategory => 'Resaltar con categoría';
+
+  @override
+  String get verseMenuOpenCommentary => 'Abrir versículo en Comentario';
+
+  @override
+  String get verseMenuOpenOtherVersion => 'Abrir en otra versión';
+
+  @override
+  String get verseMenuCreateLinkedNote =>
+      'Crear nota vinculada a este versículo';
+
+  @override
+  String get verseMenuCopyVerseText => 'Copiar texto del versículo';
+
+  @override
+  String get bibleLoadingModules => 'Cargando módulos bíblicos...';
+
+  @override
+  String get bibleLoadModulesError =>
+      'No se pudieron cargar los módulos bíblicos';
+
+  @override
+  String get bibleLoadingChapter => 'Cargando capítulo...';
+
+  @override
+  String get bibleLoadChapterError => 'No se pudo cargar el capítulo';
+
+  @override
+  String get bibleLoadBooksError =>
+      'No se pudieron cargar los libros del módulo';
+
+  @override
+  String get biblePreviousChapter => 'Capítulo anterior';
+
+  @override
+  String get bibleNextChapter => 'Capítulo siguiente';
+
+  @override
+  String get bibleEmptyModulesTitle => 'No hay módulos bíblicos instalados';
+
+  @override
+  String get bibleEmptyModulesSubtitle =>
+      'Importá un archivo .SQLite3 para comenzar tu lectura bíblica.';
+
+  @override
+  String get bibleImportingModule => 'Importando módulo...';
+
+  @override
+  String get bibleImportSqliteAction => 'Importar archivo .SQLite3';
+
+  @override
+  String get bibleEmptyChapterNotice =>
+      'Este capítulo no contiene versículos en el módulo seleccionado.';
+
+  @override
+  String get dictionaryImportDialogTitle =>
+      'Importar diccionario (.dictionary.SQLite3)';
+
+  @override
+  String dictionaryImportedSuccess(String name) {
+    return 'Diccionario \"$name\" importado.';
+  }
+
+  @override
+  String get dictionaryImportError =>
+      'No se pudo importar el módulo de diccionario.';
+
+  @override
+  String dictionaryDefinitionCopied(String topic) {
+    return 'Definición copiada: $topic';
+  }
+
+  @override
+  String get dictionaryLoadModulesError =>
+      'No se pudieron cargar los diccionarios.';
+
+  @override
+  String get dictionaryQueryError => 'Error al consultar el diccionario.';
+
+  @override
+  String get dictionaryCopyDefinitionTooltip => 'Copiar definición';
+
+  @override
+  String get searchOpenInDictionary => 'Abrir en Diccionario';
+
+  @override
+  String get searchOpenResult => 'Abrir resultado';
+
+  @override
+  String get searchCopyTitle => 'Copiar título';
+
+  @override
+  String get searchSearchingFts => 'Buscando en índice FTS5...';
+
+  @override
+  String get searchErrorFallback => 'No se pudo completar la búsqueda.';
+
+  @override
+  String searchNoMatches(String query) {
+    return 'Sin coincidencias para \"$query\".';
+  }
+
+  @override
+  String searchNoExtraTextMatches(String query) {
+    return 'Sin coincidencias adicionales de texto para \"$query\".';
+  }
 }
