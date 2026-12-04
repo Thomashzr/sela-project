@@ -1,7 +1,10 @@
+import 'dart:async';
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/bible_link_context_menu.dart';
 import '../../../src/rust/api/study.dart'
     show HighlightCategoryDto, SavedVerseItemDto;
 import '../../bible_reader/providers/bible_providers.dart'
@@ -171,6 +174,22 @@ class _FavoritesAndHighlightsViewState
                 },
                 onRetry: () => ref.invalidate(savedVersesProvider),
                 onTapItem: _navigateToVerse,
+                onSecondaryTapItem: (item, details) {
+                  unawaited(
+                    showBibleLinkContextMenu(
+                      context: context,
+                      ref: ref,
+                      globalPosition: details.globalPosition,
+                      uri:
+                          'bible://ref/${item.bookNumber}/${item.chapter}/${item.verse}',
+                      sourceLinkSetId: widget.linkSetId,
+                      panelId: widget.panelId,
+                      displayLabel: item.referenceLabel,
+                      preloadedVerseText: item.verseText,
+                      onAfterNavigate: widget.onBackToStudy,
+                    ),
+                  );
+                },
                 onToggleFavorite: _toggleFavorite,
               ),
             ],
@@ -189,6 +208,8 @@ class _FavoritesAndHighlightsViewState
     required VoidCallback onClearFilters,
     required VoidCallback onRetry,
     required ValueChanged<SavedVerseItemDto> onTapItem,
+    required void Function(SavedVerseItemDto item, TapDownDetails details)
+    onSecondaryTapItem,
     required ValueChanged<SavedVerseItemDto> onToggleFavorite,
   }) {
     final l10n = context.l10n;
@@ -349,6 +370,8 @@ class _FavoritesAndHighlightsViewState
               child: _SavedVerseCard(
                 item: item,
                 onTap: () => onTapItem(item),
+                onSecondaryTapDown: (details) =>
+                    onSecondaryTapItem(item, details),
                 onToggleFavorite: () => onToggleFavorite(item),
               ),
             );
@@ -663,11 +686,13 @@ class _CategoryFilterChip extends StatelessWidget {
 class _SavedVerseCard extends StatelessWidget {
   final SavedVerseItemDto item;
   final VoidCallback onTap;
+  final GestureTapDownCallback? onSecondaryTapDown;
   final VoidCallback onToggleFavorite;
 
   const _SavedVerseCard({
     required this.item,
     required this.onTap,
+    this.onSecondaryTapDown,
     required this.onToggleFavorite,
   });
 
@@ -692,10 +717,13 @@ class _SavedVerseCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(12),
         side: BorderSide(color: colorScheme.outlineVariant, width: 1),
       ),
-      child: InkWell(
-        borderRadius: BorderRadius.circular(12),
-        onTap: onTap,
-        child: Padding(
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onSecondaryTapDown: onSecondaryTapDown,
+        child: InkWell(
+          borderRadius: BorderRadius.circular(12),
+          onTap: onTap,
+          child: Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -820,6 +848,7 @@ class _SavedVerseCard extends StatelessWidget {
               ],
             ],
           ),
+        ),
         ),
       ),
     );

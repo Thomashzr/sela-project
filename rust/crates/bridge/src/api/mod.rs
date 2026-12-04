@@ -1,5 +1,6 @@
 pub mod app;
 pub mod bible;
+pub mod dictionary;
 pub mod library;
 pub mod notes;
 pub mod pulpit;

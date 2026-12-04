@@ -1,16 +1,25 @@
 import 'dart:async';
 
+import 'package:flutter/gestures.dart';
+import 'package:flutter/rendering.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/utils/bible_reference_detector.dart';
+import '../../../shared/utils/verse_rich_html_parser.dart';
+import '../../../shared/widgets/bible_link_context_menu.dart';
+import '../../../shared/widgets/dictionary_lookup_popover.dart';
 import '../../../src/rust/api/bible.dart'
     show BookInfo, ModuleSummary, VerseDto;
 import '../../../src/rust/api/study.dart' show HighlightCategoryDto;
+import '../../commentary/providers/commentary_providers.dart'
+    show commentaryModulesProvider, parseBibleRefUriRange;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
 import '../../favorites/providers/favorites_providers.dart';
+import '../../notes_sermons/providers/notes_providers.dart';
 import '../../settings/providers/settings_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 import '../providers/bible_providers.dart';
@@ -65,6 +74,9 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
   final GlobalKey _viewportKey = GlobalKey();
   final FocusNode _focusNode = FocusNode(debugLabel: 'BibleChapterView');
   final Map<int, GlobalKey> _verseKeys = <int, GlobalKey>{};
+  final SelaSelectionContextGuard _selectionContextGuard =
+      SelaSelectionContextGuard();
+  String _selectedText = '';
 
   late final AnimationController _pulseController;
   late final Animation<double> _pulseAnimation;
@@ -435,6 +447,297 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
     }
   }
 
+  Future<void> _copyVersePlainText({
+    required VerseDto verse,
+    required String referenceLabel,
+  }) async {
+    await Clipboard.setData(ClipboardData(text: verse.plainText.trim()));
+    if (!mounted) {
+      return;
+    }
+    showSelaSnackBar(context, message: 'Texto copiado: $referenceLabel');
+  }
+
+  Future<void> _handleCreateLinkedNote({
+    required VerseDto verse,
+    required String referenceLabel,
+    required String moduleShortName,
+    required LinkSetId? panelLinkSetId,
+  }) async {
+    try {
+      await ref
+          .read(noteEditorControllerProvider.notifier)
+          .createNoteForVerse(
+            bookNumber: verse.bookNumber,
+            chapter: verse.chapter,
+            verse: verse.verse,
+            referenceLabel: referenceLabel,
+            verseText: verse.plainText,
+            moduleShortName: moduleShortName,
+          );
+      final targetLinkSet = resolveTargetBibleLinkSet(
+        ref,
+        sourceLinkSetId: panelLinkSetId,
+        panelId: widget.panelId,
+      );
+      ref
+          .read(workspacePanelsProvider.notifier)
+          .openOrFocusNotesPanel(linkSetId: targetLinkSet);
+      if (!mounted) {
+        return;
+      }
+      showSelaSnackBar(
+        context,
+        message: 'Nota creada y vinculada a $referenceLabel.',
+      );
+    } catch (error) {
+      if (!mounted) {
+        return;
+      }
+      showSelaSnackBar(
+        context,
+        message: formatBridgeErrorMessage(
+          error,
+          fallback: 'No se pudo crear la nota vinculada.',
+        ),
+        isError: true,
+      );
+    }
+  }
+
+  DetectedWordTarget? _resolveWordTargetForVerse({
+    required VerseDto verse,
+    required DetectedWordTarget? cursorWord,
+  }) {
+    final selected = _selectedText.trim();
+    if (selected.isNotEmpty) {
+      final selectedTarget = buildWordTargetFromRaw(selected);
+      if (selectedTarget != null) {
+        final lowerSelected = selected.toLowerCase();
+        final parsedRich = parseVerseRichHtml(
+          richHtml: verse.richHtml,
+          fallbackPlainText: verse.plainText,
+        );
+        final matchesVerse =
+            verse.plainText.toLowerCase().contains(lowerSelected) ||
+            parsedRich.renderedText.toLowerCase().contains(lowerSelected);
+        if (matchesVerse) {
+          return selectedTarget;
+        }
+      }
+    }
+    return cursorWord;
+  }
+
+  Future<void> _handleVerseSecondaryTapDown({
+    required TapDownDetails details,
+    required VerseDto verse,
+    required DetectedWordTarget? cursorWord,
+    required List<HighlightCategoryDto> categories,
+    required List<ModuleSummary> bibleModules,
+    required ModuleSummary activeModule,
+    required BookInfo? currentBook,
+    required LinkSetId? panelLinkSetId,
+  }) async {
+    _selectionContextGuard.suppressOnce();
+
+    final wordTarget = _resolveWordTargetForVerse(
+      verse: verse,
+      cursorWord: cursorWord,
+    );
+
+    final referenceLabel = formatBibleReferenceLabel(
+      bookNumber: verse.bookNumber,
+      chapter: verse.chapter,
+      verseStart: verse.verse,
+      fallbackLabel: currentBook != null
+          ? '${currentBook.longName} ${verse.chapter}:${verse.verse}'
+          : null,
+    );
+
+    List<ModuleSummary> commentaryModules;
+    final cachedCommentaries = ref.read(commentaryModulesProvider).value;
+    if (cachedCommentaries != null) {
+      commentaryModules = cachedCommentaries;
+    } else {
+      try {
+        commentaryModules = await ref
+            .read(bibleBridgeProvider)
+            .listModules(moduleType: 'commentary');
+      } on Object {
+        commentaryModules = const <ModuleSummary>[];
+      }
+    }
+
+    if (!mounted) {
+      return;
+    }
+
+    final colorScheme = Theme.of(context).colorScheme;
+    final activeHighlightKey =
+        (verse.highlightCategoryId ?? verse.highlightCategory)
+            ?.trim()
+            .toLowerCase();
+    final hasHighlight =
+        activeHighlightKey != null && activeHighlightKey.isNotEmpty;
+
+    showSelaContextMenu(
+      context: context,
+      globalPosition: details.globalPosition,
+      menuAnchorKey: ValueKey('bible_verse_context_menu_${verse.verse}'),
+      menuChildren: [
+        MenuItemButton(
+          key: ValueKey('verse_menu_lookup_dictionary_${verse.verse}'),
+          leadingIcon: const Icon(Icons.manage_search_outlined, size: 17),
+          onPressed: wordTarget == null
+              ? null
+              : () => unawaited(
+                  openDictionaryLookup(
+                    context: context,
+                    ref: ref,
+                    query: wordTarget.normalizedQuery,
+                    anchorPosition: details.globalPosition,
+                    sourceLinkSetId: panelLinkSetId,
+                    panelId: widget.panelId,
+                  ),
+                ),
+          child: Text(
+            wordTarget == null
+                ? 'Buscar en Diccionario'
+                : 'Buscar "${wordTarget.displayWord}" en Diccionario',
+          ),
+        ),
+        MenuItemButton(
+          key: ValueKey('verse_menu_toggle_favorite_${verse.verse}'),
+          leadingIcon: Icon(
+            verse.isFavorite ? Icons.star_rounded : Icons.star_outline_rounded,
+            size: 17,
+            color: verse.isFavorite ? colorScheme.primary : null,
+          ),
+          onPressed: () => unawaited(_handleToggleFavorite(verse)),
+          child: Text(
+            verse.isFavorite ? 'Quitar de favoritos' : 'Agregar a favoritos',
+          ),
+        ),
+        SubmenuButton(
+          key: ValueKey('verse_menu_highlight_submenu_${verse.verse}'),
+          leadingIcon: const Icon(Icons.border_color_outlined, size: 17),
+          menuChildren: [
+            for (final category in categories)
+              MenuItemButton(
+                key: ValueKey(
+                  'verse_menu_highlight_cat_${verse.verse}_${category.id}',
+                ),
+                leadingIcon: Container(
+                  width: 11,
+                  height: 11,
+                  decoration: BoxDecoration(
+                    color:
+                        parseHighlightColorHex(category.colorHex) ??
+                        colorScheme.primary,
+                    shape: BoxShape.circle,
+                    border: Border.all(
+                      color: colorScheme.outlineVariant,
+                      width: 0.75,
+                    ),
+                  ),
+                ),
+                trailingIcon:
+                    activeHighlightKey == category.id.trim().toLowerCase()
+                    ? Icon(Icons.check, size: 16, color: colorScheme.primary)
+                    : null,
+                onPressed: () =>
+                    unawaited(_handleSelectHighlightCategory(verse, category)),
+                child: Text(category.name),
+              ),
+            if (hasHighlight) ...[
+              const Divider(height: 1),
+              MenuItemButton(
+                key: ValueKey('verse_menu_clear_highlight_${verse.verse}'),
+                leadingIcon: const Icon(
+                  Icons.format_color_reset_outlined,
+                  size: 16,
+                ),
+                onPressed: () => unawaited(_handleClearHighlight(verse)),
+                child: const Text('Quitar resaltado'),
+              ),
+            ],
+          ],
+          child: const Text('Resaltar con categoría'),
+        ),
+        const Divider(height: 1),
+        buildOpenInCommentarySubmenu(
+          commentaryModules: commentaryModules,
+          label: 'Abrir versículo en Comentario',
+          onSelectCommentary: (commentaryModuleId) {
+            openBibleRefInCommentary(
+              ref,
+              commentaryModuleId: commentaryModuleId,
+              bookNumber: verse.bookNumber,
+              chapter: verse.chapter,
+              verseStart: verse.verse,
+              verseEnd: verse.verse,
+              normalizedLabel: referenceLabel,
+              sourceLinkSetId: panelLinkSetId,
+              panelId: widget.panelId,
+            );
+          },
+        ),
+        buildOpenInNewBiblePanelSubmenu(
+          bibleModules: bibleModules,
+          label: 'Abrir en otra versión',
+          onSelectBible: (module) {
+            openBibleRefInNewPanel(
+              ref,
+              moduleId: module.id,
+              bookNumber: verse.bookNumber,
+              chapter: verse.chapter,
+              verseStart: verse.verse,
+              verseEnd: verse.verse,
+              normalizedLabel: referenceLabel,
+            );
+          },
+        ),
+        MenuItemButton(
+          key: ValueKey('verse_menu_create_note_${verse.verse}'),
+          leadingIcon: const Icon(Icons.note_add_outlined, size: 17),
+          onPressed: () => unawaited(
+            _handleCreateLinkedNote(
+              verse: verse,
+              referenceLabel: referenceLabel,
+              moduleShortName: activeModule.shortName,
+              panelLinkSetId: panelLinkSetId,
+            ),
+          ),
+          child: const Text('Crear nota vinculada a este versículo'),
+        ),
+        const Divider(height: 1),
+        MenuItemButton(
+          key: ValueKey('verse_menu_copy_verse_text_${verse.verse}'),
+          leadingIcon: const Icon(Icons.content_copy_outlined, size: 17),
+          onPressed: () => unawaited(
+            _copyVersePlainText(
+              verse: verse,
+              referenceLabel: referenceLabel,
+            ),
+          ),
+          child: const Text('Copiar texto del versículo'),
+        ),
+        MenuItemButton(
+          key: ValueKey('verse_menu_copy_reference_${verse.verse}'),
+          leadingIcon: const Icon(Icons.link_outlined, size: 17),
+          onPressed: () => unawaited(
+            copyBibleReferenceToClipboard(
+              context,
+              referenceLabel: referenceLabel,
+            ),
+          ),
+          child: const Text('Copiar referencia'),
+        ),
+      ],
+    );
+  }
+
   void _scheduleAutoScroll({
     required String chapterKey,
     required int? targetVerse,
@@ -761,6 +1064,10 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       focusNode: _focusNode,
       onKeyEvent: _handleKeyEvent,
       child: SelectionArea(
+        contextMenuBuilder: _selectionContextGuard.buildContextMenu,
+        onSelectionChanged: (content) {
+          _selectedText = content?.plainText ?? '';
+        },
         child: NotificationListener<ScrollNotification>(
           onNotification: _handleScrollNotification,
           child: SingleChildScrollView(
@@ -839,6 +1146,64 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
                               verse: verse,
                               currentBook: currentBook,
                             ),
+                            onTapStrongCode: (strongCode, anchorPosition) =>
+                                unawaited(
+                                  openDictionaryLookup(
+                                    context: context,
+                                    ref: ref,
+                                    query: strongCode,
+                                    anchorPosition: anchorPosition,
+                                    sourceLinkSetId: panelLinkSetId,
+                                    panelId: widget.panelId,
+                                  ),
+                                ),
+                            onTapBibleUri: (uri, label) {
+                              final parsed = parseBibleRefUriRange(uri);
+                              if (parsed == null) {
+                                return;
+                              }
+                              openBibleRefNavigation(
+                                ref,
+                                bookNumber: parsed.bookNumber,
+                                chapter: parsed.chapter,
+                                verseStart: parsed.verseStart,
+                                verseEnd: parsed.verseEnd,
+                                normalizedLabel: label,
+                                sourceLinkSetId: panelLinkSetId,
+                                panelId: widget.panelId,
+                              );
+                            },
+                            onSecondaryTapBibleUri: (
+                              uri,
+                              globalPosition,
+                              label,
+                            ) {
+                              _selectionContextGuard.suppressOnce();
+                              unawaited(
+                                showBibleLinkContextMenu(
+                                  context: context,
+                                  ref: ref,
+                                  globalPosition: globalPosition,
+                                  uri: uri,
+                                  sourceLinkSetId: panelLinkSetId,
+                                  panelId: widget.panelId,
+                                  displayLabel: label,
+                                ),
+                              );
+                            },
+                            onSecondaryTapDown: (details, cursorWord) =>
+                                unawaited(
+                                  _handleVerseSecondaryTapDown(
+                                    details: details,
+                                    verse: verse,
+                                    cursorWord: cursorWord,
+                                    categories: categories,
+                                    bibleModules: modules,
+                                    activeModule: activeModule,
+                                    currentBook: currentBook,
+                                    panelLinkSetId: panelLinkSetId,
+                                  ),
+                                ),
                           );
                         }
 
@@ -971,7 +1336,15 @@ class _ChapterHeader extends StatelessWidget {
   }
 }
 
-class _VerseTile extends StatelessWidget {
+typedef _VerseSecondaryTapCallback =
+    void Function(TapDownDetails details, DetectedWordTarget? cursorWord);
+
+typedef _VerseStrongTapCallback =
+    void Function(String strongCode, Offset anchorPosition);
+
+typedef _VerseBibleUriTapCallback = void Function(String uri, String? label);
+
+class _VerseTile extends StatefulWidget {
   final Key? tapKey;
   final VerseDto verse;
   final List<HighlightCategoryDto> categories;
@@ -984,6 +1357,10 @@ class _VerseTile extends StatelessWidget {
   final bool showHighlightSelector;
   final bool isHighlightBusy;
   final VoidCallback onTap;
+  final _VerseStrongTapCallback? onTapStrongCode;
+  final _VerseBibleUriTapCallback? onTapBibleUri;
+  final HtmlBibleLinkSecondaryTapFn? onSecondaryTapBibleUri;
+  final _VerseSecondaryTapCallback? onSecondaryTapDown;
   final ValueChanged<HighlightCategoryDto> onSelectHighlightCategory;
   final VoidCallback onClearHighlight;
   final VoidCallback onToggleFavorite;
@@ -1003,6 +1380,10 @@ class _VerseTile extends StatelessWidget {
     required this.showHighlightSelector,
     required this.isHighlightBusy,
     required this.onTap,
+    this.onTapStrongCode,
+    this.onTapBibleUri,
+    this.onSecondaryTapBibleUri,
+    this.onSecondaryTapDown,
     required this.onSelectHighlightCategory,
     required this.onClearHighlight,
     required this.onToggleFavorite,
@@ -1010,7 +1391,280 @@ class _VerseTile extends StatelessWidget {
   });
 
   @override
+  State<_VerseTile> createState() => _VerseTileState();
+}
+
+class _VerseTileState extends State<_VerseTile> {
+  final GlobalKey _verseTextKey = GlobalKey();
+  final Map<String, TapGestureRecognizer> _spanRecognizers =
+      <String, TapGestureRecognizer>{};
+  final Map<String, Offset> _spanTapDownPositions = <String, Offset>{};
+  late ParsedVerseRichHtml _parsedRich;
+
+  @override
+  void initState() {
+    super.initState();
+    _parsedRich = parseVerseRichHtml(
+      richHtml: widget.verse.richHtml,
+      fallbackPlainText: widget.verse.plainText,
+    );
+  }
+
+  @override
+  void didUpdateWidget(covariant _VerseTile oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.verse.richHtml != widget.verse.richHtml ||
+        oldWidget.verse.plainText != widget.verse.plainText) {
+      _parsedRich = parseVerseRichHtml(
+        richHtml: widget.verse.richHtml,
+        fallbackPlainText: widget.verse.plainText,
+      );
+      _disposeSpanRecognizers();
+    }
+  }
+
+  @override
+  void dispose() {
+    _disposeSpanRecognizers();
+    super.dispose();
+  }
+
+  void _disposeSpanRecognizers() {
+    for (final recognizer in _spanRecognizers.values) {
+      recognizer.dispose();
+    }
+    _spanRecognizers.clear();
+    _spanTapDownPositions.clear();
+  }
+
+  TapGestureRecognizer _obtainStrongRecognizer(
+    String key,
+    String strongCode,
+  ) {
+    final recognizer = _spanRecognizers.putIfAbsent(
+      key,
+      TapGestureRecognizer.new,
+    );
+    recognizer.onTapDown = (details) {
+      _spanTapDownPositions[key] = details.globalPosition;
+    };
+    recognizer.onTap = () {
+      final anchor = _spanTapDownPositions[key] ?? Offset.zero;
+      widget.onTapStrongCode?.call(strongCode, anchor);
+    };
+    return recognizer;
+  }
+
+  TapGestureRecognizer _obtainBibleUriRecognizer(
+    String key,
+    String uri,
+    String label,
+  ) {
+    final recognizer = _spanRecognizers.putIfAbsent(
+      key,
+      TapGestureRecognizer.new,
+    );
+    recognizer.onTap = () {
+      widget.onTapBibleUri?.call(uri, label);
+    };
+    recognizer.onSecondaryTapDown = widget.onSecondaryTapBibleUri == null
+        ? null
+        : (details) {
+            widget.onSecondaryTapBibleUri!(
+              uri,
+              details.globalPosition,
+              label.trim().isEmpty ? null : label.trim(),
+            );
+          };
+    return recognizer;
+  }
+
+  RenderParagraph? _findRenderParagraph(BuildContext? rootContext) {
+    if (rootContext is! Element) {
+      return null;
+    }
+    RenderParagraph? result;
+    void visit(Element element) {
+      if (result != null) {
+        return;
+      }
+      final renderObject = element.renderObject;
+      if (renderObject is RenderParagraph) {
+        result = renderObject;
+        return;
+      }
+      element.visitChildren(visit);
+    }
+
+    visit(rootContext);
+    return result;
+  }
+
+  DetectedWordTarget? _detectWordAtGlobalPosition(Offset globalPosition) {
+    final renderParagraph = _findRenderParagraph(_verseTextKey.currentContext);
+    final renderedText = _parsedRich.renderedText;
+    if (renderParagraph == null ||
+        !renderParagraph.hasSize ||
+        renderedText.isEmpty) {
+      return null;
+    }
+
+    final localOffset = renderParagraph.globalToLocal(globalPosition);
+    if (localOffset.dx < 0 ||
+        localOffset.dy < 0 ||
+        localOffset.dx > renderParagraph.size.width ||
+        localOffset.dy > renderParagraph.size.height) {
+      return null;
+    }
+
+    final textPosition = renderParagraph.getPositionForOffset(localOffset);
+    // El índice 0 corresponde al WidgetSpan del número de versículo.
+    var plainOffset = textPosition.offset - 1;
+    if (plainOffset < 0) {
+      return null;
+    }
+    if (plainOffset >= renderedText.length) {
+      plainOffset = renderedText.length - 1;
+    }
+
+    // 1. Verificar si el cursor cae sobre un enlace Strong (<a class="strong">).
+    final interactiveSeg =
+        _parsedRich.findInteractiveSegmentAtOffset(plainOffset) ??
+        (plainOffset > 0
+            ? _parsedRich.findInteractiveSegmentAtOffset(plainOffset - 1)
+            : null);
+    if (interactiveSeg != null &&
+        interactiveSeg.kind == VerseSegmentKind.strongLink &&
+        interactiveSeg.strongCode != null) {
+      final boxes = renderParagraph.getBoxesForSelection(
+        TextSelection(
+          baseOffset: interactiveSeg.start + 1,
+          extentOffset: interactiveSeg.end + 1,
+        ),
+      );
+      final hitsBox = boxes.any(
+        (box) => box.toRect().inflate(4.0).contains(localOffset),
+      );
+      if (hitsBox) {
+        return buildWordTargetFromRaw(interactiveSeg.strongCode!);
+      }
+    }
+
+    // 2. En caso contrario, detectar la palabra bajo el cursor en el texto renderizado.
+    final wordRange =
+        extractWordRangeAtOffset(renderedText, plainOffset) ??
+        (plainOffset > 0
+            ? extractWordRangeAtOffset(renderedText, plainOffset - 1)
+            : null);
+    if (wordRange == null) {
+      return null;
+    }
+
+    final boxes = renderParagraph.getBoxesForSelection(
+      TextSelection(
+        baseOffset: wordRange.start + 1,
+        extentOffset: wordRange.end + 1,
+      ),
+    );
+    final hitsWordBox = boxes.any(
+      (box) => box.toRect().inflate(4.0).contains(localOffset),
+    );
+    if (!hitsWordBox) {
+      return null;
+    }
+
+    return buildWordTargetFromRaw(wordRange.word);
+  }
+
+  List<InlineSpan> _buildVerseTextSpans({
+    required AppColors colors,
+    required ColorScheme colorScheme,
+    required bool isDark,
+  }) {
+    final baseStyle = TextStyle(
+      fontFamily: widget.fontFamily,
+      fontFamilyFallback: widget.fontFamilyFallback,
+      fontSize: widget.fontSize,
+      height: widget.lineHeight,
+      color: colors.textPrimary,
+    );
+    final jesusColor = isDark
+        ? const Color(0xFFFCA5A5)
+        : const Color(0xFF991B1B);
+
+    final spans = <InlineSpan>[];
+    for (var i = 0; i < _parsedRich.segments.length; i++) {
+      final seg = _parsedRich.segments[i];
+      switch (seg.kind) {
+        case VerseSegmentKind.strongLink:
+          final strongCode = seg.strongCode ?? seg.text;
+          spans.add(
+            TextSpan(
+              text: seg.text,
+              mouseCursor: SystemMouseCursors.click,
+              recognizer: _obtainStrongRecognizer(
+                'strong_${seg.start}_$strongCode',
+                strongCode,
+              ),
+              style: baseStyle.copyWith(
+                fontFamily: 'Inter',
+                fontSize: (widget.fontSize * 0.68).clamp(10.0, 14.0),
+                fontWeight: FontWeight.w600,
+                color: colorScheme.primary.withValues(alpha: 0.9),
+              ),
+            ),
+          );
+        case VerseSegmentKind.bibleLink:
+          final uri = seg.bibleUri ?? '';
+          spans.add(
+            TextSpan(
+              text: seg.text,
+              mouseCursor: SystemMouseCursors.click,
+              recognizer: _obtainBibleUriRecognizer(
+                'bible_${seg.start}_$uri',
+                uri,
+                seg.text,
+              ),
+              style: baseStyle.copyWith(
+                color: colorScheme.primary,
+                decoration: TextDecoration.underline,
+                decorationColor: colorScheme.primary.withValues(alpha: 0.65),
+              ),
+            ),
+          );
+        case VerseSegmentKind.footnote:
+          spans.add(
+            TextSpan(
+              text: seg.text,
+              style: baseStyle.copyWith(
+                fontFamily: 'Inter',
+                fontSize: (widget.fontSize * 0.68).clamp(10.0, 13.0),
+                color: colors.textSecondary,
+              ),
+            ),
+          );
+        case VerseSegmentKind.text:
+          spans.add(
+            TextSpan(
+              text: seg.text,
+              style: baseStyle.copyWith(
+                color: seg.isJesusWords ? jesusColor : colors.textPrimary,
+                fontStyle: seg.isItalic ? FontStyle.italic : null,
+                fontWeight: (seg.isBold || seg.isHeading)
+                    ? FontWeight.w700
+                    : null,
+              ),
+            ),
+          );
+      }
+    }
+    return spans;
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final verse = widget.verse;
+    final categories = widget.categories;
     final colors = context.appColors;
     final colorScheme = Theme.of(context).colorScheme;
     final userHighlight = parseHighlightColorHex(verse.highlightColor);
@@ -1023,7 +1677,7 @@ class _VerseTile extends StatelessWidget {
     Color? backgroundColor;
     Border? border;
 
-    if (userHighlight != null && isTargeted) {
+    if (userHighlight != null && widget.isTargeted) {
       backgroundColor = userHighlight.withValues(alpha: 0.24);
       border = Border.all(
         color: colors.accentNeutral.withValues(alpha: 0.45),
@@ -1031,25 +1685,25 @@ class _VerseTile extends StatelessWidget {
       );
     } else if (userHighlight != null) {
       backgroundColor = userHighlight.withValues(alpha: 0.18);
-    } else if (isTargeted) {
+    } else if (widget.isTargeted) {
       backgroundColor = colors.accentNeutral.withValues(alpha: 0.08);
       border = Border.all(color: colors.borderSubtle, width: 1);
     }
 
-    if (pulseIntensity > 0.0) {
+    if (widget.pulseIntensity > 0.0) {
       final pulseColor = colorScheme.primaryContainer.withValues(
-        alpha: (0.75 * pulseIntensity).clamp(0.0, 1.0),
+        alpha: (0.75 * widget.pulseIntensity).clamp(0.0, 1.0),
       );
       backgroundColor = backgroundColor == null
           ? pulseColor
           : Color.lerp(
               backgroundColor,
               colorScheme.primaryContainer,
-              (0.65 * pulseIntensity).clamp(0.0, 1.0),
+              (0.65 * widget.pulseIntensity).clamp(0.0, 1.0),
             );
       border = Border.all(
         color: colorScheme.primary.withValues(
-          alpha: (0.55 * pulseIntensity).clamp(0.0, 1.0),
+          alpha: (0.55 * widget.pulseIntensity).clamp(0.0, 1.0),
         ),
         width: 1,
       );
@@ -1058,9 +1712,15 @@ class _VerseTile extends StatelessWidget {
     return MouseRegion(
       cursor: SystemMouseCursors.click,
       child: GestureDetector(
-        key: tapKey,
+        key: widget.tapKey,
         behavior: HitTestBehavior.translucent,
-        onTap: onTap,
+        onTap: widget.onTap,
+        onSecondaryTapDown: widget.onSecondaryTapDown == null
+            ? null
+            : (details) => widget.onSecondaryTapDown!(
+                details,
+                _detectWordAtGlobalPosition(details.globalPosition),
+              ),
         child: Container(
           margin: const EdgeInsets.only(bottom: 6),
           padding: EdgeInsets.symmetric(
@@ -1088,7 +1748,10 @@ class _VerseTile extends StatelessWidget {
                           '${verse.verse}',
                           style: TextStyle(
                             fontFamily: 'Inter',
-                            fontSize: (fontSize * 0.65).clamp(10.0, 18.0),
+                            fontSize: (widget.fontSize * 0.65).clamp(
+                              10.0,
+                              18.0,
+                            ),
                             fontWeight: FontWeight.w600,
                             color: colors.textSecondary,
                             height: 1.0,
@@ -1097,21 +1760,17 @@ class _VerseTile extends StatelessWidget {
                         ),
                       ),
                     ),
-                    TextSpan(
-                      text: verse.plainText,
-                      style: TextStyle(
-                        fontFamily: fontFamily,
-                        fontFamilyFallback: fontFamilyFallback,
-                        fontSize: fontSize,
-                        height: lineHeight,
-                        color: colors.textPrimary,
-                      ),
+                    ..._buildVerseTextSpans(
+                      colors: colors,
+                      colorScheme: colorScheme,
+                      isDark: Theme.of(context).brightness == Brightness.dark,
                     ),
                   ],
                 ),
+                key: _verseTextKey,
               ),
               if ((hasHighlightCategory || verse.isFavorite) &&
-                  !showHighlightSelector) ...[
+                  !widget.showHighlightSelector) ...[
                 const SizedBox(height: 4),
                 SelectionContainer.disabled(
                   child: Wrap(
@@ -1131,20 +1790,23 @@ class _VerseTile extends StatelessWidget {
                   ),
                 ),
               ],
-              if (showHighlightSelector) ...[
+              if (widget.showHighlightSelector) ...[
                 const SizedBox(height: 8),
                 SelectionContainer.disabled(
                   child: _SemanticHighlightBar(
                     verse: verse,
                     categories: categories,
-                    isBusy: isHighlightBusy,
-                    onSelectCategory: onSelectHighlightCategory,
-                    onClearHighlight: onClearHighlight,
-                    onToggleFavorite: onToggleFavorite,
+                    isBusy: widget.isHighlightBusy,
+                    onSelectCategory: widget.onSelectHighlightCategory,
+                    onClearHighlight: widget.onClearHighlight,
+                    onToggleFavorite: widget.onToggleFavorite,
                   ),
                 ),
               ],
-              if (accessory != null) ...[const SizedBox(height: 6), accessory!],
+              if (widget.accessory != null) ...[
+                const SizedBox(height: 6),
+                widget.accessory!,
+              ],
             ],
           ),
         ),

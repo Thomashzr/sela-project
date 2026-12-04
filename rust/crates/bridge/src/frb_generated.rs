@@ -39,7 +39,7 @@ flutter_rust_bridge::frb_generated_boilerplate!(
     default_rust_auto_opaque = RustAutoOpaqueNom,
 );
 pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_VERSION: &str = "2.13.0";
-pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -7186215;
+pub(crate) const FLUTTER_RUST_BRIDGE_CODEGEN_CONTENT_HASH: i32 = -350406119;
 
 // Section: executor
 
@@ -795,6 +795,34 @@ fn wire__crate__api__study__list_saved_verses_impl(
         },
     )
 }
+fn wire__crate__api__dictionary__lookup_dictionary_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    query: impl CstDecode<String>,
+    module_ids: impl CstDecode<Vec<String>>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "lookup_dictionary",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_query = query.cst_decode();
+            let api_module_ids = module_ids.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok =
+                            crate::api::dictionary::lookup_dictionary(api_query, api_module_ids)
+                                .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
 fn wire__crate__api__bible__parse_reference_impl(
     input: impl CstDecode<String>,
 ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
@@ -980,6 +1008,39 @@ fn wire__crate__api__notes__save_note_impl(
                             api_note_type,
                             api_tags,
                             api_markdown_body,
+                        )
+                        .await?;
+                        std::result::Result::Ok(output_ok)
+                    })()
+                    .await,
+                )
+            }
+        },
+    )
+}
+fn wire__crate__api__dictionary__search_dictionary_topics_impl(
+    port_: flutter_rust_bridge::for_generated::MessagePort,
+    prefix: impl CstDecode<String>,
+    module_id: impl CstDecode<Option<String>>,
+    limit: impl CstDecode<u32>,
+) {
+    FLUTTER_RUST_BRIDGE_HANDLER.wrap_async::<flutter_rust_bridge::for_generated::DcoCodec, _, _, _>(
+        flutter_rust_bridge::for_generated::TaskInfo {
+            debug_name: "search_dictionary_topics",
+            port: Some(port_),
+            mode: flutter_rust_bridge::for_generated::FfiCallMode::Normal,
+        },
+        move || {
+            let api_prefix = prefix.cst_decode();
+            let api_module_id = module_id.cst_decode();
+            let api_limit = limit.cst_decode();
+            move |context| async move {
+                transform_result_dco::<_, _, flutter_rust_bridge::for_generated::anyhow::Error>(
+                    (move || async move {
+                        let output_ok = crate::api::dictionary::search_dictionary_topics(
+                            api_prefix,
+                            api_module_id,
+                            api_limit,
                         )
                         .await?;
                         std::result::Result::Ok(output_ok)
@@ -1358,6 +1419,22 @@ impl SseDecode for crate::api::study::CommentaryEntryDto {
     }
 }
 
+impl SseDecode for crate::api::dictionary::DictionaryEntryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut var_moduleId = <String>::sse_decode(deserializer);
+        let mut var_moduleShortName = <String>::sse_decode(deserializer);
+        let mut var_topic = <String>::sse_decode(deserializer);
+        let mut var_definitionHtml = <String>::sse_decode(deserializer);
+        return crate::api::dictionary::DictionaryEntryDto {
+            module_id: var_moduleId,
+            module_short_name: var_moduleShortName,
+            topic: var_topic,
+            definition_html: var_definitionHtml,
+        };
+    }
+}
+
 impl SseDecode for crate::api::library::DocLocationDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
@@ -1494,6 +1571,20 @@ impl SseDecode for Vec<crate::api::study::CommentaryEntryDto> {
         let mut ans_ = Vec::with_capacity(len_ as usize);
         for idx_ in 0..len_ {
             ans_.push(<crate::api::study::CommentaryEntryDto>::sse_decode(
+                deserializer,
+            ));
+        }
+        return ans_;
+    }
+}
+
+impl SseDecode for Vec<crate::api::dictionary::DictionaryEntryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_decode(deserializer: &mut flutter_rust_bridge::for_generated::SseDeserializer) -> Self {
+        let mut len_ = <i32>::sse_decode(deserializer);
+        let mut ans_ = Vec::with_capacity(len_ as usize);
+        for idx_ in 0..len_ {
+            ans_.push(<crate::api::dictionary::DictionaryEntryDto>::sse_decode(
                 deserializer,
             ));
         }
@@ -2111,6 +2202,29 @@ impl flutter_rust_bridge::IntoIntoDart<crate::api::study::CommentaryEntryDto>
     }
 }
 // Codec=Dco (DartCObject based), see doc to use other codecs
+impl flutter_rust_bridge::IntoDart for crate::api::dictionary::DictionaryEntryDto {
+    fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
+        [
+            self.module_id.into_into_dart().into_dart(),
+            self.module_short_name.into_into_dart().into_dart(),
+            self.topic.into_into_dart().into_dart(),
+            self.definition_html.into_into_dart().into_dart(),
+        ]
+        .into_dart()
+    }
+}
+impl flutter_rust_bridge::for_generated::IntoDartExceptPrimitive
+    for crate::api::dictionary::DictionaryEntryDto
+{
+}
+impl flutter_rust_bridge::IntoIntoDart<crate::api::dictionary::DictionaryEntryDto>
+    for crate::api::dictionary::DictionaryEntryDto
+{
+    fn into_into_dart(self) -> crate::api::dictionary::DictionaryEntryDto {
+        self
+    }
+}
+// Codec=Dco (DartCObject based), see doc to use other codecs
 impl flutter_rust_bridge::IntoDart for crate::api::library::DocLocationDto {
     fn into_dart(self) -> flutter_rust_bridge::for_generated::DartAbi {
         [
@@ -2618,6 +2732,16 @@ impl SseEncode for crate::api::study::CommentaryEntryDto {
     }
 }
 
+impl SseEncode for crate::api::dictionary::DictionaryEntryDto {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <String>::sse_encode(self.module_id, serializer);
+        <String>::sse_encode(self.module_short_name, serializer);
+        <String>::sse_encode(self.topic, serializer);
+        <String>::sse_encode(self.definition_html, serializer);
+    }
+}
+
 impl SseEncode for crate::api::library::DocLocationDto {
     // Codec=Sse (Serialization based), see doc to use other codecs
     fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
@@ -2719,6 +2843,16 @@ impl SseEncode for Vec<crate::api::study::CommentaryEntryDto> {
         <i32>::sse_encode(self.len() as _, serializer);
         for item in self {
             <crate::api::study::CommentaryEntryDto>::sse_encode(item, serializer);
+        }
+    }
+}
+
+impl SseEncode for Vec<crate::api::dictionary::DictionaryEntryDto> {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    fn sse_encode(self, serializer: &mut flutter_rust_bridge::for_generated::SseSerializer) {
+        <i32>::sse_encode(self.len() as _, serializer);
+        for item in self {
+            <crate::api::dictionary::DictionaryEntryDto>::sse_encode(item, serializer);
         }
     }
 }
@@ -3186,6 +3320,17 @@ mod io {
             }
         }
     }
+    impl CstDecode<crate::api::dictionary::DictionaryEntryDto> for wire_cst_dictionary_entry_dto {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::dictionary::DictionaryEntryDto {
+            crate::api::dictionary::DictionaryEntryDto {
+                module_id: self.module_id.cst_decode(),
+                module_short_name: self.module_short_name.cst_decode(),
+                topic: self.topic.cst_decode(),
+                definition_html: self.definition_html.cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::library::DocLocationDto> for wire_cst_doc_location_dto {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> crate::api::library::DocLocationDto {
@@ -3269,6 +3414,18 @@ mod io {
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::study::CommentaryEntryDto> {
+            let vec = unsafe {
+                let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
+                flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
+            };
+            vec.into_iter().map(CstDecode::cst_decode).collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::dictionary::DictionaryEntryDto>>
+        for *mut wire_cst_list_dictionary_entry_dto
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::dictionary::DictionaryEntryDto> {
             let vec = unsafe {
                 let wrap = flutter_rust_bridge::for_generated::box_from_leak_ptr(self);
                 flutter_rust_bridge::for_generated::vec_from_leak_ptr(wrap.ptr, wrap.len)
@@ -3643,6 +3800,21 @@ mod io {
         }
     }
     impl Default for wire_cst_commentary_entry_dto {
+        fn default() -> Self {
+            Self::new_with_null_ptr()
+        }
+    }
+    impl NewWithNullPtr for wire_cst_dictionary_entry_dto {
+        fn new_with_null_ptr() -> Self {
+            Self {
+                module_id: core::ptr::null_mut(),
+                module_short_name: core::ptr::null_mut(),
+                topic: core::ptr::null_mut(),
+                definition_html: core::ptr::null_mut(),
+            }
+        }
+    }
+    impl Default for wire_cst_dictionary_entry_dto {
         fn default() -> Self {
             Self::new_with_null_ptr()
         }
@@ -4199,6 +4371,15 @@ mod io {
     }
 
     #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__dictionary__lookup_dictionary(
+        port_: i64,
+        query: *mut wire_cst_list_prim_u_8_strict,
+        module_ids: *mut wire_cst_list_String,
+    ) {
+        wire__crate__api__dictionary__lookup_dictionary_impl(port_, query, module_ids)
+    }
+
+    #[unsafe(no_mangle)]
     pub extern "C" fn frbgen_sela_wire__crate__api__bible__parse_reference(
         input: *mut wire_cst_list_prim_u_8_strict,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
@@ -4265,6 +4446,16 @@ mod io {
             tags,
             markdown_body,
         )
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_wire__crate__api__dictionary__search_dictionary_topics(
+        port_: i64,
+        prefix: *mut wire_cst_list_prim_u_8_strict,
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+        limit: u32,
+    ) {
+        wire__crate__api__dictionary__search_dictionary_topics_impl(port_, prefix, module_id, limit)
     }
 
     #[unsafe(no_mangle)]
@@ -4426,6 +4617,20 @@ mod io {
         let wrap = wire_cst_list_commentary_entry_dto {
             ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
                 <wire_cst_commentary_entry_dto>::new_with_null_ptr(),
+                len,
+            ),
+            len,
+        };
+        flutter_rust_bridge::for_generated::new_leak_box_ptr(wrap)
+    }
+
+    #[unsafe(no_mangle)]
+    pub extern "C" fn frbgen_sela_cst_new_list_dictionary_entry_dto(
+        len: i32,
+    ) -> *mut wire_cst_list_dictionary_entry_dto {
+        let wrap = wire_cst_list_dictionary_entry_dto {
+            ptr: flutter_rust_bridge::for_generated::new_leak_vec_ptr(
+                <wire_cst_dictionary_entry_dto>::new_with_null_ptr(),
                 len,
             ),
             len,
@@ -4624,6 +4829,14 @@ mod io {
     }
     #[repr(C)]
     #[derive(Clone, Copy)]
+    pub struct wire_cst_dictionary_entry_dto {
+        module_id: *mut wire_cst_list_prim_u_8_strict,
+        module_short_name: *mut wire_cst_list_prim_u_8_strict,
+        topic: *mut wire_cst_list_prim_u_8_strict,
+        definition_html: *mut wire_cst_list_prim_u_8_strict,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
     pub struct wire_cst_doc_location_dto {
         module_id: *mut wire_cst_list_prim_u_8_strict,
         module_title: *mut wire_cst_list_prim_u_8_strict,
@@ -4680,6 +4893,12 @@ mod io {
     #[derive(Clone, Copy)]
     pub struct wire_cst_list_commentary_entry_dto {
         ptr: *mut wire_cst_commentary_entry_dto,
+        len: i32,
+    }
+    #[repr(C)]
+    #[derive(Clone, Copy)]
+    pub struct wire_cst_list_dictionary_entry_dto {
+        ptr: *mut wire_cst_dictionary_entry_dto,
         len: i32,
     }
     #[repr(C)]
@@ -5051,6 +5270,28 @@ mod web {
             }
         }
     }
+    impl CstDecode<crate::api::dictionary::DictionaryEntryDto>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> crate::api::dictionary::DictionaryEntryDto {
+            let self_ = self
+                .dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap();
+            assert_eq!(
+                self_.length(),
+                4,
+                "Expected 4 elements, got {}",
+                self_.length()
+            );
+            crate::api::dictionary::DictionaryEntryDto {
+                module_id: self_.get(0).cst_decode(),
+                module_short_name: self_.get(1).cst_decode(),
+                topic: self_.get(2).cst_decode(),
+                definition_html: self_.get(3).cst_decode(),
+            }
+        }
+    }
     impl CstDecode<crate::api::library::DocLocationDto>
         for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
     {
@@ -5182,6 +5423,18 @@ mod web {
     {
         // Codec=Cst (C-struct based), see doc to use other codecs
         fn cst_decode(self) -> Vec<crate::api::study::CommentaryEntryDto> {
+            self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
+                .unwrap()
+                .iter()
+                .map(CstDecode::cst_decode)
+                .collect()
+        }
+    }
+    impl CstDecode<Vec<crate::api::dictionary::DictionaryEntryDto>>
+        for flutter_rust_bridge::for_generated::wasm_bindgen::JsValue
+    {
+        // Codec=Cst (C-struct based), see doc to use other codecs
+        fn cst_decode(self) -> Vec<crate::api::dictionary::DictionaryEntryDto> {
             self.dyn_into::<flutter_rust_bridge::for_generated::js_sys::Array>()
                 .unwrap()
                 .iter()
@@ -5988,6 +6241,15 @@ mod web {
     }
 
     #[wasm_bindgen]
+    pub fn wire__crate__api__dictionary__lookup_dictionary(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        query: String,
+        module_ids: flutter_rust_bridge::for_generated::wasm_bindgen::JsValue,
+    ) {
+        wire__crate__api__dictionary__lookup_dictionary_impl(port_, query, module_ids)
+    }
+
+    #[wasm_bindgen]
     pub fn wire__crate__api__bible__parse_reference(
         input: String,
     ) -> flutter_rust_bridge::for_generated::WireSyncRust2DartDco {
@@ -6054,6 +6316,16 @@ mod web {
             tags,
             markdown_body,
         )
+    }
+
+    #[wasm_bindgen]
+    pub fn wire__crate__api__dictionary__search_dictionary_topics(
+        port_: flutter_rust_bridge::for_generated::MessagePort,
+        prefix: String,
+        module_id: Option<String>,
+        limit: u32,
+    ) {
+        wire__crate__api__dictionary__search_dictionary_topics_impl(port_, prefix, module_id, limit)
     }
 
     #[wasm_bindgen]

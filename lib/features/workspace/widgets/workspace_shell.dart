@@ -12,6 +12,8 @@ import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../bible_reader/widgets/bible_reader_view.dart';
 import '../../commentary/widgets/commentary_panel_view.dart';
+import '../../dictionary/providers/dictionary_providers.dart';
+import '../../dictionary/widgets/dictionary_panel_view.dart';
 import '../../favorites/widgets/favorites_and_highlights_view.dart';
 import '../../library/providers/library_providers.dart';
 import '../../library/widgets/library_panel_view.dart';
@@ -446,7 +448,6 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
     BuildContext context,
     List<WorkspacePanelConfig> panels,
   ) {
-    final l10n = context.l10n;
     final colorScheme = Theme.of(context).colorScheme;
 
     return switch (_activeSection) {
@@ -489,13 +490,14 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
           _selectSection(WorkspaceSection.study);
         },
       ),
-      WorkspaceSection.dictionary => _WorkspacePlaceholderView(
-        key: const ValueKey('workspace_dictionary_placeholder'),
-        icon: Icons.find_in_page_outlined,
-        title: l10n.dictionaryPlaceholderTitle,
-        subtitle: l10n.dictionaryPlaceholderSubtitle,
-        badgeText: l10n.dictionaryPlaceholderBadge,
+      WorkspaceSection.dictionary => DictionaryPanelView(
         onBackToStudy: () => _selectSection(WorkspaceSection.study),
+        onOpenAsPanel: () {
+          ref
+              .read(workspacePanelsProvider.notifier)
+              .openOrFocusDictionaryPanel();
+          _selectSection(WorkspaceSection.study);
+        },
       ),
       WorkspaceSection.settings =>
         widget.settingsViewBuilder != null
@@ -1155,6 +1157,10 @@ class _WorkspacePanelContainer extends ConsumerWidget {
                 panelId: panel.id,
                 linkSetId: panel.linkSetId,
               ),
+              WorkspacePanelType.dictionary => DictionaryPanelView(
+                panelId: panel.id,
+                linkSetId: panel.linkSetId,
+              ),
             },
           ),
         ],
@@ -1200,6 +1206,21 @@ class _WorkspacePanelHeader extends ConsumerWidget {
           break;
         }
       }
+    } else if (panel.type == WorkspacePanelType.dictionary) {
+      final selectedId = ref.watch(
+        dictionaryControllerProvider.select((s) => s.selectedModuleId),
+      );
+      if (selectedId != null) {
+        final modules =
+            ref.watch(dictionaryModulesProvider).value ??
+            const <ModuleSummary>[];
+        for (final module in modules) {
+          if (module.id == selectedId) {
+            moduleShortName = module.shortName;
+            break;
+          }
+        }
+      }
     }
 
     final baseTitle = switch (panel.type) {
@@ -1209,6 +1230,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       WorkspacePanelType.library => l10n.panelLibraryTitle,
       WorkspacePanelType.sabbathSchool => l10n.panelSabbathSchoolTitle,
       WorkspacePanelType.bookmarks => l10n.panelBookmarksTitle,
+      WorkspacePanelType.dictionary => l10n.panelDictionaryTitle,
     };
 
     final title = moduleShortName != null
@@ -1222,6 +1244,7 @@ class _WorkspacePanelHeader extends ConsumerWidget {
       WorkspacePanelType.library => Icons.local_library_outlined,
       WorkspacePanelType.sabbathSchool => Icons.auto_stories_outlined,
       WorkspacePanelType.bookmarks => Icons.bookmarks_outlined,
+      WorkspacePanelType.dictionary => Icons.find_in_page_outlined,
     };
 
     return Container(
@@ -1393,113 +1416,6 @@ class _LinkSetCircleBadge extends StatelessWidget {
           height: 1.0,
           fontWeight: FontWeight.w600,
           color: foregroundColor,
-        ),
-      ),
-    );
-  }
-}
-
-class _WorkspacePlaceholderView extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String badgeText;
-  final VoidCallback onBackToStudy;
-
-  const _WorkspacePlaceholderView({
-    super.key,
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    required this.badgeText,
-    required this.onBackToStudy,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final l10n = context.l10n;
-    final colorScheme = Theme.of(context).colorScheme;
-    final textTheme = Theme.of(context).textTheme;
-
-    return ColoredBox(
-      color: colorScheme.surfaceContainer,
-      child: Center(
-        child: ConstrainedBox(
-          constraints: const BoxConstraints(maxWidth: 520),
-          child: Padding(
-            padding: const EdgeInsets.all(24),
-            child: Card(
-              child: Padding(
-                padding: const EdgeInsets.all(28),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Row(
-                      children: [
-                        Container(
-                          width: 44,
-                          height: 44,
-                          decoration: BoxDecoration(
-                            color: colorScheme.secondaryContainer,
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          child: Icon(
-                            icon,
-                            size: 22,
-                            color: colorScheme.onSecondaryContainer,
-                          ),
-                        ),
-                        const SizedBox(width: 14),
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text(title, style: textTheme.titleLarge),
-                              const SizedBox(height: 4),
-                              Container(
-                                padding: const EdgeInsets.symmetric(
-                                  horizontal: 8,
-                                  vertical: 2,
-                                ),
-                                decoration: BoxDecoration(
-                                  color: colorScheme.surfaceContainerLow,
-                                  borderRadius: BorderRadius.circular(6),
-                                  border: Border.all(
-                                    color: colorScheme.outlineVariant,
-                                    width: 1,
-                                  ),
-                                ),
-                                child: Text(
-                                  badgeText,
-                                  style: textTheme.labelSmall?.copyWith(
-                                    color: colorScheme.onSurfaceVariant,
-                                  ),
-                                ),
-                              ),
-                            ],
-                          ),
-                        ),
-                      ],
-                    ),
-                    const SizedBox(height: 16),
-                    Text(
-                      subtitle,
-                      style: textTheme.bodyMedium?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    FilledButton.tonalIcon(
-                      onPressed: onBackToStudy,
-                      icon: const Icon(Icons.arrow_back, size: 16),
-                      label: Text(l10n.backToStudy),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
         ),
       ),
     );

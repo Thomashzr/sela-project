@@ -347,7 +347,10 @@ enum WorkspacePanelType {
   sabbathSchool,
 
   /// Explorador de versículos favoritos y resaltados por categoría.
-  bookmarks;
+  bookmarks,
+
+  /// Diccionario léxico y concordancia Strong.
+  dictionary;
 
   /// Título corto por defecto para la cabecera del panel.
   String get defaultTitle => switch (this) {
@@ -357,6 +360,7 @@ enum WorkspacePanelType {
     WorkspacePanelType.library => 'Biblioteca',
     WorkspacePanelType.sabbathSchool => 'Escuela Sabática',
     WorkspacePanelType.bookmarks => 'Favoritos y Resaltados',
+    WorkspacePanelType.dictionary => 'Diccionario',
   };
 }
 
@@ -795,6 +799,27 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
     return addPanel(WorkspacePanelType.bookmarks, linkSetId: linkSetId);
   }
 
+  /// Devuelve un panel de Diccionario existente o crea uno nuevo si no hay ninguno visible.
+  WorkspacePanelConfig openOrFocusDictionaryPanel({
+    String? moduleId,
+    LinkSetId linkSetId = LinkSetId.a,
+  }) {
+    for (final panel in state) {
+      if (panel.type == WorkspacePanelType.dictionary) {
+        if (moduleId != null && panel.moduleId != moduleId) {
+          setPanelModule(panel.id, moduleId);
+          return panel.copyWith(moduleId: moduleId);
+        }
+        return panel;
+      }
+    }
+    return addPanel(
+      WorkspacePanelType.dictionary,
+      linkSetId: linkSetId,
+      moduleId: moduleId,
+    );
+  }
+
   /// Cierra un panel por su [panelId], garantizando que siempre quede al menos 1 panel.
   ///
   /// Devuelve `true` si el panel fue removido, o `false` si no existía o era el último.
@@ -852,6 +877,7 @@ class WorkspacePanelsNotifier extends Notifier<List<WorkspacePanelConfig>> {
       WorkspacePanelType.library => 'panel_library',
       WorkspacePanelType.sabbathSchool => 'panel_sabbath_school',
       WorkspacePanelType.bookmarks => 'panel_bookmarks',
+      WorkspacePanelType.dictionary => 'panel_dictionary',
     };
     while (true) {
       final candidate = '${prefix}_$_nextPanelSeq';
@@ -1218,9 +1244,10 @@ final panelNavigationControllerProvider =
       PanelNavigationController.new,
     );
 
-/// Resuelve el [LinkSetId] activo del primer panel bíblico vinculado, o `LinkSetId.a`.
-LinkSetId resolveActiveBibleLinkSet(Ref ref) {
-  final panels = ref.read(workspacePanelsProvider);
+/// Resuelve el [LinkSetId] activo del primer panel bíblico vinculado dentro de [panels], o `LinkSetId.a`.
+LinkSetId resolveActiveBibleLinkSetFromPanels(
+  List<WorkspacePanelConfig> panels,
+) {
   for (final panel in panels) {
     if (panel.type == WorkspacePanelType.bible && panel.linkSetId.isLinked) {
       return panel.linkSetId;
@@ -1228,3 +1255,7 @@ LinkSetId resolveActiveBibleLinkSet(Ref ref) {
   }
   return LinkSetId.a;
 }
+
+/// Resuelve el [LinkSetId] activo del primer panel bíblico vinculado, o `LinkSetId.a`.
+LinkSetId resolveActiveBibleLinkSet(Ref ref) =>
+    resolveActiveBibleLinkSetFromPanels(ref.read(workspacePanelsProvider));

@@ -5,6 +5,7 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../shared/widgets/bible_link_context_menu.dart';
 import '../../../src/rust/api/sabbath_school.dart'
     show LessonDayDto, QuarterlySummaryDto;
 import '../../bible_reader/providers/bible_providers.dart'
@@ -818,7 +819,7 @@ class _DaySegmentedBar extends StatelessWidget {
   }
 }
 
-class _LessonReadingView extends ConsumerWidget {
+class _LessonReadingView extends ConsumerStatefulWidget {
   final String panelId;
   final LinkSetId linkSetId;
   final int lessonIndex;
@@ -834,17 +835,27 @@ class _LessonReadingView extends ConsumerWidget {
   });
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<_LessonReadingView> createState() => _LessonReadingViewState();
+}
+
+class _LessonReadingViewState extends ConsumerState<_LessonReadingView> {
+  final SelaSelectionContextGuard _selectionContextGuard =
+      SelaSelectionContextGuard();
+
+  @override
+  Widget build(BuildContext context) {
     final colors = context.appColors;
     final textTheme = Theme.of(context).textTheme;
     final fontSize = ref.watch(readingFontSizeProvider);
+    final lesson = widget.lesson;
     final dayLabel = sabbathSchoolDayLabel(lesson.dayIndex);
     final linkColorHex = _colorToCssHex(colors.accentNeutral);
     final underlineColorHex = _colorToCssHex(colors.textSecondary);
 
     return SelectionArea(
+      contextMenuBuilder: _selectionContextGuard.buildContextMenu,
       child: SingleChildScrollView(
-        controller: scrollController,
+        controller: widget.scrollController,
         padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
         child: Center(
           child: ConstrainedBox(
@@ -864,7 +875,7 @@ class _LessonReadingView extends ConsumerWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          'Lección $lessonIndex · $dayLabel',
+                          'Lección ${widget.lessonIndex} · $dayLabel',
                           style: textTheme.labelMedium?.copyWith(
                             color: colors.textSecondary,
                             fontWeight: FontWeight.w600,
@@ -905,6 +916,23 @@ class _LessonReadingView extends ConsumerWidget {
                   else
                     HtmlWidget(
                       lesson.htmlContent,
+                      factoryBuilder: () => SelaBibleLinkHtmlWidgetFactory(
+                        onSecondaryTapBibleUrl:
+                            (url, globalPosition, displayLabel) {
+                              _selectionContextGuard.suppressOnce();
+                              unawaited(
+                                showBibleLinkContextMenu(
+                                  context: context,
+                                  ref: ref,
+                                  globalPosition: globalPosition,
+                                  uri: url,
+                                  sourceLinkSetId: widget.linkSetId,
+                                  panelId: widget.panelId,
+                                  displayLabel: displayLabel,
+                                ),
+                              );
+                            },
+                      ),
                       textStyle: TextStyle(
                         fontFamily: 'Literata',
                         fontFamilyFallback: bibleReadingSerifFallback,
@@ -929,8 +957,8 @@ class _LessonReadingView extends ConsumerWidget {
                       onTapUrl: (url) {
                         final handled = navigateBibleRefFromSabbathSchool(
                           ref,
-                          panelId,
-                          linkSetId,
+                          widget.panelId,
+                          widget.linkSetId,
                           url,
                         );
                         if (handled) {
@@ -939,7 +967,8 @@ class _LessonReadingView extends ConsumerWidget {
                         if (url.trim().toLowerCase().startsWith('bible://')) {
                           showSelaSnackBar(
                             context,
-                            message: 'No se pudo interpretar la cita bíblica seleccionada.',
+                            message:
+                                'No se pudo interpretar la cita bíblica seleccionada.',
                             isError: true,
                           );
                           return true;

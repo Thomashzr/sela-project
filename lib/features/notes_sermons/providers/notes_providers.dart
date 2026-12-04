@@ -380,6 +380,44 @@ class NoteEditorController extends Notifier<NoteEditorState> {
     ref.read(activeNoteIdProvider.notifier).setActiveNoteId(null);
   }
 
+  /// Crea una nota nueva pre-vinculada a un versículo bíblico con cita Markdown navegable.
+  Future<NoteSummaryDto?> createNoteForVerse({
+    required int bookNumber,
+    required int chapter,
+    required int verse,
+    required String referenceLabel,
+    required String verseText,
+    String? moduleShortName,
+  }) async {
+    await createNewNote(noteType: NoteTypes.note);
+    if (_disposed) {
+      return null;
+    }
+
+    final cleanLabel = referenceLabel.trim().isEmpty
+        ? 'Libro $bookNumber $chapter:$verse'
+        : referenceLabel.trim();
+    final shortSuffix =
+        (moduleShortName != null && moduleShortName.trim().isNotEmpty)
+        ? ' (${moduleShortName.trim()})'
+        : '';
+    final uri = 'bible://ref/$bookNumber/$chapter/$verse';
+    final cleanText = verseText.trim();
+    final markdown = cleanText.isEmpty
+        ? '> **[$cleanLabel$shortSuffix]($uri)**\n\n'
+        : '> **[$cleanLabel$shortSuffix]($uri)**\n> $cleanText\n\n';
+
+    state = state.copyWith(
+      title: 'Nota · $cleanLabel',
+      noteType: NoteTypes.note,
+      markdownBody: markdown,
+      revision: state.revision + 1,
+      saveStatus: NoteSaveStatus.dirty,
+      errorMessage: null,
+    );
+    return saveNow();
+  }
+
   /// Abre una nota existente desde disco, guardando cambios pendientes de la nota previa.
   Future<void> openNote(String noteId) async {
     final trimmedId = noteId.trim();

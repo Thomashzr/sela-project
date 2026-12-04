@@ -1043,6 +1043,18 @@ pub(crate) fn normalize_href(href: &str) -> Option<String> {
         return parse_mybible_b_href(rest);
     }
 
+    // Enlace Strong/Diccionario MyBible: ej. "S:G2316" o "D:H0430".
+    if let Some(rest) = trimmed
+        .strip_prefix("S:")
+        .or_else(|| trimmed.strip_prefix("s:"))
+        .or_else(|| trimmed.strip_prefix("D:"))
+        .or_else(|| trimmed.strip_prefix("d:"))
+    {
+        if let Some(strong) = crate::modules::dictionary::normalize_strong_code(rest) {
+            return Some(format!("strong://{strong}"));
+        }
+    }
+
     let lower = trimmed.to_ascii_lowercase();
     if lower.starts_with("bible://")
         || lower.starts_with("strong://")

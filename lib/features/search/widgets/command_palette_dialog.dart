@@ -1,9 +1,12 @@
+import 'dart:async';
+
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
 import '../../../l10n/l10n.dart';
+import '../../../shared/widgets/bible_link_context_menu.dart';
 import '../../../src/rust/api/bible.dart'
     show ModuleSummary, ParsedReferenceDto;
 import '../../../src/rust/api/study.dart' show SearchHitDto;
@@ -12,17 +15,22 @@ import '../providers/bible_books_catalog.dart';
 import '../providers/search_providers.dart';
 
 /// Abre la paleta global de búsqueda y salto rápido (`Ctrl+K`).
-Future<void> showCommandPaletteDialog(BuildContext context) {
+Future<void> showCommandPaletteDialog(
+  BuildContext context, {
+  String? initialQuery,
+}) {
   return showDialog<void>(
     context: context,
     barrierColor: Colors.black.withValues(alpha: 0.35),
-    builder: (context) => const CommandPaletteDialog(),
+    builder: (context) => CommandPaletteDialog(initialQuery: initialQuery),
   );
 }
 
 /// Diálogo modal Material Design 3 para salto rápido, autocompletado de libros y búsqueda FTS5.
 class CommandPaletteDialog extends ConsumerStatefulWidget {
-  const CommandPaletteDialog({super.key});
+  final String? initialQuery;
+
+  const CommandPaletteDialog({super.key, this.initialQuery});
 
   @override
   ConsumerState<CommandPaletteDialog> createState() =>
@@ -37,8 +45,16 @@ class _CommandPaletteDialogState extends ConsumerState<CommandPaletteDialog> {
   @override
   void initState() {
     super.initState();
-    _queryController = TextEditingController();
+    final initial = widget.initialQuery?.trim() ?? '';
+    _queryController = TextEditingController(text: initial);
     _searchFocusNode = FocusNode(onKeyEvent: _handleSearchKeyEvent);
+    if (initial.isNotEmpty) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          ref.read(searchPaletteProvider.notifier).setQuery(initial);
+        }
+      });
+    }
   }
 
   @override
@@ -205,7 +221,92 @@ class _CommandPaletteDialogState extends ConsumerState<CommandPaletteDialog> {
               child: _PaletteResultsBody(
                 state: state,
                 onTapQuickJump: _activateQuickJump,
+                onSecondaryTapQuickJump: (reference, details) {
+                  final versePart = reference.verseStart != null
+                      ? (reference.verseEnd != null &&
+                                reference.verseEnd! > reference.verseStart!
+                            ? '/${reference.verseStart}-${reference.verseEnd}'
+                            : '/${reference.verseStart}')
+                      : '';
+                  final uri =
+                      'bible://ref/${reference.bookNumber}/${reference.chapter}$versePart';
+                  unawaited(
+                    showBibleLinkContextMenu(
+                      context: context,
+                      ref: ref,
+                      globalPosition: details.globalPosition,
+                      uri: uri,
+                      displayLabel: reference.normalizedLabel,
+                      onAfterNavigate: _closeDialog,
+                    ),
+                  );
+                },
                 onTapHit: _activateSearchHit,
+                onSecondaryTapHit: (hit, details) {
+                  if (hit.sourceType == 'bible' ||
+                      hit.sourceType == 'commentary') {
+                    final parsed = parseSearchLocationKey(
+                      hit.locationKey,
+                      normalizedLabel: hit.titleLabel,
+                    );
+                    if (parsed == null) {
+                      return;
+                    }
+                    final versePart = parsed.verse != null
+                        ? (parsed.verseEnd != null &&
+                                  parsed.verseEnd! > parsed.verse!
+                              ? '/${parsed.verse}-${parsed.verseEnd}'
+                              : '/${parsed.verse}')
+                        : '';
+                    final uri =
+                        'bible://ref/${parsed.bookNumber}/${parsed.chapter}$versePart';
+                    unawaited(
+                      showBibleLinkContextMenu(
+                        context: context,
+                        ref: ref,
+                        globalPosition: details.globalPosition,
+                        uri: uri,
+                        displayLabel: hit.titleLabel,
+                        onAfterNavigate: _closeDialog,
+                      ),
+                    );
+                    return;
+                  }
+
+                  showSelaContextMenu(
+                    context: context,
+                    globalPosition: details.globalPosition,
+                    menuAnchorKey: ValueKey(
+                      'command_palette_hit_menu_${hit.sourceType}_${hit.locationKey}',
+                    ),
+                    menuChildren: [
+                      MenuItemButton(
+                        leadingIcon: Icon(
+                          hit.sourceType == 'dictionary'
+                              ? Icons.find_in_page_outlined
+                              : Icons.open_in_new_outlined,
+                          size: 17,
+                        ),
+                        onPressed: () => _activateSearchHit(hit),
+                        child: Text(
+                          hit.sourceType == 'dictionary'
+                              ? 'Abrir en Diccionario'
+                              : 'Abrir resultado',
+                        ),
+                      ),
+                      MenuItemButton(
+                        leadingIcon: const Icon(
+                          Icons.content_copy_outlined,
+                          size: 17,
+                        ),
+                        onPressed: () => unawaited(
+                          Clipboard.setData(ClipboardData(text: hit.titleLabel)),
+                        ),
+                        child: const Text('Copiar título'),
+                      ),
+                    ],
+                  );
+                },
                 onHoverIndex: notifier.setSelectedIndex,
               ),
             ),
@@ -334,24 +435,20 @@ class _PaletteFilterChipsBar extends StatelessWidget {
     return Container(
       color: colorScheme.surfaceContainerLow,
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-      child: SingleChildScrollView(
-        scrollDirection: Axis.horizontal,
-        child: Row(
-          children: [
-            for (final category in SearchFilterCategory.values) ...[
-              FilterChip(
-                key: ValueKey('command_palette_filter_${category.name}'),
-                selected: category == selectedFilter,
-                showCheckmark: false,
-                visualDensity: VisualDensity.compact,
-                label: Text(category.localizedLabel(l10n)),
-                onSelected: (_) => onSelected(category),
-              ),
-              if (category != SearchFilterCategory.values.last)
-                const SizedBox(width: 6),
-            ],
-          ],
-        ),
+      child: Wrap(
+        spacing: 6,
+        runSpacing: 6,
+        children: [
+          for (final category in SearchFilterCategory.values)
+            FilterChip(
+              key: ValueKey('command_palette_filter_${category.name}'),
+              selected: category == selectedFilter,
+              showCheckmark: false,
+              visualDensity: VisualDensity.compact,
+              label: Text(category.localizedLabel(l10n)),
+              onSelected: (_) => onSelected(category),
+            ),
+        ],
       ),
     );
   }
@@ -656,13 +753,19 @@ class _BookAutocompleteBar extends StatelessWidget {
 class _PaletteResultsBody extends StatelessWidget {
   final SearchPaletteState state;
   final ValueChanged<ParsedReferenceDto> onTapQuickJump;
+  final void Function(ParsedReferenceDto reference, TapDownDetails details)
+  onSecondaryTapQuickJump;
   final ValueChanged<SearchHitDto> onTapHit;
+  final void Function(SearchHitDto hit, TapDownDetails details)
+  onSecondaryTapHit;
   final ValueChanged<int> onHoverIndex;
 
   const _PaletteResultsBody({
     required this.state,
     required this.onTapQuickJump,
+    required this.onSecondaryTapQuickJump,
     required this.onTapHit,
+    required this.onSecondaryTapHit,
     required this.onHoverIndex,
   });
 
@@ -711,6 +814,8 @@ class _PaletteResultsBody extends StatelessWidget {
             reference: quickJump,
             isSelected: state.selectedIndex == 0,
             onTap: () => onTapQuickJump(quickJump),
+            onSecondaryTapDown: (details) =>
+                onSecondaryTapQuickJump(quickJump, details),
             onHover: () => onHoverIndex(0),
           ),
           const SizedBox(height: 8),
@@ -781,6 +886,8 @@ class _PaletteResultsBody extends StatelessWidget {
               index: i,
               isSelected: state.selectedIndex == (hasQuickJump ? i + 1 : i),
               onTap: () => onTapHit(hits[i]),
+              onSecondaryTapDown: (details) =>
+                  onSecondaryTapHit(hits[i], details),
               onHover: () => onHoverIndex(hasQuickJump ? i + 1 : i),
             ),
             if (i < hits.length - 1) const SizedBox(height: 4),
@@ -794,12 +901,14 @@ class _QuickJumpCard extends StatelessWidget {
   final ParsedReferenceDto reference;
   final bool isSelected;
   final VoidCallback onTap;
+  final GestureTapDownCallback? onSecondaryTapDown;
   final VoidCallback onHover;
 
   const _QuickJumpCard({
     required this.reference,
     required this.isSelected,
     required this.onTap,
+    this.onSecondaryTapDown,
     required this.onHover,
   });
 
@@ -810,9 +919,12 @@ class _QuickJumpCard extends StatelessWidget {
 
     return MouseRegion(
       onEnter: (_) => onHover(),
-      child: InkWell(
-        key: const ValueKey('command_palette_quick_jump_tile'),
-        onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onSecondaryTapDown: onSecondaryTapDown,
+        child: InkWell(
+          key: const ValueKey('command_palette_quick_jump_tile'),
+          onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -886,6 +998,7 @@ class _QuickJumpCard extends StatelessWidget {
           ),
         ),
       ),
+      ),
     );
   }
 }
@@ -895,6 +1008,7 @@ class _SearchHitRow extends StatelessWidget {
   final int index;
   final bool isSelected;
   final VoidCallback onTap;
+  final GestureTapDownCallback? onSecondaryTapDown;
   final VoidCallback onHover;
 
   const _SearchHitRow({
@@ -902,6 +1016,7 @@ class _SearchHitRow extends StatelessWidget {
     required this.index,
     required this.isSelected,
     required this.onTap,
+    this.onSecondaryTapDown,
     required this.onHover,
   });
 
@@ -930,9 +1045,12 @@ class _SearchHitRow extends StatelessWidget {
 
     return MouseRegion(
       onEnter: (_) => onHover(),
-      child: InkWell(
-        key: ValueKey('command_palette_hit_$index'),
-        onTap: onTap,
+      child: GestureDetector(
+        behavior: HitTestBehavior.translucent,
+        onSecondaryTapDown: onSecondaryTapDown,
+        child: InkWell(
+          key: ValueKey('command_palette_hit_$index'),
+          onTap: onTap,
         borderRadius: BorderRadius.circular(10),
         child: Container(
           padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 9),
@@ -990,6 +1108,7 @@ class _SearchHitRow extends StatelessWidget {
             ],
           ),
         ),
+      ),
       ),
     );
   }

@@ -143,6 +143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get panelBookmarksTitle => 'Bookmarks & Highlights';
 
   @override
+  String get panelDictionaryTitle => 'Dictionary';
+
+  @override
   String get closePanelTooltip => 'Close panel';
 
   @override
@@ -588,4 +591,43 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get searchKeyboardHint => '↑↓ navigate · Enter go · Esc close';
+
+  @override
+  String get searchFilterDictionaries => 'Dictionaries';
+
+  @override
+  String get dictionarySubtitle =>
+      'Look up lexical definitions, Strong\'s numbers, and biblical terms.';
+
+  @override
+  String get dictionaryAllModules => 'All dictionaries';
+
+  @override
+  String get dictionarySearchHint =>
+      'Search word or Strong\'s code (e.g. G2316, H430, Sanctuary)...';
+
+  @override
+  String get dictionaryEmptyModulesTitle => 'No dictionary modules installed';
+
+  @override
+  String get dictionaryEmptyModulesSubtitle =>
+      'Import a MyBible .dictionary.SQLite3 file or download one from the Module Store.';
+
+  @override
+  String get dictionaryImportAction => 'Import .dictionary.SQLite3';
+
+  @override
+  String get dictionaryOpenStoreAction => 'Open Module Store';
+
+  @override
+  String get dictionaryEmptyPrompt =>
+      'Type a term or Strong\'s code, or right-click any word in the Bible reader.';
+
+  @override
+  String dictionaryNoMatches(String query) {
+    return 'No definitions found for \"$query\".';
+  }
+
+  @override
+  String get dictionaryOpenAsPanel => 'Open as panel';
 }

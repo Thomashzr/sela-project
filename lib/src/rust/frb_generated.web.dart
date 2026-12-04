@@ -8,6 +8,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/dictionary.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/pulpit.dart';
@@ -72,6 +73,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
 
   @protected
+  DictionaryEntryDto dco_decode_dictionary_entry_dto(dynamic raw);
+
+  @protected
   DocLocationDto dco_decode_doc_location_dto(dynamic raw);
 
   @protected
@@ -103,6 +107,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw);
+
+  @protected
+  List<DictionaryEntryDto> dco_decode_list_dictionary_entry_dto(dynamic raw);
 
   @protected
   List<HighlightCategoryDto> dco_decode_list_highlight_category_dto(
@@ -248,6 +255,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DictionaryEntryDto sse_decode_dictionary_entry_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DocLocationDto sse_decode_doc_location_dto(SseDeserializer deserializer);
 
   @protected
@@ -283,6 +295,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommentaryEntryDto> sse_decode_list_commentary_entry_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DictionaryEntryDto> sse_decode_list_dictionary_entry_dto(
     SseDeserializer deserializer,
   );
 
@@ -514,6 +531,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  JSAny cst_encode_dictionary_entry_dto(DictionaryEntryDto raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return [
+      cst_encode_String(raw.moduleId),
+      cst_encode_String(raw.moduleShortName),
+      cst_encode_String(raw.topic),
+      cst_encode_String(raw.definitionHtml),
+    ].jsify()!;
+  }
+
+  @protected
   JSAny cst_encode_doc_location_dto(DocLocationDto raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return [
@@ -589,6 +617,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   JSAny cst_encode_list_commentary_entry_dto(List<CommentaryEntryDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
     return raw.map(cst_encode_commentary_entry_dto).toList().jsify()!;
+  }
+
+  @protected
+  JSAny cst_encode_list_dictionary_entry_dto(List<DictionaryEntryDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    return raw.map(cst_encode_dictionary_entry_dto).toList().jsify()!;
   }
 
   @protected
@@ -932,6 +966,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_dictionary_entry_dto(
+    DictionaryEntryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_doc_location_dto(
     DocLocationDto self,
     SseSerializer serializer,
@@ -976,6 +1016,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_commentary_entry_dto(
     List<CommentaryEntryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_dictionary_entry_dto(
+    List<DictionaryEntryDto> self,
     SseSerializer serializer,
   );
 
@@ -1366,6 +1412,16 @@ class RustLibWire implements BaseWire {
     sort_by,
   );
 
+  void wire__crate__api__dictionary__lookup_dictionary(
+    NativePortType port_,
+    String query,
+    JSAny module_ids,
+  ) => wasmModule.wire__crate__api__dictionary__lookup_dictionary(
+    port_,
+    query,
+    module_ids,
+  );
+
   JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input) =>
       wasmModule.wire__crate__api__bible__parse_reference(input);
@@ -1424,6 +1480,18 @@ class RustLibWire implements BaseWire {
     note_type,
     tags,
     markdown_body,
+  );
+
+  void wire__crate__api__dictionary__search_dictionary_topics(
+    NativePortType port_,
+    String prefix,
+    String? module_id,
+    int limit,
+  ) => wasmModule.wire__crate__api__dictionary__search_dictionary_topics(
+    port_,
+    prefix,
+    module_id,
+    limit,
   );
 
   void wire__crate__api__study__search_global(
@@ -1666,6 +1734,12 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String sort_by,
   );
 
+  external void wire__crate__api__dictionary__lookup_dictionary(
+    NativePortType port_,
+    String query,
+    JSAny module_ids,
+  );
+
   external JSAny? /* flutter_rust_bridge::for_generated::WireSyncRust2DartDco */
   wire__crate__api__bible__parse_reference(String input);
 
@@ -1704,6 +1778,13 @@ extension type RustLibWasmModule._(JSObject _) implements JSObject {
     String note_type,
     JSAny tags,
     String markdown_body,
+  );
+
+  external void wire__crate__api__dictionary__search_dictionary_topics(
+    NativePortType port_,
+    String prefix,
+    String? module_id,
+    int limit,
   );
 
   external void wire__crate__api__study__search_global(

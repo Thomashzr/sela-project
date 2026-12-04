@@ -6,11 +6,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
-import '../../../src/rust/api/notes.dart' show NoteSummaryDto;
+import '../../../shared/utils/bible_reference_detector.dart';
+import '../../../shared/widgets/bible_link_context_menu.dart';
+import '../../../src/rust/api/notes.dart'
+    show CitationResolutionDto, NoteSummaryDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../bible_reader/widgets/bible_reader_helpers.dart';
 import '../../commentary/providers/commentary_providers.dart'
-    show parseBibleRefUri;
+    show parseBibleRefUriRange;
 import '../../library/providers/library_providers.dart'
     show docNavigationControllerProvider, isDocUri;
 import '../../pulpit_mode/providers/pulpit_providers.dart';
@@ -32,6 +35,42 @@ String? extractSlashCommand(String lineText) {
     return null;
   }
   return trimmed;
+}
+
+/// Garantiza que el Markdown resuelto por un comando slash (`/jn`, `/cba`, `/egw`)
+/// incluya un enlace Markdown navegable `[referencia](bible://ref/...)` en su cabecera.
+String ensureCitationMarkdownHasBibleLink(CitationResolutionDto citation) {
+  final markdown = citation.contentMarkdown;
+  final sourceUri = citation.sourceUri.trim();
+  if (parseBibleRefUriRange(sourceUri) == null) {
+    return markdown;
+  }
+
+  final header = citation.headerLabel.trim();
+  if (header.isEmpty) {
+    return markdown;
+  }
+
+  if (markdown.contains('[$header](')) {
+    return markdown;
+  }
+
+  final boldHeader = '**$header**';
+  if (markdown.contains(boldHeader)) {
+    return markdown.replaceFirst(boldHeader, '**[$header]($sourceUri)**');
+  }
+  if (markdown.contains(header)) {
+    return markdown.replaceFirst(header, '[$header]($sourceUri)');
+  }
+
+  final trimmed = markdown.trimRight();
+  if (trimmed.isEmpty) {
+    return '> **[$header]($sourceUri)**';
+  }
+  if (trimmed.trimLeft().startsWith('>')) {
+    return '> **[$header]($sourceUri)**\n$trimmed';
+  }
+  return '$trimmed\n\n— [$header]($sourceUri)';
 }
 
 /// Convierte Markdown en un [Document] editable de `appflowy_editor`,
@@ -302,7 +341,7 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
 
       final liveNode = _findLiveNode(editorState, targetNode);
       final insertedNodes = _buildNodesForCitationMarkdown(
-        citation.contentMarkdown,
+        ensureCitationMarkdownHasBibleLink(citation),
       );
       final trailingParagraph = paragraphNode();
 
@@ -384,7 +423,7 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
       }
 
       final insertedNodes = _buildNodesForCitationMarkdown(
-        citation.contentMarkdown,
+        ensureCitationMarkdownHasBibleLink(citation),
       );
       final trailingParagraph = paragraphNode();
 
@@ -586,6 +625,47 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
     );
   }
 
+  TapGestureRecognizer _obtainBibleLinkRecognizer(
+    String recognizerKey, {
+    required int bookNumber,
+    required int chapter,
+    int? verseStart,
+    int? verseEnd,
+    required String uri,
+    String? displayLabel,
+  }) {
+    final recognizer = _linkRecognizers.putIfAbsent(
+      recognizerKey,
+      TapGestureRecognizer.new,
+    );
+    recognizer.onTap = () {
+      openBibleRefNavigation(
+        ref,
+        bookNumber: bookNumber,
+        chapter: chapter,
+        verseStart: verseStart,
+        verseEnd: verseEnd,
+        normalizedLabel: displayLabel,
+        sourceLinkSetId: widget.linkSetId,
+        panelId: widget.panelId,
+      );
+    };
+    recognizer.onSecondaryTapDown = (details) {
+      unawaited(
+        showBibleLinkContextMenu(
+          context: context,
+          ref: ref,
+          globalPosition: details.globalPosition,
+          uri: uri,
+          sourceLinkSetId: widget.linkSetId,
+          panelId: widget.panelId,
+          displayLabel: displayLabel,
+        ),
+      );
+    };
+    return recognizer;
+  }
+
   InlineSpan _decorateTextSpan(
     BuildContext context,
     Node node,
@@ -597,23 +677,17 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
     final attributes = text.attributes;
     final href = attributes?[AppFlowyRichTextKeys.href] as String?;
     if (href != null) {
-      final parsedRef = parseBibleRefUri(href);
+      final parsedRef = parseBibleRefUriRange(href);
       if (parsedRef != null) {
-        final recognizerKey = '${node.id}:$index:$href';
-        final recognizer = _linkRecognizers.putIfAbsent(
-          recognizerKey,
-          TapGestureRecognizer.new,
+        final recognizer = _obtainBibleLinkRecognizer(
+          '${node.id}:$index:$href',
+          bookNumber: parsedRef.bookNumber,
+          chapter: parsedRef.chapter,
+          verseStart: parsedRef.verseStart,
+          verseEnd: parsedRef.verseEnd,
+          uri: href,
+          displayLabel: text.text.trim().isEmpty ? null : text.text.trim(),
         );
-        recognizer.onTap = () {
-          ref
-              .read(panelNavigationControllerProvider(widget.panelId))
-              .goToReference(
-                bookNumber: parsedRef.bookNumber,
-                chapter: parsedRef.chapter,
-                verseStart: parsedRef.verse,
-                verseEnd: parsedRef.verse,
-              );
-        };
         return TextSpan(
           style: before.style,
           text: text.text,
@@ -638,6 +712,59 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
         );
       }
     }
+
+    final isInlineCode = attributes?[AppFlowyRichTextKeys.code] == true;
+    if (href == null && !isInlineCode && text.text.trim().isNotEmpty) {
+      final detectedRefs = detectBibleReferencesInText(text.text);
+      if (detectedRefs.isNotEmpty) {
+        final linkColor = Theme.of(context).colorScheme.primary;
+        final linkStyle = (before.style ?? const TextStyle()).copyWith(
+          color: linkColor,
+          decoration: TextDecoration.underline,
+          decorationColor: linkColor.withValues(alpha: 0.65),
+        );
+        final children = <InlineSpan>[];
+        var cursor = 0;
+        for (final match in detectedRefs) {
+          if (match.start > cursor) {
+            children.add(
+              TextSpan(
+                text: text.text.substring(cursor, match.start),
+                style: before.style,
+              ),
+            );
+          }
+          final recognizer = _obtainBibleLinkRecognizer(
+            '${node.id}:$index:${match.start}:${match.uri}',
+            bookNumber: match.bookNumber,
+            chapter: match.chapter,
+            verseStart: match.verseStart,
+            verseEnd: match.verseEnd,
+            uri: match.uri,
+            displayLabel: match.normalizedLabel,
+          );
+          children.add(
+            TextSpan(
+              text: match.matchedText,
+              style: linkStyle,
+              mouseCursor: SystemMouseCursors.click,
+              recognizer: recognizer,
+            ),
+          );
+          cursor = match.end;
+        }
+        if (cursor < text.text.length) {
+          children.add(
+            TextSpan(
+              text: text.text.substring(cursor),
+              style: before.style,
+            ),
+          );
+        }
+        return TextSpan(style: before.style, children: children);
+      }
+    }
+
     return defaultTextSpanDecoratorForAttribute(
       context,
       node,
@@ -649,6 +776,7 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
   }
 
   EditorStyle _buildEditorStyle(AppColors colors, double fontSize) {
+    final linkColor = Theme.of(context).colorScheme.primary;
     return EditorStyle.desktop(
       padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 18),
       maxWidth: 720,
@@ -669,9 +797,9 @@ class _SermonEditorPanelState extends ConsumerState<SermonEditorPanel> {
         underline: const TextStyle(decoration: TextDecoration.underline),
         strikethrough: const TextStyle(decoration: TextDecoration.lineThrough),
         href: TextStyle(
-          color: colors.textPrimary,
+          color: linkColor,
           decoration: TextDecoration.underline,
-          decorationColor: colors.textSecondary,
+          decorationColor: linkColor.withValues(alpha: 0.65),
         ),
         code: TextStyle(
           fontFamily: 'monospace',

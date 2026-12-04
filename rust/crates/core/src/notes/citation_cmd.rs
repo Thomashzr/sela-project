@@ -172,7 +172,7 @@ fn resolve_commentary_command(
     }
 
     let joined_body = sections.join("\n\n");
-    let content_markdown = format_markdown_blockquote(&header_label, &joined_body);
+    let content_markdown = format_markdown_blockquote(&header_label, &source_uri, &joined_body);
 
     debug!(
         command_kind = kind.key(),
@@ -234,7 +234,7 @@ fn build_bible_resolution(
             .join("\n")
     };
 
-    let content_markdown = format_markdown_blockquote(&header_label, &body);
+    let content_markdown = format_markdown_blockquote(&header_label, &source_uri, &body);
 
     debug!(
         bible_id = %bible.id,
@@ -406,9 +406,14 @@ fn fold_ascii(s: &str) -> String {
         .collect()
 }
 
-fn format_markdown_blockquote(header_label: &str, body: &str) -> String {
+fn format_markdown_blockquote(header_label: &str, source_uri: &str, body: &str) -> String {
     let mut lines = Vec::new();
-    lines.push(format!("> **{header_label}**"));
+    let header_markdown = if source_uri.trim().is_empty() {
+        format!("> **{header_label}**")
+    } else {
+        format!("> **[{header_label}]({source_uri})**")
+    };
+    lines.push(header_markdown);
 
     for line in body.lines() {
         let trimmed = line.trim();
@@ -667,13 +672,18 @@ mod tests {
         let jn_single = resolve_citation_command(&state, "/jn 3:16", &rv.id).unwrap();
         assert_eq!(jn_single.header_label, "Juan 3:16 (RV1909)");
         assert_eq!(jn_single.source_uri, "bible://ref/500/3/16");
-        assert!(jn_single.content_markdown.starts_with("> **Juan 3:16 (RV1909)**"));
+        assert!(jn_single
+            .content_markdown
+            .starts_with("> **[Juan 3:16 (RV1909)](bible://ref/500/3/16)**"));
         assert!(jn_single.content_markdown.contains("amó Dios al mundo"));
 
         // 2. /jn 3:16-18 con default_bible_id vacío (usa primera Biblia instalada)
         let jn_range = resolve_citation_command(&state, "/jn 3:16-18", "").unwrap();
         assert_eq!(jn_range.source_uri, "bible://ref/500/3/16");
         assert!(jn_range.header_label.starts_with("Juan 3:16-18 ("));
+        assert!(jn_range
+            .content_markdown
+            .starts_with(&format!("> **[{}](bible://ref/500/3/16)**", jn_range.header_label)));
         assert!(jn_range.content_markdown.contains("> **16**"));
         assert!(jn_range.content_markdown.contains("> **17**"));
         assert!(jn_range.content_markdown.contains("> **18**"));
@@ -682,6 +692,9 @@ mod tests {
         let cor = resolve_citation_command(&state, "/1 cor 13:4-7", &rv.id).unwrap();
         assert_eq!(cor.header_label, "1 Corintios 13:4-7 (RV1909)");
         assert_eq!(cor.source_uri, "bible://ref/530/13/4");
+        assert!(cor
+            .content_markdown
+            .starts_with("> **[1 Corintios 13:4-7 (RV1909)](bible://ref/530/13/4)**"));
         assert!(cor.content_markdown.contains("> **4** La caridad es sufrida"));
         assert!(cor.content_markdown.contains("> **7** Todo lo sufre"));
 
@@ -689,12 +702,17 @@ mod tests {
         let explicit = resolve_citation_command(&state, "/rv1909 jn 3:16", "nvi").unwrap();
         assert_eq!(explicit.header_label, "Juan 3:16 (RV1909)");
         assert_eq!(explicit.source_uri, "bible://ref/500/3/16");
+        assert!(explicit
+            .content_markdown
+            .starts_with("> **[Juan 3:16 (RV1909)](bible://ref/500/3/16)**"));
 
         // 5. /cba dn 8:14
         let cba_res = resolve_citation_command(&state, "/cba dn 8:14", &rv.id).unwrap();
         assert_eq!(cba_res.header_label, "Daniel 8:14 (CBA)");
         assert_eq!(cba_res.source_uri, "bible://ref/340/8/14");
-        assert!(cba_res.content_markdown.starts_with("> **Daniel 8:14 (CBA)**"));
+        assert!(cba_res
+            .content_markdown
+            .starts_with("> **[Daniel 8:14 (CBA)](bible://ref/340/8/14)**"));
         assert!(cba_res
             .content_markdown
             .contains("**Hasta dos mil trescientas tardes y mañanas.**"));
@@ -706,7 +724,9 @@ mod tests {
         let egw_res = resolve_citation_command(&state, "/egw dn 8:14", &rv.id).unwrap();
         assert_eq!(egw_res.header_label, "Daniel 8:14 (EGW)");
         assert_eq!(egw_res.source_uri, "bible://ref/340/8/14");
-        assert!(egw_res.content_markdown.starts_with("> **Daniel 8:14 (EGW)**"));
+        assert!(egw_res
+            .content_markdown
+            .starts_with("> **[Daniel 8:14 (EGW)](bible://ref/340/8/14)**"));
         assert!(egw_res.content_markdown.contains("*solemne* {CS 423.1}"));
     }
 

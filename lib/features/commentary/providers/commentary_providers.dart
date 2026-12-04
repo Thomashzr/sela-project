@@ -261,11 +261,18 @@ final panelCommentaryEntriesProvider =
 /// Resultado tipado al parsear una URI interna `bible://ref/<book>/<chapter>[/<verse>]`.
 typedef ParsedBibleRefUri = ({int bookNumber, int chapter, int? verse});
 
-/// Parsea una URI interna de cita bíblica (`bible://ref/<book>/<chapter>/<verse>`
-/// o `bible://ref/<book>/<chapter>`).
-///
-/// Devuelve `null` si el esquema, host o los componentes numéricos son inválidos.
-ParsedBibleRefUri? parseBibleRefUri(String url) {
+/// Resultado tipado al parsear una URI interna `bible://ref/<book>/<chapter>[/<vStart>[-<vEnd>]]`.
+typedef ParsedBibleRefRange = ({
+  int bookNumber,
+  int chapter,
+  int? verseStart,
+  int? verseEnd,
+});
+
+/// Parsea una URI interna de cita bíblica soportando versículo único o rango
+/// (`bible://ref/<book>/<chapter>`, `bible://ref/<book>/<chapter>/<verse>` o
+/// `bible://ref/<book>/<chapter>/<vStart>-<vEnd>`).
+ParsedBibleRefRange? parseBibleRefUriRange(String url) {
   final trimmed = url.trim();
   if (trimmed.isEmpty) {
     return null;
@@ -288,17 +295,68 @@ ParsedBibleRefUri? parseBibleRefUri(String url) {
 
   final bookNumber = int.tryParse(segments[0]);
   final chapter = int.tryParse(segments[1]);
-  final verse = segments.length == 3 ? int.tryParse(segments[2]) : null;
-
   if (bookNumber == null ||
       bookNumber <= 0 ||
       chapter == null ||
       chapter <= 0) {
     return null;
   }
-  if (segments.length == 3 && (verse == null || verse <= 0)) {
-    return null;
+
+  if (segments.length == 2) {
+    return (
+      bookNumber: bookNumber,
+      chapter: chapter,
+      verseStart: null,
+      verseEnd: null,
+    );
   }
 
-  return (bookNumber: bookNumber, chapter: chapter, verse: verse);
+  final verseSegment = segments[2].trim();
+  if (verseSegment.contains('-')) {
+    final parts = verseSegment.split('-');
+    if (parts.length != 2) {
+      return null;
+    }
+    final verseStart = int.tryParse(parts[0]);
+    final verseEnd = int.tryParse(parts[1]);
+    if (verseStart == null ||
+        verseEnd == null ||
+        verseStart <= 0 ||
+        verseEnd < verseStart) {
+      return null;
+    }
+    return (
+      bookNumber: bookNumber,
+      chapter: chapter,
+      verseStart: verseStart,
+      verseEnd: verseEnd,
+    );
+  }
+
+  final verse = int.tryParse(verseSegment);
+  if (verse == null || verse <= 0) {
+    return null;
+  }
+  return (
+    bookNumber: bookNumber,
+    chapter: chapter,
+    verseStart: verse,
+    verseEnd: null,
+  );
+}
+
+/// Parsea una URI interna de cita bíblica (`bible://ref/<book>/<chapter>/<verse>`
+/// o `bible://ref/<book>/<chapter>`).
+///
+/// Devuelve `null` si el esquema, host o los componentes numéricos son inválidos.
+ParsedBibleRefUri? parseBibleRefUri(String url) {
+  final parsed = parseBibleRefUriRange(url);
+  if (parsed == null) {
+    return null;
+  }
+  return (
+    bookNumber: parsed.bookNumber,
+    chapter: parsed.chapter,
+    verse: parsed.verseStart,
+  );
 }

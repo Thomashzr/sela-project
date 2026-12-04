@@ -1,9 +1,14 @@
+import 'dart:async';
+
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../shared/utils/bible_reference_detector.dart';
+import '../../../shared/widgets/bible_link_context_menu.dart';
+import '../../../shared/widgets/dictionary_lookup_popover.dart';
 import '../../../src/rust/api/bible.dart' show BookInfo, ModuleSummary;
 import '../../../src/rust/api/study.dart' show CommentaryEntryDto;
 import '../../bible_reader/providers/bible_providers.dart';
@@ -397,6 +402,9 @@ class _CommentaryBody extends ConsumerStatefulWidget {
 
 class _CommentaryBodyState extends ConsumerState<_CommentaryBody> {
   final ScrollController _scrollController = ScrollController();
+  final SelaSelectionContextGuard _selectionContextGuard =
+      SelaSelectionContextGuard();
+  Offset _lastPointerPosition = Offset.zero;
   bool _pendingScrollReset = false;
   bool _scrollResetScheduled = false;
 
@@ -492,19 +500,59 @@ class _CommentaryBodyState extends ConsumerState<_CommentaryBody> {
     final readingFontSize = ref.watch(readingFontSizeProvider);
     final bodyFontSize = (readingFontSize - 3).clamp(13.0, 20.0);
 
-    return SelectionArea(
-      child: ListView.separated(
-        controller: _scrollController,
-        padding: const EdgeInsets.all(16),
-        itemCount: entries.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 12),
-        itemBuilder: (context, index) {
-          return _CommentaryEntryCard(
-            panelId: widget.panelId,
-            entry: entries[index],
-            bodyFontSize: bodyFontSize,
-          );
-        },
+    return Listener(
+      onPointerDown: (event) => _lastPointerPosition = event.position,
+      child: SelectionArea(
+        contextMenuBuilder: _selectionContextGuard.buildContextMenu,
+        child: ListView.separated(
+          controller: _scrollController,
+          padding: const EdgeInsets.all(16),
+          itemCount: entries.length,
+          separatorBuilder: (_, _) => const SizedBox(height: 12),
+          itemBuilder: (context, index) {
+            return _CommentaryEntryCard(
+              panelId: widget.panelId,
+              entry: entries[index],
+              bodyFontSize: bodyFontSize,
+              onSecondaryTapBibleUrl: (url, globalPosition, displayLabel) {
+                _selectionContextGuard.suppressOnce();
+                unawaited(
+                  showBibleLinkContextMenu(
+                    context: context,
+                    ref: ref,
+                    globalPosition: globalPosition,
+                    uri: url,
+                    panelId: widget.panelId,
+                    displayLabel: displayLabel,
+                  ),
+                );
+              },
+              onTapStrongUrl: (strongCode, anchorPosition) {
+                unawaited(
+                  openDictionaryLookup(
+                    context: context,
+                    ref: ref,
+                    query: strongCode,
+                    anchorPosition: anchorPosition ?? _lastPointerPosition,
+                    panelId: widget.panelId,
+                  ),
+                );
+              },
+              onSecondaryTapStrongUrl: (url, globalPosition, displayLabel) {
+                _selectionContextGuard.suppressOnce();
+                unawaited(
+                  openDictionaryLookup(
+                    context: context,
+                    ref: ref,
+                    query: url,
+                    anchorPosition: globalPosition,
+                    panelId: widget.panelId,
+                  ),
+                );
+              },
+            );
+          },
+        ),
       ),
     );
   }
@@ -514,11 +562,18 @@ class _CommentaryEntryCard extends ConsumerWidget {
   final String panelId;
   final CommentaryEntryDto entry;
   final double bodyFontSize;
+  final HtmlBibleLinkSecondaryTapFn? onSecondaryTapBibleUrl;
+  final void Function(String strongCode, Offset? anchorPosition)?
+  onTapStrongUrl;
+  final HtmlBibleLinkSecondaryTapFn? onSecondaryTapStrongUrl;
 
   const _CommentaryEntryCard({
     required this.panelId,
     required this.entry,
     required this.bodyFontSize,
+    this.onSecondaryTapBibleUrl,
+    this.onTapStrongUrl,
+    this.onSecondaryTapStrongUrl,
   });
 
   @override
@@ -576,6 +631,10 @@ class _CommentaryEntryCard extends ConsumerWidget {
           const SizedBox(height: 10),
           HtmlWidget(
             entry.htmlContent,
+            factoryBuilder: () => SelaBibleLinkHtmlWidgetFactory(
+              onSecondaryTapBibleUrl: onSecondaryTapBibleUrl,
+              onSecondaryTapStrongUrl: onSecondaryTapStrongUrl,
+            ),
             textStyle: TextStyle(
               fontFamily: 'Literata',
               fontFamilyFallback: bibleReadingSerifFallback,
@@ -584,18 +643,24 @@ class _CommentaryEntryCard extends ConsumerWidget {
               color: colors.textPrimary,
             ),
             onTapUrl: (url) {
-              final parsed = parseBibleRefUri(url);
-              if (parsed == null) {
-                return false;
+              final parsed = parseBibleRefUriRange(url);
+              if (parsed != null) {
+                ref
+                    .read(panelNavigationControllerProvider(panelId))
+                    .goToReference(
+                      bookNumber: parsed.bookNumber,
+                      chapter: parsed.chapter,
+                      verseStart: parsed.verseStart,
+                      verseEnd: parsed.verseEnd ?? parsed.verseStart,
+                    );
+                return true;
               }
-              ref
-                  .read(panelNavigationControllerProvider(panelId))
-                  .goToReference(
-                    bookNumber: parsed.bookNumber,
-                    chapter: parsed.chapter,
-                    verseStart: parsed.verse,
-                  );
-              return true;
+              final strong = normalizeStrongCode(url);
+              if (strong != null) {
+                onTapStrongUrl?.call(strong, null);
+                return true;
+              }
+              return false;
             },
           ),
         ],

@@ -7,13 +7,16 @@ import 'package:flutter_widget_from_html_core/flutter_widget_from_html_core.dart
 import 'package:material_ui/material_ui.dart';
 
 import '../../../app/theme/app_theme.dart';
+import '../../../shared/utils/bible_reference_detector.dart';
+import '../../../shared/widgets/bible_link_context_menu.dart';
+import '../../../shared/widgets/dictionary_lookup_popover.dart';
 import '../../../src/rust/api/bible.dart' show ModuleSummary;
 import '../../bible_reader/providers/bible_providers.dart'
     show formatBridgeErrorMessage, readingFontSizeProvider;
 import '../../bible_reader/widgets/bible_reader_helpers.dart'
     show bibleReadingSerifFallback, showSelaSnackBar;
 import '../../commentary/providers/commentary_providers.dart'
-    show parseBibleRefUri;
+    show parseBibleRefUriRange;
 import '../../workspace/providers/workspace_providers.dart'
     show panelNavigationControllerProvider;
 import '../providers/library_providers.dart';
@@ -41,6 +44,9 @@ class EpubReaderPanel extends ConsumerStatefulWidget {
 
 class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
   late final ScrollController _scrollController;
+  final SelaSelectionContextGuard _selectionContextGuard =
+      SelaSelectionContextGuard();
+  Offset _lastPointerPosition = Offset.zero;
   String _selectedText = '';
   bool _isImporting = false;
   bool _recentlyCopied = false;
@@ -275,7 +281,10 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
                   );
                 }
 
-                return SelectionArea(
+                return Listener(
+                  onPointerDown: (e) => _lastPointerPosition = e.position,
+                  child: SelectionArea(
+                    contextMenuBuilder: _selectionContextGuard.buildContextMenu,
                   onSelectionChanged: (SelectedContent? content) {
                     final nextSelectedText = content?.plainText ?? '';
                     final previousEgw = extractFirstEgwCode(_selectedText);
@@ -310,6 +319,36 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
                           ),
                           child: HtmlWidget(
                             html,
+                            factoryBuilder: () =>
+                                SelaBibleLinkHtmlWidgetFactory(
+                                  onSecondaryTapBibleUrl:
+                                      (url, globalPosition, displayLabel) {
+                                        _selectionContextGuard.suppressOnce();
+                                        unawaited(
+                                          showBibleLinkContextMenu(
+                                            context: context,
+                                            ref: ref,
+                                            globalPosition: globalPosition,
+                                            uri: url,
+                                            panelId: widget.panelId,
+                                            displayLabel: displayLabel,
+                                          ),
+                                        );
+                                      },
+                                  onSecondaryTapStrongUrl:
+                                      (url, globalPosition, displayLabel) {
+                                        _selectionContextGuard.suppressOnce();
+                                        unawaited(
+                                          openDictionaryLookup(
+                                            context: context,
+                                            ref: ref,
+                                            query: url,
+                                            anchorPosition: globalPosition,
+                                            panelId: widget.panelId,
+                                          ),
+                                        );
+                                      },
+                                ),
                             textStyle: TextStyle(
                               fontFamily: 'Literata',
                               fontFamilyFallback: bibleReadingSerifFallback,
@@ -318,7 +357,7 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
                               color: colors.textPrimary,
                             ),
                             onTapUrl: (url) {
-                              final parsedBible = parseBibleRefUri(url);
+                              final parsedBible = parseBibleRefUriRange(url);
                               if (parsedBible != null) {
                                 ref
                                     .read(
@@ -329,9 +368,24 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
                                     .goToReference(
                                       bookNumber: parsedBible.bookNumber,
                                       chapter: parsedBible.chapter,
-                                      verseStart: parsedBible.verse,
-                                      verseEnd: parsedBible.verse,
+                                      verseStart: parsedBible.verseStart,
+                                      verseEnd:
+                                          parsedBible.verseEnd ??
+                                          parsedBible.verseStart,
                                     );
+                                return true;
+                              }
+                              final strong = normalizeStrongCode(url);
+                              if (strong != null) {
+                                unawaited(
+                                  openDictionaryLookup(
+                                    context: context,
+                                    ref: ref,
+                                    query: strong,
+                                    anchorPosition: _lastPointerPosition,
+                                    panelId: widget.panelId,
+                                  ),
+                                );
                                 return true;
                               }
                               if (isDocUri(url)) {
@@ -345,6 +399,7 @@ class _EpubReaderPanelState extends ConsumerState<EpubReaderPanel> {
                       ),
                     ),
                   ),
+                ),
                 );
               },
             ),

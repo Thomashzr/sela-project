@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/dictionary.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/pulpit.dart';
@@ -70,6 +71,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   CommentaryEntryDto dco_decode_commentary_entry_dto(dynamic raw);
 
   @protected
+  DictionaryEntryDto dco_decode_dictionary_entry_dto(dynamic raw);
+
+  @protected
   DocLocationDto dco_decode_doc_location_dto(dynamic raw);
 
   @protected
@@ -101,6 +105,9 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw);
+
+  @protected
+  List<DictionaryEntryDto> dco_decode_list_dictionary_entry_dto(dynamic raw);
 
   @protected
   List<HighlightCategoryDto> dco_decode_list_highlight_category_dto(
@@ -246,6 +253,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  DictionaryEntryDto sse_decode_dictionary_entry_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
   DocLocationDto sse_decode_doc_location_dto(SseDeserializer deserializer);
 
   @protected
@@ -281,6 +293,11 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
 
   @protected
   List<CommentaryEntryDto> sse_decode_list_commentary_entry_dto(
+    SseDeserializer deserializer,
+  );
+
+  @protected
+  List<DictionaryEntryDto> sse_decode_list_dictionary_entry_dto(
     SseDeserializer deserializer,
   );
 
@@ -517,6 +534,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   }
 
   @protected
+  ffi.Pointer<wire_cst_list_dictionary_entry_dto>
+  cst_encode_list_dictionary_entry_dto(List<DictionaryEntryDto> raw) {
+    // Codec=Cst (C-struct based), see doc to use other codecs
+    final ans = wire.cst_new_list_dictionary_entry_dto(raw.length);
+    for (var i = 0; i < raw.length; ++i) {
+      cst_api_fill_to_wire_dictionary_entry_dto(raw[i], ans.ref.ptr[i]);
+    }
+    return ans;
+  }
+
+  @protected
   ffi.Pointer<wire_cst_list_highlight_category_dto>
   cst_encode_list_highlight_category_dto(List<HighlightCategoryDto> raw) {
     // Codec=Cst (C-struct based), see doc to use other codecs
@@ -735,6 +763,17 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
     wireObj.module_short_name = cst_encode_String(apiObj.moduleShortName);
     wireObj.range_label = cst_encode_String(apiObj.rangeLabel);
     wireObj.html_content = cst_encode_String(apiObj.htmlContent);
+  }
+
+  @protected
+  void cst_api_fill_to_wire_dictionary_entry_dto(
+    DictionaryEntryDto apiObj,
+    wire_cst_dictionary_entry_dto wireObj,
+  ) {
+    wireObj.module_id = cst_encode_String(apiObj.moduleId);
+    wireObj.module_short_name = cst_encode_String(apiObj.moduleShortName);
+    wireObj.topic = cst_encode_String(apiObj.topic);
+    wireObj.definition_html = cst_encode_String(apiObj.definitionHtml);
   }
 
   @protected
@@ -1042,6 +1081,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   );
 
   @protected
+  void sse_encode_dictionary_entry_dto(
+    DictionaryEntryDto self,
+    SseSerializer serializer,
+  );
+
+  @protected
   void sse_encode_doc_location_dto(
     DocLocationDto self,
     SseSerializer serializer,
@@ -1086,6 +1131,12 @@ abstract class RustLibApiImplPlatform extends BaseApiImpl<RustLibWire> {
   @protected
   void sse_encode_list_commentary_entry_dto(
     List<CommentaryEntryDto> self,
+    SseSerializer serializer,
+  );
+
+  @protected
+  void sse_encode_list_dictionary_entry_dto(
+    List<DictionaryEntryDto> self,
     SseSerializer serializer,
   );
 
@@ -1982,6 +2033,38 @@ class RustLibWire implements BaseWire {
             )
           >();
 
+  void wire__crate__api__dictionary__lookup_dictionary(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> query,
+    ffi.Pointer<wire_cst_list_String> module_ids,
+  ) {
+    return _wire__crate__api__dictionary__lookup_dictionary(
+      port_,
+      query,
+      module_ids,
+    );
+  }
+
+  late final _wire__crate__api__dictionary__lookup_dictionaryPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_String>,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__dictionary__lookup_dictionary');
+  late final _wire__crate__api__dictionary__lookup_dictionary =
+      _wire__crate__api__dictionary__lookup_dictionaryPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_String>,
+            )
+          >();
+
   WireSyncRust2DartDco wire__crate__api__bible__parse_reference(
     ffi.Pointer<wire_cst_list_prim_u_8_strict> input,
   ) {
@@ -2167,6 +2250,42 @@ class RustLibWire implements BaseWire {
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
               ffi.Pointer<wire_cst_list_String>,
               ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            )
+          >();
+
+  void wire__crate__api__dictionary__search_dictionary_topics(
+    int port_,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> prefix,
+    ffi.Pointer<wire_cst_list_prim_u_8_strict> module_id,
+    int limit,
+  ) {
+    return _wire__crate__api__dictionary__search_dictionary_topics(
+      port_,
+      prefix,
+      module_id,
+      limit,
+    );
+  }
+
+  late final _wire__crate__api__dictionary__search_dictionary_topicsPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Void Function(
+            ffi.Int64,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+            ffi.Uint32,
+          )
+        >
+      >('frbgen_sela_wire__crate__api__dictionary__search_dictionary_topics');
+  late final _wire__crate__api__dictionary__search_dictionary_topics =
+      _wire__crate__api__dictionary__search_dictionary_topicsPtr
+          .asFunction<
+            void Function(
+              int,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              ffi.Pointer<wire_cst_list_prim_u_8_strict>,
+              int,
             )
           >();
 
@@ -2502,6 +2621,23 @@ class RustLibWire implements BaseWire {
             ffi.Pointer<wire_cst_list_commentary_entry_dto> Function(int)
           >();
 
+  ffi.Pointer<wire_cst_list_dictionary_entry_dto>
+  cst_new_list_dictionary_entry_dto(int len) {
+    return _cst_new_list_dictionary_entry_dto(len);
+  }
+
+  late final _cst_new_list_dictionary_entry_dtoPtr =
+      _lookup<
+        ffi.NativeFunction<
+          ffi.Pointer<wire_cst_list_dictionary_entry_dto> Function(ffi.Int32)
+        >
+      >('frbgen_sela_cst_new_list_dictionary_entry_dto');
+  late final _cst_new_list_dictionary_entry_dto =
+      _cst_new_list_dictionary_entry_dtoPtr
+          .asFunction<
+            ffi.Pointer<wire_cst_list_dictionary_entry_dto> Function(int)
+          >();
+
   ffi.Pointer<wire_cst_list_highlight_category_dto>
   cst_new_list_highlight_category_dto(int len) {
     return _cst_new_list_highlight_category_dto(len);
@@ -2812,6 +2948,23 @@ final class wire_cst_commentary_entry_dto extends ffi.Struct {
 
 final class wire_cst_list_commentary_entry_dto extends ffi.Struct {
   external ffi.Pointer<wire_cst_commentary_entry_dto> ptr;
+
+  @ffi.Int32()
+  external int len;
+}
+
+final class wire_cst_dictionary_entry_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> module_id;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> module_short_name;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> topic;
+
+  external ffi.Pointer<wire_cst_list_prim_u_8_strict> definition_html;
+}
+
+final class wire_cst_list_dictionary_entry_dto extends ffi.Struct {
+  external ffi.Pointer<wire_cst_dictionary_entry_dto> ptr;
 
   @ffi.Int32()
   external int len;

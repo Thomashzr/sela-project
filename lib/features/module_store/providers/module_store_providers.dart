@@ -9,7 +9,10 @@ import '../../../src/rust/api/registry.dart'
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../commentary/providers/commentary_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../dictionary/providers/dictionary_providers.dart';
 import '../../library/providers/library_providers.dart';
+import '../../search/providers/search_providers.dart'
+    show availableSearchModulesProvider;
 
 /// Firma de función para listar repositorios registrados.
 typedef ListModuleSourcesFn = Future<List<ModuleSourceDto>> Function();
@@ -406,7 +409,9 @@ class ModuleDownloadController
   void _invalidateInstalledModules() {
     ref.invalidate(bibleModulesProvider);
     ref.invalidate(commentaryModulesProvider);
+    ref.invalidate(dictionaryModulesProvider);
     ref.invalidate(libraryModulesProvider);
+    ref.invalidate(availableSearchModulesProvider);
     ref.invalidate(remoteCatalogProvider);
   }
 }

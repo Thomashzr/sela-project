@@ -41,6 +41,7 @@
   "panelLibraryTitle": "Library",
   "panelSabbathSchoolTitle": "Sabbath School",
   "panelBookmarksTitle": "Bookmarks & Highlights",
+  "panelDictionaryTitle": "Dictionary",
   "closePanelTooltip": "Close panel",
   "panelLinkTooltip": "Panel link: {label}",
   "linkSetNone": "Unlinked (—)",
@@ -177,5 +178,16 @@
   "searchExactPhrase": "Exact phrase",
   "searchBookSuggestionsLabel": "Books:",
   "searchClearFilters": "Clear filters",
-  "searchKeyboardHint": "↑↓ navigate · Enter go · Esc close"
+  "searchKeyboardHint": "↑↓ navigate · Enter go · Esc close",
+  "searchFilterDictionaries": "Dictionaries",
+  "dictionarySubtitle": "Look up lexical definitions, Strong's numbers, and biblical terms.",
+  "dictionaryAllModules": "All dictionaries",
+  "dictionarySearchHint": "Search word or Strong's code (e.g. G2316, H430, Sanctuary)...",
+  "dictionaryEmptyModulesTitle": "No dictionary modules installed",
+  "dictionaryEmptyModulesSubtitle": "Import a MyBible .dictionary.SQLite3 file or download one from the Module Store.",
+  "dictionaryImportAction": "Import .dictionary.SQLite3",
+  "dictionaryOpenStoreAction": "Open Module Store",
+  "dictionaryEmptyPrompt": "Type a term or Strong's code, or right-click any word in the Bible reader.",
+  "dictionaryNoMatches": "No definitions found for \"{query}\".",
+  "dictionaryOpenAsPanel": "Open as panel"
 }

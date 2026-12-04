@@ -7,7 +7,7 @@ import '../../../src/rust/api/sabbath_school.dart'
 import '../../bible_reader/providers/bible_providers.dart'
     show formatBridgeErrorMessage;
 import '../../commentary/providers/commentary_providers.dart'
-    show parseBibleRefUri;
+    show parseBibleRefUriRange;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
 import '../../workspace/providers/workspace_providers.dart';
 
@@ -602,7 +602,7 @@ bool navigateBibleRefFromSabbathSchool(
   LinkSetId linkSetId,
   String uri,
 ) {
-  final parsed = parseBibleRefUri(uri);
+  final parsed = parseBibleRefUriRange(uri);
   if (parsed == null) {
     return false;
   }
@@ -629,8 +629,8 @@ bool navigateBibleRefFromSabbathSchool(
       .goToReference(
         bookNumber: parsed.bookNumber,
         chapter: parsed.chapter,
-        verse: parsed.verse,
-        verseEnd: parsed.verse,
+        verse: parsed.verseStart,
+        verseEnd: parsed.verseEnd ?? parsed.verseStart,
       );
   return true;
 }

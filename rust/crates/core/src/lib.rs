@@ -17,8 +17,9 @@ pub use docs::{
 };
 pub use error::{CoreError, CoreResult};
 pub use modules::{
-    get_books, get_chapter, get_commentaries_for_verse, import_module, list_modules, BookInfo,
-    CommentaryEntry, MyBibleModuleType, Verse,
+    clean_dictionary_query, get_books, get_chapter, get_commentaries_for_verse, import_module,
+    list_modules, lookup_dictionary, normalize_strong_code, search_dictionary_topics, BookInfo,
+    CommentaryEntry, DictionaryEntry, MyBibleModuleType, Verse,
 };
 pub use notes::{
     extract_citations_from_markdown, get_backlinks_for_verse, list_notes, read_note,

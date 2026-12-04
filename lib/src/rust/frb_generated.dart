@@ -5,6 +5,7 @@
 
 import 'api/app.dart';
 import 'api/bible.dart';
+import 'api/dictionary.dart';
 import 'api/library.dart';
 import 'api/notes.dart';
 import 'api/pulpit.dart';
@@ -75,7 +76,7 @@ class RustLib extends BaseEntrypoint<RustLibApi, RustLibApiImpl, RustLibWire> {
   String get codegenVersion => '2.13.0';
 
   @override
-  int get rustContentHash => -7186215;
+  int get rustContentHash => -350406119;
 
   static const kDefaultExternalLibraryLoaderConfig =
       ExternalLibraryLoaderConfig(
@@ -202,6 +203,11 @@ abstract class RustLibApi extends BaseApi {
     required String sortBy,
   });
 
+  Future<List<DictionaryEntryDto>> crateApiDictionaryLookupDictionary({
+    required String query,
+    required List<String> moduleIds,
+  });
+
   ParsedReferenceDto crateApiBibleParseReference({required String input});
 
   Future<NoteDetailDto> crateApiNotesReadNote({required String noteId});
@@ -227,6 +233,12 @@ abstract class RustLibApi extends BaseApi {
     required String noteType,
     required List<String> tags,
     required String markdownBody,
+  });
+
+  Future<List<String>> crateApiDictionarySearchDictionaryTopics({
+    required String prefix,
+    String? moduleId,
+    required int limit,
   });
 
   Future<List<SearchHitDto>> crateApiStudySearchGlobal({
@@ -1092,6 +1104,39 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
       );
 
   @override
+  Future<List<DictionaryEntryDto>> crateApiDictionaryLookupDictionary({
+    required String query,
+    required List<String> moduleIds,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(query);
+          var arg1 = cst_encode_list_String(moduleIds);
+          return wire.wire__crate__api__dictionary__lookup_dictionary(
+            port_,
+            arg0,
+            arg1,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_dictionary_entry_dto,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDictionaryLookupDictionaryConstMeta,
+        argValues: [query, moduleIds],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDictionaryLookupDictionaryConstMeta =>
+      const TaskConstMeta(
+        debugName: "lookup_dictionary",
+        argNames: ["query", "moduleIds"],
+      );
+
+  @override
   ParsedReferenceDto crateApiBibleParseReference({required String input}) {
     return handler.executeSync(
       SyncTask(
@@ -1294,6 +1339,42 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     debugName: "save_note",
     argNames: ["noteId", "title", "noteType", "tags", "markdownBody"],
   );
+
+  @override
+  Future<List<String>> crateApiDictionarySearchDictionaryTopics({
+    required String prefix,
+    String? moduleId,
+    required int limit,
+  }) {
+    return handler.executeNormal(
+      NormalTask(
+        callFfi: (port_) {
+          var arg0 = cst_encode_String(prefix);
+          var arg1 = cst_encode_opt_String(moduleId);
+          var arg2 = cst_encode_u_32(limit);
+          return wire.wire__crate__api__dictionary__search_dictionary_topics(
+            port_,
+            arg0,
+            arg1,
+            arg2,
+          );
+        },
+        codec: DcoCodec(
+          decodeSuccessData: dco_decode_list_String,
+          decodeErrorData: dco_decode_AnyhowException,
+        ),
+        constMeta: kCrateApiDictionarySearchDictionaryTopicsConstMeta,
+        argValues: [prefix, moduleId, limit],
+        apiImpl: this,
+      ),
+    );
+  }
+
+  TaskConstMeta get kCrateApiDictionarySearchDictionaryTopicsConstMeta =>
+      const TaskConstMeta(
+        debugName: "search_dictionary_topics",
+        argNames: ["prefix", "moduleId", "limit"],
+      );
 
   @override
   Future<List<SearchHitDto>> crateApiStudySearchGlobal({
@@ -1653,6 +1734,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DictionaryEntryDto dco_decode_dictionary_entry_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    final arr = raw as List<dynamic>;
+    if (arr.length != 4)
+      throw Exception('unexpected arr length: expect 4 but see ${arr.length}');
+    return DictionaryEntryDto(
+      moduleId: dco_decode_String(arr[0]),
+      moduleShortName: dco_decode_String(arr[1]),
+      topic: dco_decode_String(arr[2]),
+      definitionHtml: dco_decode_String(arr[3]),
+    );
+  }
+
+  @protected
   DocLocationDto dco_decode_doc_location_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     final arr = raw as List<dynamic>;
@@ -1752,6 +1847,12 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   List<CommentaryEntryDto> dco_decode_list_commentary_entry_dto(dynamic raw) {
     // Codec=Dco (DartCObject based), see doc to use other codecs
     return (raw as List<dynamic>).map(dco_decode_commentary_entry_dto).toList();
+  }
+
+  @protected
+  List<DictionaryEntryDto> dco_decode_list_dictionary_entry_dto(dynamic raw) {
+    // Codec=Dco (DartCObject based), see doc to use other codecs
+    return (raw as List<dynamic>).map(dco_decode_dictionary_entry_dto).toList();
   }
 
   @protected
@@ -2219,6 +2320,23 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  DictionaryEntryDto sse_decode_dictionary_entry_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    var var_moduleId = sse_decode_String(deserializer);
+    var var_moduleShortName = sse_decode_String(deserializer);
+    var var_topic = sse_decode_String(deserializer);
+    var var_definitionHtml = sse_decode_String(deserializer);
+    return DictionaryEntryDto(
+      moduleId: var_moduleId,
+      moduleShortName: var_moduleShortName,
+      topic: var_topic,
+      definitionHtml: var_definitionHtml,
+    );
+  }
+
+  @protected
   DocLocationDto sse_decode_doc_location_dto(SseDeserializer deserializer) {
     // Codec=Sse (Serialization based), see doc to use other codecs
     var var_moduleId = sse_decode_String(deserializer);
@@ -2354,6 +2472,20 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     var ans_ = <CommentaryEntryDto>[];
     for (var idx_ = 0; idx_ < len_; ++idx_) {
       ans_.add(sse_decode_commentary_entry_dto(deserializer));
+    }
+    return ans_;
+  }
+
+  @protected
+  List<DictionaryEntryDto> sse_decode_list_dictionary_entry_dto(
+    SseDeserializer deserializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+
+    var len_ = sse_decode_i_32(deserializer);
+    var ans_ = <DictionaryEntryDto>[];
+    for (var idx_ = 0; idx_ < len_; ++idx_) {
+      ans_.add(sse_decode_dictionary_entry_dto(deserializer));
     }
     return ans_;
   }
@@ -2981,6 +3113,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
   }
 
   @protected
+  void sse_encode_dictionary_entry_dto(
+    DictionaryEntryDto self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_String(self.moduleId, serializer);
+    sse_encode_String(self.moduleShortName, serializer);
+    sse_encode_String(self.topic, serializer);
+    sse_encode_String(self.definitionHtml, serializer);
+  }
+
+  @protected
   void sse_encode_doc_location_dto(
     DocLocationDto self,
     SseSerializer serializer,
@@ -3089,6 +3233,18 @@ class RustLibApiImpl extends RustLibApiImplPlatform implements RustLibApi {
     sse_encode_i_32(self.length, serializer);
     for (final item in self) {
       sse_encode_commentary_entry_dto(item, serializer);
+    }
+  }
+
+  @protected
+  void sse_encode_list_dictionary_entry_dto(
+    List<DictionaryEntryDto> self,
+    SseSerializer serializer,
+  ) {
+    // Codec=Sse (Serialization based), see doc to use other codecs
+    sse_encode_i_32(self.length, serializer);
+    for (final item in self) {
+      sse_encode_dictionary_entry_dto(item, serializer);
     }
   }
 

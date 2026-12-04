@@ -345,6 +345,12 @@ abstract class AppLocalizations {
   /// **'Favoritos y Resaltados'**
   String get panelBookmarksTitle;
 
+  /// No description provided for @panelDictionaryTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Diccionario'**
+  String get panelDictionaryTitle;
+
   /// No description provided for @closePanelTooltip.
   ///
   /// In es, this message translates to:
@@ -1166,6 +1172,72 @@ abstract class AppLocalizations {
   /// In es, this message translates to:
   /// **'↑↓ navegar · Enter ir · Esc cerrar'**
   String get searchKeyboardHint;
+
+  /// No description provided for @searchFilterDictionaries.
+  ///
+  /// In es, this message translates to:
+  /// **'Diccionarios'**
+  String get searchFilterDictionaries;
+
+  /// No description provided for @dictionarySubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Consulta definiciones léxicas, códigos Strong y términos bíblicos.'**
+  String get dictionarySubtitle;
+
+  /// No description provided for @dictionaryAllModules.
+  ///
+  /// In es, this message translates to:
+  /// **'Todos los diccionarios'**
+  String get dictionaryAllModules;
+
+  /// No description provided for @dictionarySearchHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Buscar palabra o código Strong (ej. G2316, H430, Santuario)...'**
+  String get dictionarySearchHint;
+
+  /// No description provided for @dictionaryEmptyModulesTitle.
+  ///
+  /// In es, this message translates to:
+  /// **'No hay diccionarios instalados'**
+  String get dictionaryEmptyModulesTitle;
+
+  /// No description provided for @dictionaryEmptyModulesSubtitle.
+  ///
+  /// In es, this message translates to:
+  /// **'Importá un archivo .dictionary.SQLite3 en formato MyBible o descargá uno desde el Gestor de Módulos.'**
+  String get dictionaryEmptyModulesSubtitle;
+
+  /// No description provided for @dictionaryImportAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Importar .dictionary.SQLite3'**
+  String get dictionaryImportAction;
+
+  /// No description provided for @dictionaryOpenStoreAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir Gestor de Módulos'**
+  String get dictionaryOpenStoreAction;
+
+  /// No description provided for @dictionaryEmptyPrompt.
+  ///
+  /// In es, this message translates to:
+  /// **'Escribí un término o código Strong, o hacé click derecho sobre una palabra en el lector bíblico.'**
+  String get dictionaryEmptyPrompt;
+
+  /// No description provided for @dictionaryNoMatches.
+  ///
+  /// In es, this message translates to:
+  /// **'Sin definiciones encontradas para \"{query}\".'**
+  String dictionaryNoMatches(String query);
+
+  /// No description provided for @dictionaryOpenAsPanel.
+  ///
+  /// In es, this message translates to:
+  /// **'Abrir como panel'**
+  String get dictionaryOpenAsPanel;
 }
 
 class _AppLocalizationsDelegate

@@ -48,6 +48,7 @@
   "panelLibraryTitle": "Biblioteca",
   "panelSabbathSchoolTitle": "Escuela Sabática",
   "panelBookmarksTitle": "Favoritos y Resaltados",
+  "panelDictionaryTitle": "Diccionario",
   "closePanelTooltip": "Cerrar panel",
   "panelLinkTooltip": "Enlace de panel: {label}",
   "@panelLinkTooltip": {
@@ -247,5 +248,23 @@
   "searchExactPhrase": "Frase exacta",
   "searchBookSuggestionsLabel": "Libros:",
   "searchClearFilters": "Limpiar filtros",
-  "searchKeyboardHint": "↑↓ navegar · Enter ir · Esc cerrar"
+  "searchKeyboardHint": "↑↓ navegar · Enter ir · Esc cerrar",
+  "searchFilterDictionaries": "Diccionarios",
+  "dictionarySubtitle": "Consulta definiciones léxicas, códigos Strong y términos bíblicos.",
+  "dictionaryAllModules": "Todos los diccionarios",
+  "dictionarySearchHint": "Buscar palabra o código Strong (ej. G2316, H430, Santuario)...",
+  "dictionaryEmptyModulesTitle": "No hay diccionarios instalados",
+  "dictionaryEmptyModulesSubtitle": "Importá un archivo .dictionary.SQLite3 en formato MyBible o descargá uno desde el Gestor de Módulos.",
+  "dictionaryImportAction": "Importar .dictionary.SQLite3",
+  "dictionaryOpenStoreAction": "Abrir Gestor de Módulos",
+  "dictionaryEmptyPrompt": "Escribí un término o código Strong, o hacé click derecho sobre una palabra en el lector bíblico.",
+  "dictionaryNoMatches": "Sin definiciones encontradas para \"{query}\".",
+  "@dictionaryNoMatches": {
+    "placeholders": {
+      "query": {
+        "type": "String"
+      }
+    }
+  },
+  "dictionaryOpenAsPanel": "Abrir como panel"
 }

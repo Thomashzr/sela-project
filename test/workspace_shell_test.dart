@@ -655,7 +655,7 @@ void main() {
         );
         await tester.pumpAndSettle();
         expect(
-          find.byKey(const ValueKey('workspace_dictionary_placeholder')),
+          find.byKey(const ValueKey('dictionary_panel_view')),
           findsOneWidget,
         );
 

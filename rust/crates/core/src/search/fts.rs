@@ -5,6 +5,7 @@ use tracing::{debug, info};
 
 use crate::error::{CoreError, CoreResult};
 use crate::modules::commentary::{clean_commentary_text, format_commentary_range_label};
+use crate::modules::dictionary::inspect_dictionary_schema;
 use crate::modules::mybible::{
     clean_mybible_text, escape_html, list_sqlite_tables, open_mybible_ro, resolve_module_path,
     MyBibleModuleType,
@@ -349,7 +350,73 @@ pub fn index_commentary_module(
     Ok(total_indexed)
 }
 
-/// Indexa un módulo instalado (Biblia, Comentario, PDF o EPUB) en `global_fts` resolviéndolo vía `AppState`.
+/// Indexa todas las entradas de un módulo de diccionario MyBible en `global_fts` (`source_type = 'dictionary'`).
+///
+/// Limpia entradas previas del mismo módulo (reindexado idempotente) y marca `modules.is_indexed = 1`.
+pub fn index_dictionary_module(
+    user_db: &mut Connection,
+    dict_conn: &Connection,
+    module_id: &str,
+    module_short_name: &str,
+) -> CoreResult<usize> {
+    let cols = inspect_dictionary_schema(dict_conn)?;
+
+    clear_fts_source(user_db, MyBibleModuleType::Dictionary.as_str(), module_id)?;
+    set_module_indexed(user_db, module_id, false)?;
+
+    let sql = format!(
+        "SELECT {topic}, {def} FROM dictionary ORDER BY rowid ASC",
+        topic = cols.topic_col,
+        def = cols.definition_col,
+    );
+    let mut stmt = dict_conn.prepare(&sql)?;
+    let rows = stmt.query_map([], |row| {
+        let topic: Option<String> = row.get(0)?;
+        let raw_def: Option<String> = row.get(1)?;
+        Ok((topic.unwrap_or_default(), raw_def.unwrap_or_default()))
+    })?;
+
+    let mut batch: Vec<FtsDocument> = Vec::with_capacity(FTS_BATCH_SIZE);
+    let mut total_indexed: usize = 0;
+
+    for row in rows {
+        let (raw_topic, raw_def) = row?;
+        let topic = strip_sentinel_chars(raw_topic.trim());
+        if topic.is_empty() {
+            continue;
+        }
+        let cleaned = clean_commentary_text(&raw_def);
+        let body = strip_sentinel_chars(cleaned.plain_text.trim());
+        if body.is_empty() {
+            continue;
+        }
+
+        batch.push(FtsDocument {
+            source_type: MyBibleModuleType::Dictionary.as_str().to_string(),
+            source_id: module_id.to_string(),
+            location_key: topic.clone(),
+            title_label: format!("{topic} ({module_short_name})"),
+            body_text: body,
+        });
+
+        if batch.len() >= FTS_BATCH_SIZE {
+            total_indexed += flush_fts_batch(user_db, &mut batch)?;
+        }
+    }
+
+    if !batch.is_empty() {
+        total_indexed += flush_fts_batch(user_db, &mut batch)?;
+    }
+
+    set_module_indexed(user_db, module_id, true)?;
+    info!(
+        module_id,
+        total_indexed, "Módulo de diccionario indexado en global_fts"
+    );
+    Ok(total_indexed)
+}
+
+/// Indexa un módulo instalado (Biblia, Comentario, Diccionario, PDF o EPUB) en `global_fts` resolviéndolo vía `AppState`.
 pub fn index_module(state: &AppState, module_id: &str) -> CoreResult<usize> {
     let mut user_db = state.open_user_db()?;
     let module = get_module_by_id(&user_db, module_id)?
@@ -369,6 +436,11 @@ pub fn index_module(state: &AppState, module_id: &str) -> CoreResult<usize> {
             let full_path = resolve_module_path(state, &module)?;
             let ro_conn = open_mybible_ro(&full_path)?;
             index_commentary_module(&mut user_db, &ro_conn, &module.id, &module.short_name)
+        }
+        "dictionary" => {
+            let full_path = resolve_module_path(state, &module)?;
+            let ro_conn = open_mybible_ro(&full_path)?;
+            index_dictionary_module(&mut user_db, &ro_conn, &module.id, &module.short_name)
         }
         other => Err(CoreError::InvalidModule(format!(
             "El tipo de módulo '{other}' ('{}') aún no soporta indexado FTS5 automático",
@@ -963,6 +1035,39 @@ mod tests {
         // Códigos Strong (<S>H3820</S>) no deben ensuciar el índice de texto plano.
         let strong_hits = search_global(&state, "H3820", &SearchFilters::default()).unwrap();
         assert!(strong_hits.is_empty());
+
+        // Indexar diccionario en global_fts con source_type = 'dictionary'.
+        let dict_src = root.path().join("Strong_FTS.dictionary.SQLite3");
+        {
+            let c = Connection::open(&dict_src).unwrap();
+            c.execute_batch(
+                r#"
+                CREATE TABLE info (name TEXT, value TEXT);
+                INSERT INTO info VALUES ('description', 'Diccionario FTS'), ('short_name', 'DicES'), ('language', 'es');
+                CREATE TABLE dictionary (topic TEXT, definition TEXT);
+                INSERT INTO dictionary VALUES
+                    ('G2316', '<p><b>Theós</b>: Dios supremo y creador.</p>'),
+                    ('Santuario', '<p>Lugar sagrado consagrado al culto.</p>');
+                "#,
+            )
+            .unwrap();
+        }
+        let dict_mod = import_module(&state, &dict_src, "dictionary").unwrap();
+        assert_eq!(index_module(&state, &dict_mod.id).unwrap(), 2);
+
+        let dict_hits = search_global(
+            &state,
+            "G2316",
+            &SearchFilters {
+                source_types: vec!["dictionary".to_string()],
+                ..SearchFilters::default()
+            },
+        )
+        .unwrap();
+        assert_eq!(dict_hits.len(), 1);
+        assert_eq!(dict_hits[0].source_type, "dictionary");
+        assert_eq!(dict_hits[0].source_id, dict_mod.id);
+        assert_eq!(dict_hits[0].location_key, "G2316");
     }
 
     #[test]

@@ -10,6 +10,8 @@ import '../../../src/rust/api/study.dart' show SearchFiltersDto, SearchHitDto;
 import '../../bible_reader/providers/bible_providers.dart';
 import '../../commentary/providers/commentary_providers.dart';
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
+import '../../dictionary/providers/dictionary_providers.dart'
+    show dictionaryControllerProvider;
 import '../../library/providers/library_providers.dart';
 import '../../sabbath_school/providers/sabbath_school_providers.dart';
 import '../../workspace/providers/workspace_providers.dart';
@@ -22,6 +24,7 @@ enum SearchFilterCategory {
   commentary(label: 'Comentarios', sourceTypes: <String>['commentary']),
   books(label: 'Libros', sourceTypes: <String>['pdf', 'epub']),
   notes(label: 'Notas', sourceTypes: <String>['note']),
+  dictionary(label: 'Diccionarios', sourceTypes: <String>['dictionary']),
   sabbathSchool(
     label: 'Esc. Sabática',
     sourceTypes: <String>['sabbath_school'],
@@ -42,6 +45,7 @@ enum SearchFilterCategory {
     SearchFilterCategory.commentary => l10n.searchFilterCommentaries,
     SearchFilterCategory.books => l10n.searchFilterBooks,
     SearchFilterCategory.notes => l10n.searchFilterNotes,
+    SearchFilterCategory.dictionary => l10n.searchFilterDictionaries,
     SearchFilterCategory.sabbathSchool => l10n.searchFilterSabbathSchool,
   };
 }
@@ -386,6 +390,24 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
       final uri = 'doc://$sourceId#$locator';
       final docNav = ref.read(docNavigationControllerProvider);
       unawaited(_openDocumentSearchHit(docNav, uri));
+      return true;
+    }
+
+    if (hit.sourceType == 'dictionary') {
+      final topic = hit.locationKey.trim();
+      if (topic.isEmpty) {
+        return false;
+      }
+      final sourceId = hit.sourceId.trim();
+      final moduleOverride = sourceId.isNotEmpty ? sourceId : null;
+      ref
+          .read(workspacePanelsProvider.notifier)
+          .openOrFocusDictionaryPanel(moduleId: moduleOverride);
+      unawaited(
+        ref
+            .read(dictionaryControllerProvider.notifier)
+            .lookup(topic, moduleIdOverride: moduleOverride),
+      );
       return true;
     }
 
