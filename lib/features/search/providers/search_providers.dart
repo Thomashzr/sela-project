@@ -359,6 +359,7 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
       ref
           .read(versePulseProvider.notifier)
           .trigger(
+            linkSetId: targetLinkSet,
             bookNumber: parsed.bookNumber,
             chapter: parsed.chapter,
             verse: pulseVerse,
@@ -429,6 +430,7 @@ class SearchPaletteNotifier extends Notifier<SearchPaletteState> {
       ref
           .read(versePulseProvider.notifier)
           .trigger(
+            linkSetId: targetLinkSet,
             bookNumber: parsed.bookNumber,
             chapter: parsed.chapter,
             verse: parsed.verse!,

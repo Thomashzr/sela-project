@@ -993,6 +993,18 @@ abstract class AppLocalizations {
   /// **'Eliminar también sus subrayados'**
   String get categoryDeleteWithoutReassign;
 
+  /// No description provided for @categoryDeleteDataLossHint.
+  ///
+  /// In es, this message translates to:
+  /// **'Si elegís no reasignar, todos los subrayados de \"{name}\" se eliminarán de forma permanente.'**
+  String categoryDeleteDataLossHint(String name);
+
+  /// No description provided for @categoryDeleteDataLossWarning.
+  ///
+  /// In es, this message translates to:
+  /// **'Advertencia: si no reasignas a otra categoría, todos los subrayados de \"{name}\" se eliminarán permanentemente.'**
+  String categoryDeleteDataLossWarning(String name);
+
   /// No description provided for @categoryReassignToLabel.
   ///
   /// In es, this message translates to:
@@ -1011,11 +1023,41 @@ abstract class AppLocalizations {
   /// **'Ingresá un color válido (#RRGGBB)'**
   String get categoryInvalidHexError;
 
+  /// No description provided for @retryAction.
+  ///
+  /// In es, this message translates to:
+  /// **'Reintentar'**
+  String get retryAction;
+
+  /// No description provided for @highlightUpdateErrorFallback.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo actualizar el subrayado.'**
+  String get highlightUpdateErrorFallback;
+
+  /// No description provided for @favoriteUpdateErrorFallback.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo actualizar el favorito.'**
+  String get favoriteUpdateErrorFallback;
+
+  /// No description provided for @highlightRemoveErrorFallback.
+  ///
+  /// In es, this message translates to:
+  /// **'No se pudo quitar el subrayado.'**
+  String get highlightRemoveErrorFallback;
+
   /// No description provided for @searchHint.
   ///
   /// In es, this message translates to:
   /// **'Buscar en Biblias, comentarios o ir a cita (ej. Jn 3:16)...'**
   String get searchHint;
+
+  /// No description provided for @searchClearQueryTooltip.
+  ///
+  /// In es, this message translates to:
+  /// **'Limpiar búsqueda'**
+  String get searchClearQueryTooltip;
 
   /// No description provided for @searchEmptyPrompt.
   ///

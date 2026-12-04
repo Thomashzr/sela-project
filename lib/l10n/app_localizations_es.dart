@@ -496,6 +496,16 @@ class AppLocalizationsEs extends AppLocalizations {
   String get categoryDeleteWithoutReassign => 'Eliminar también sus subrayados';
 
   @override
+  String categoryDeleteDataLossHint(String name) {
+    return 'Si elegís no reasignar, todos los subrayados de \"$name\" se eliminarán de forma permanente.';
+  }
+
+  @override
+  String categoryDeleteDataLossWarning(String name) {
+    return 'Advertencia: si no reasignas a otra categoría, todos los subrayados de \"$name\" se eliminarán permanentemente.';
+  }
+
+  @override
   String get categoryReassignToLabel => 'Reasignar a otra categoría';
 
   @override
@@ -505,8 +515,25 @@ class AppLocalizationsEs extends AppLocalizations {
   String get categoryInvalidHexError => 'Ingresá un color válido (#RRGGBB)';
 
   @override
+  String get retryAction => 'Reintentar';
+
+  @override
+  String get highlightUpdateErrorFallback =>
+      'No se pudo actualizar el subrayado.';
+
+  @override
+  String get favoriteUpdateErrorFallback =>
+      'No se pudo actualizar el favorito.';
+
+  @override
+  String get highlightRemoveErrorFallback => 'No se pudo quitar el subrayado.';
+
+  @override
   String get searchHint =>
       'Buscar en Biblias, comentarios o ir a cita (ej. Jn 3:16)...';
+
+  @override
+  String get searchClearQueryTooltip => 'Limpiar búsqueda';
 
   @override
   String get searchEmptyPrompt =>

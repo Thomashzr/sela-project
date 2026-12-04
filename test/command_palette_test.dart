@@ -634,12 +634,153 @@ void main() {
 
         final pulse = container.read(versePulseProvider);
         expect(pulse, isNotNull);
-        expect(pulse!.bookNumber, 500);
+        expect(pulse!.linkSetId, LinkSetId.a);
+        expect(pulse.bookNumber, 500);
         expect(pulse.chapter, 3);
         expect(pulse.verse, 16);
 
         await tester.pumpAndSettle();
         expect(find.byType(CommandPaletteDialog), findsNothing);
+      },
+    );
+
+    testWidgets(
+      'versePulseProvider aplica el pulso solo al panel cuyo LinkSetId coincide',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+
+        const rv1960 = ModuleSummary(
+          id: 'rv1960',
+          moduleType: 'bible',
+          title: 'Reina-Valera 1960',
+          shortName: 'RV1960',
+          language: 'es',
+          isIndexed: true,
+        );
+        const john = BookInfo(
+          bookNumber: 500,
+          shortName: 'Jn',
+          longName: 'Juan',
+          chapterCount: 21,
+        );
+        final bibleBridge = BibleBridgeClient(
+          listModules: ({String? moduleType}) async =>
+              moduleType == 'commentary' ? const [] : const [rv1960],
+          importModule: ({
+            required String sourceFilePath,
+            required String moduleType,
+          }) async => rv1960,
+          getBooks: ({required String moduleId}) async => const [john],
+          getChapter:
+              ({
+                required String moduleId,
+                required int bookNumber,
+                required int chapter,
+              }) async => [
+                VerseDto(
+                  bookNumber: bookNumber,
+                  chapter: chapter,
+                  verse: 16,
+                  plainText: 'Porque de tal manera amó Dios al mundo.',
+                  richHtml: '',
+                  isFavorite: false,
+                ),
+              ],
+          parseReference: ({required String input}) => const ParsedReferenceDto(
+            bookNumber: 500,
+            chapter: 3,
+            verseStart: 16,
+            verseEnd: 16,
+            normalizedLabel: 'Jn 3:16',
+          ),
+        );
+        final studyBridge = StudyBridgeClient(
+          getCommentariesForVerse: ({
+            required List<String> moduleIds,
+            required int bookNumber,
+            required int chapter,
+            required int verse,
+          }) async => const [],
+          searchGlobal: ({
+            required String query,
+            required SearchFiltersDto filters,
+          }) async => const [],
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(bibleBridge),
+              studyBridgeProvider.overrideWithValue(studyBridge),
+            ],
+            child: const SelaApp(),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(WorkspaceShell)),
+        );
+        final panelsNotifier = container.read(workspacePanelsProvider.notifier);
+        final panelA = container.read(workspacePanelsProvider).first;
+        final panelB = panelsNotifier.addPanel(
+          WorkspacePanelType.bible,
+          linkSetId: LinkSetId.b,
+        );
+
+        container
+            .read(linkSetProvider(LinkSetId.a).notifier)
+            .goToReference(bookNumber: 500, chapter: 3, verse: 16);
+        container
+            .read(linkSetProvider(LinkSetId.b).notifier)
+            .goToReference(bookNumber: 500, chapter: 3);
+        await tester.pumpAndSettle();
+
+        // Disparar pulso únicamente hacia LinkSetId.a
+        container
+            .read(versePulseProvider.notifier)
+            .trigger(
+              linkSetId: LinkSetId.a,
+              bookNumber: 500,
+              chapter: 3,
+              verse: 16,
+            );
+        await tester.pump();
+        await tester.pump(const Duration(milliseconds: 220));
+
+        final elementA = tester.element(
+          find.byKey(ValueKey('bible_verse_${panelA.id}_500_3_16')),
+        );
+        final primaryColor = Theme.of(elementA).colorScheme.primary;
+
+        Container? findPulseContainer(String panelId) {
+          final verseFinder = find.byKey(
+            ValueKey('bible_verse_${panelId}_500_3_16'),
+          );
+          final containers = tester.widgetList<Container>(
+            find.descendant(of: verseFinder, matching: find.byType(Container)),
+          );
+          for (final c in containers) {
+            final dec = c.decoration;
+            if (dec is BoxDecoration && dec.border is Border) {
+              final border = dec.border! as Border;
+              if (border.top.color.toARGB32() & 0x00FFFFFF ==
+                      primaryColor.toARGB32() & 0x00FFFFFF &&
+                  border.top.color.a > 0) {
+                return c;
+              }
+            }
+          }
+          return null;
+        }
+
+        expect(findPulseContainer(panelA.id), isNotNull);
+        expect(findPulseContainer(panelB.id), isNull);
+
+        await tester.pumpAndSettle();
       },
     );
   });

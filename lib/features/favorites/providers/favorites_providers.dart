@@ -334,6 +334,7 @@ class FavoritesController {
     _ref
         .read(versePulseProvider.notifier)
         .trigger(
+          linkSetId: effectiveLinkSet,
           bookNumber: item.bookNumber,
           chapter: item.chapter,
           verse: item.verse,

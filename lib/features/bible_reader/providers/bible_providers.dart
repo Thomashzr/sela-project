@@ -8,6 +8,7 @@ import '../../../src/rust/api/bible.dart'
     show BookInfo, ModuleSummary, ParsedReferenceDto, VerseDto;
 import '../../diagnostics/providers/app_diagnostics_provider.dart';
 import '../../settings/providers/settings_provider.dart';
+import '../../workspace/providers/workspace_providers.dart' show LinkSetId;
 
 /// Firma de función para listar módulos instalados.
 typedef ListModulesFn = Future<List<ModuleSummary>> Function({
@@ -424,6 +425,9 @@ final activeBiblePositionProvider =
 /// Solicitud transitoria para disparar un pulso visual sobre un versículo destino.
 @immutable
 class VersePulseTarget {
+  /// Link Set destino al que aplica el pulso (`null` para lectores sin panel/Link Set).
+  final LinkSetId? linkSetId;
+
   /// Número de libro MyBible del versículo destino.
   final int bookNumber;
 
@@ -440,6 +444,7 @@ class VersePulseTarget {
   final DateTime triggeredAt;
 
   const VersePulseTarget({
+    this.linkSetId,
     required this.bookNumber,
     required this.chapter,
     required this.verse,
@@ -452,13 +457,14 @@ class VersePulseTarget {
       identical(this, other) ||
       other is VersePulseTarget &&
           runtimeType == other.runtimeType &&
+          linkSetId == other.linkSetId &&
           bookNumber == other.bookNumber &&
           chapter == other.chapter &&
           verse == other.verse &&
           tick == other.tick;
 
   @override
-  int get hashCode => Object.hash(bookNumber, chapter, verse, tick);
+  int get hashCode => Object.hash(linkSetId, bookNumber, chapter, verse, tick);
 }
 
 /// Administra el disparo de pulsos visuales temporales en `BibleChapterView`.
@@ -466,8 +472,9 @@ class VersePulseNotifier extends Notifier<VersePulseTarget?> {
   @override
   VersePulseTarget? build() => null;
 
-  /// Dispara un nuevo pulso visual para el versículo indicado.
+  /// Dispara un nuevo pulso visual para el versículo indicado en [linkSetId].
   void trigger({
+    LinkSetId? linkSetId,
     required int bookNumber,
     required int chapter,
     required int verse,
@@ -477,6 +484,7 @@ class VersePulseNotifier extends Notifier<VersePulseTarget?> {
     }
     final nextTick = (state?.tick ?? 0) + 1;
     state = VersePulseTarget(
+      linkSetId: linkSetId,
       bookNumber: bookNumber,
       chapter: chapter,
       verse: verse,

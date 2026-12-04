@@ -94,7 +94,7 @@ class _FavoritesAndHighlightsViewState
     final filterState = ref.watch(favoritesFilterProvider);
     final filterNotifier = ref.read(favoritesFilterProvider.notifier);
     final categoriesAsync = ref.watch(highlightCategoriesProvider);
-    final categories = categoriesAsync.value ?? defaultHighlightCategories;
+    final categories = resolveHighlightCategories(categoriesAsync);
     final savedAsync = ref.watch(filteredSavedVersesProvider);
     final savedItems = savedAsync.value ?? const <SavedVerseItemDto>[];
 
@@ -245,7 +245,7 @@ class _FavoritesAndHighlightsViewState
                       const SizedBox(height: 12),
                       FilledButton.tonal(
                         onPressed: onRetry,
-                        child: const Text('Reintentar'),
+                        child: Text(l10n.retryAction),
                       ),
                     ],
                   ),

@@ -279,6 +279,7 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
 
   void _maybeTriggerPendingPulse({
     required VersePulseTarget? pulse,
+    required LinkSetId? panelLinkSetId,
     required int activeBookNumber,
     required int activeChapter,
     required bool versesReady,
@@ -287,6 +288,13 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       return;
     }
     if (pulse.tick == _lastHandledPulseTick) {
+      return;
+    }
+    if (pulse.linkSetId != null) {
+      if (!pulse.linkSetId!.isLinked || panelLinkSetId != pulse.linkSetId) {
+        return;
+      }
+    } else if (panelLinkSetId != null) {
       return;
     }
     if (pulse.bookNumber != activeBookNumber ||
@@ -345,11 +353,12 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       if (!mounted) {
         return;
       }
+      final l10n = context.l10n;
       showSelaSnackBar(
         context,
         message: formatBridgeErrorMessage(
           error,
-          fallback: 'No se pudo actualizar el subrayado.',
+          fallback: l10n.highlightUpdateErrorFallback,
         ),
         isError: true,
       );
@@ -377,11 +386,12 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       if (!mounted) {
         return;
       }
+      final l10n = context.l10n;
       showSelaSnackBar(
         context,
         message: formatBridgeErrorMessage(
           error,
-          fallback: 'No se pudo actualizar el favorito.',
+          fallback: l10n.favoriteUpdateErrorFallback,
         ),
         isError: true,
       );
@@ -409,11 +419,12 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       if (!mounted) {
         return;
       }
+      final l10n = context.l10n;
       showSelaSnackBar(
         context,
         message: formatBridgeErrorMessage(
           error,
-          fallback: 'No se pudo quitar el subrayado.',
+          fallback: l10n.highlightRemoveErrorFallback,
         ),
         isError: true,
       );
@@ -684,12 +695,19 @@ class _BibleChapterViewState extends ConsumerState<BibleChapterView>
       settingsProvider.select((s) => s.fontFamily),
     );
     final lineHeight = ref.watch(settingsProvider.select((s) => s.lineHeight));
-    final categories =
-        ref.watch(highlightCategoriesProvider).value ??
-        defaultHighlightCategories;
+    final categories = resolveHighlightCategories(
+      ref.watch(highlightCategoriesProvider),
+    );
+    final LinkSetId? panelLinkSetId = panelId != null
+        ? ref.watch(
+            workspacePanelByIdProvider(panelId)
+                .select((panel) => panel?.linkSetId ?? LinkSetId.none),
+          )
+        : null;
     final pendingPulse = ref.watch(versePulseProvider);
     _maybeTriggerPendingPulse(
       pulse: pendingPulse,
+      panelLinkSetId: panelLinkSetId,
       activeBookNumber: position.bookNumber,
       activeChapter: position.chapter,
       versesReady: versesMatchPosition && verses.isNotEmpty,
@@ -1694,7 +1712,7 @@ class _ErrorState extends StatelessWidget {
                   const SizedBox(height: 16),
                   FilledButton(
                     onPressed: onRetry,
-                    child: const Text('Reintentar'),
+                    child: Text(context.l10n.retryAction),
                   ),
                 ],
               ),

@@ -80,6 +80,7 @@ pub struct HighlightCategoryDto {
     pub name: String,
     pub color_hex: String,
     pub sort_order: i32,
+    pub is_default: bool,               // true = categoría sembrada inicialmente (también se puede eliminar)
 }
 
 pub struct SavedVerseItemDto {

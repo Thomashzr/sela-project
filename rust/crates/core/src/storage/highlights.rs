@@ -95,6 +95,11 @@ pub fn validate_color_hex(color_hex: &str) -> CoreResult<String> {
 }
 
 /// Valida estrictamente `#RRGGBB` o `#AARRGGBB` para categorías persistidas en `highlight_categories`.
+///
+/// Asimetría intencional con [`validate_color_hex`]: esta función rechaza el formato corto
+/// `#RGB` (3 dígitos) porque el color de una categoría se propaga a `highlights.color_hex` y
+/// a la UI como valor canónico completo (6/8 dígitos), mientras que `validate_color_hex`
+/// acepta 3, 6 u 8 dígitos para subrayados individuales por compatibilidad con datos previos.
 fn validate_category_color_hex(color_hex: &str) -> CoreResult<String> {
     let trimmed = color_hex.trim();
     let Some(hex_digits) = trimmed.strip_prefix('#') else {
@@ -335,9 +340,22 @@ pub fn delete_highlight_category_in_conn(
         ));
     }
 
-    let exists: Option<String> = conn
+    let target_opt = reassign_to_id.map(str::trim).filter(|s| !s.is_empty());
+
+    if target_opt == Some(clean_id) {
+        return Err(CoreError::InvalidInput(
+            "No se puede reasignar una categoría hacia sí misma".to_string(),
+        ));
+    }
+
+    // Los chequeos de existencia ocurren dentro de la transacción (sin TOCTOU).
+    let tx = conn.transaction()?;
+
+    // Las categorías predefinidas (`is_default = 1`) también se pueden eliminar; el sembrado
+    // inicial ocurre una sola vez en la migración v10 y no se repite al abrir la base.
+    let exists: Option<i64> = tx
         .query_row(
-            "SELECT id FROM highlight_categories WHERE id = ?1",
+            "SELECT 1 FROM highlight_categories WHERE id = ?1",
             params![clean_id],
             |row| row.get(0),
         )
@@ -349,17 +367,7 @@ pub fn delete_highlight_category_in_conn(
         )));
     }
 
-    let target_opt = reassign_to_id.map(str::trim).filter(|s| !s.is_empty());
-
-    let tx = conn.transaction()?;
-
     if let Some(target_id) = target_opt {
-        if target_id == clean_id {
-            return Err(CoreError::InvalidInput(
-                "No se puede reasignar una categoría hacia sí misma".to_string(),
-            ));
-        }
-
         let target_color: Option<String> = tx
             .query_row(
                 "SELECT color_hex FROM highlight_categories WHERE id = ?1",
@@ -1054,6 +1062,23 @@ mod tests {
             delete_highlight_category_in_conn(&mut conn, &created.id, Some("inexistente")),
             Err(CoreError::InvalidInput(_))
         ));
+
+        // Las categorías predefinidas también se pueden eliminar; se reasigna 'doctrina' -> creada.
+        upsert_highlight_in_conn(&conn, 500, 1, 5, "doctrina", "", None).unwrap();
+        delete_highlight_category_in_conn(&mut conn, "doctrina", Some(&created.id)).unwrap();
+        let gone: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM highlight_categories WHERE id = 'doctrina'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(gone, 0);
+        let hl_moved = get_highlights_for_chapter_in_conn(&conn, 500, 1).unwrap();
+        assert_eq!(hl_moved.get(&5).unwrap().category, created.id);
+        // Restaurar 'doctrina' como categoría personalizada para el resto del test.
+        upsert_highlight_category_in_conn(&mut conn, Some("doctrina"), "Doctrina", "#60A5FA", 2)
+            .unwrap();
 
         // Eliminar con reasignación hacia 'doctrina'.
         delete_highlight_category_in_conn(&mut conn, &created.id, Some("doctrina")).unwrap();

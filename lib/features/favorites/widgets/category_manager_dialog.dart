@@ -183,7 +183,7 @@ class _CategoryManagerDialogState extends ConsumerState<CategoryManagerDialog> {
     final colorScheme = Theme.of(context).colorScheme;
     final textTheme = Theme.of(context).textTheme;
     final categoriesAsync = ref.watch(highlightCategoriesProvider);
-    final categories = categoriesAsync.value ?? defaultHighlightCategories;
+    final categories = resolveHighlightCategories(categoriesAsync);
     final isEditing = _editingCategoryId != null;
 
     return Dialog(
@@ -579,7 +579,7 @@ class _DeleteCategoryConfirmDialogState
               style: textTheme.bodyMedium,
             ),
             const SizedBox(height: 12),
-            if (widget.otherCategories.isNotEmpty)
+            if (widget.otherCategories.isNotEmpty) ...[
               DropdownButtonFormField<String?>(
                 key: const ValueKey('category_reassign_dropdown'),
                 initialValue: _reassignToId,
@@ -624,14 +624,52 @@ class _DeleteCategoryConfirmDialogState
                   ),
                 ],
                 onChanged: (value) => setState(() => _reassignToId = value),
-              )
-            else
-              Text(
-                l10n.categoryDeleteWithoutReassign,
-                style: textTheme.bodySmall?.copyWith(
-                  color: colorScheme.onSurfaceVariant,
+              ),
+              if (_reassignToId != null) ...[
+                const SizedBox(height: 10),
+                Text(
+                  key: const ValueKey('category_delete_data_loss_hint'),
+                  l10n.categoryDeleteDataLossHint(widget.category.name),
+                  style: textTheme.bodySmall?.copyWith(
+                    color: colorScheme.onSurfaceVariant,
+                  ),
+                ),
+              ],
+            ],
+            if (_reassignToId == null) ...[
+              if (widget.otherCategories.isNotEmpty) const SizedBox(height: 10),
+              Container(
+                key: const ValueKey('category_delete_data_loss_warning'),
+                padding: const EdgeInsets.all(10),
+                decoration: BoxDecoration(
+                  color: colorScheme.errorContainer,
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: colorScheme.error, width: 1),
+                ),
+                child: Row(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Icon(
+                      Icons.warning_amber_rounded,
+                      size: 18,
+                      color: colorScheme.error,
+                    ),
+                    const SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        l10n.categoryDeleteDataLossWarning(
+                          widget.category.name,
+                        ),
+                        style: textTheme.bodySmall?.copyWith(
+                          color: colorScheme.onErrorContainer,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ),
+                  ],
                 ),
               ),
+            ],
           ],
         ),
       ),

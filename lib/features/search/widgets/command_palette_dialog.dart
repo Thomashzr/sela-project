@@ -285,7 +285,7 @@ class _PaletteSearchHeader extends StatelessWidget {
           if (hasText)
             IconButton(
               key: const ValueKey('command_palette_clear_button'),
-              tooltip: 'Limpiar búsqueda',
+              tooltip: l10n.searchClearQueryTooltip,
               onPressed: onClear,
               icon: Icon(
                 Icons.close,

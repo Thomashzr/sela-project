@@ -5,7 +5,7 @@ use rusqlite::{params, Connection, OptionalExtension};
 use serde::{Deserialize, Serialize};
 use tracing::debug;
 
-use crate::error::CoreResult;
+use crate::error::{CoreError, CoreResult};
 
 /// Versión actual del esquema migrado en `user_data.sqlite3`.
 pub const CURRENT_SCHEMA_VERSION: i32 = 10;
@@ -545,6 +545,24 @@ fn migrate_to_v10(conn: &mut Connection) -> CoreResult<()> {
         }
 
         tx.execute_batch("PRAGMA user_version = 10;")?;
+
+        // Con foreign_keys = OFF hay que verificar la integridad antes de confirmar.
+        let violations: i64 = {
+            let mut stmt = tx.prepare("PRAGMA foreign_key_check")?;
+            let mut rows = stmt.query([])?;
+            let mut count = 0i64;
+            while rows.next()?.is_some() {
+                count += 1;
+            }
+            count
+        };
+        if violations > 0 {
+            // `tx` se descarta sin commit => rollback automático.
+            return Err(CoreError::InvalidInput(format!(
+                "Migración v10 abortada: {violations} violación(es) de clave foránea"
+            )));
+        }
+
         tx.commit()?;
         Ok(())
     })();
@@ -1390,6 +1408,46 @@ mod tests {
             )
             .unwrap();
         assert_eq!(preserved, "\"dark\"");
+    }
+
+    #[test]
+    fn migration_v10_rolls_back_on_foreign_key_violation() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        conn.execute_batch(PRAGMAS_SQL).unwrap();
+        conn.execute_batch(
+            r#"
+            PRAGMA foreign_keys = OFF;
+            CREATE TABLE fk_parent (id INTEGER PRIMARY KEY);
+            CREATE TABLE fk_child (
+                id INTEGER PRIMARY KEY,
+                parent_id INTEGER NOT NULL REFERENCES fk_parent(id)
+            );
+            INSERT INTO fk_child (id, parent_id) VALUES (1, 999);
+            PRAGMA foreign_keys = ON;
+            PRAGMA user_version = 9;
+            "#,
+        )
+        .unwrap();
+
+        let result = migrate_to_v10(&mut conn);
+        assert!(matches!(result, Err(CoreError::InvalidInput(_))));
+
+        let version: i32 = conn
+            .query_row("PRAGMA user_version", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(version, 9);
+        let cats: i64 = conn
+            .query_row(
+                "SELECT count(*) FROM sqlite_master WHERE name = 'highlight_categories'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(cats, 0);
+        let fk: i64 = conn
+            .query_row("PRAGMA foreign_keys", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(fk, 1);
     }
 
     #[test]

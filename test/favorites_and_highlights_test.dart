@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:sela/app/sela_app.dart';
 import 'package:sela/app/theme/app_theme.dart';
 import 'package:sela/features/bible_reader/providers/bible_providers.dart';
+import 'package:sela/features/bible_reader/providers/highlight_providers.dart';
 import 'package:sela/features/commentary/providers/commentary_providers.dart';
 import 'package:sela/features/diagnostics/providers/app_diagnostics_provider.dart';
 import 'package:sela/features/favorites/widgets/favorites_and_highlights_view.dart';
@@ -406,6 +407,16 @@ void main() {
           findsOneWidget,
         );
 
+        // Las categorías predefinidas también se pueden eliminar.
+        expect(
+          find.byKey(const ValueKey('category_delete_promesa')),
+          findsOneWidget,
+        );
+        expect(
+          find.byKey(const ValueKey('category_edit_promesa')),
+          findsOneWidget,
+        );
+
         // 1) Crear categoría "Escatología" con color #2DD4BF
         await tester.enterText(
           find.byKey(const ValueKey('category_name_field')),
@@ -438,7 +449,7 @@ void main() {
 
         expect(categories.any((c) => c.name == 'Santuario'), isTrue);
 
-        // 3) Eliminar categoría con reasignación a "promesa"
+        // 3) Abrir confirmación de eliminación, verificar advertencia de pérdida de datos y reasignar a "promesa"
         await tester.tap(
           find.byKey(ValueKey('category_delete_${createdCat.id}')),
         );
@@ -448,6 +459,32 @@ void main() {
           find.byKey(const ValueKey('category_delete_confirm_dialog')),
           findsOneWidget,
         );
+        expect(
+          find.byKey(const ValueKey('category_delete_data_loss_hint')),
+          findsOneWidget,
+        );
+
+        // Al elegir "Eliminar también sus subrayados", aparece la advertencia explícita de pérdida de datos.
+        await tester.tap(
+          find.byKey(const ValueKey('category_reassign_dropdown')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Eliminar también sus subrayados').last);
+        await tester.pumpAndSettle();
+
+        expect(
+          find.byKey(const ValueKey('category_delete_data_loss_warning')),
+          findsOneWidget,
+        );
+
+        // Volver a seleccionar "Promesa" como destino de reasignación y confirmar.
+        await tester.tap(
+          find.byKey(const ValueKey('category_reassign_dropdown')),
+        );
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Promesa').last);
+        await tester.pumpAndSettle();
+
         await tester.tap(
           find.byKey(const ValueKey('category_delete_confirm_button')),
         );
@@ -456,6 +493,10 @@ void main() {
         expect(deleteCalls, hasLength(1));
         expect(deleteCalls.single.id, createdCat.id);
         expect(deleteCalls.single.reassignToId, 'promesa');
+        expect(
+          find.byKey(ValueKey('category_row_${createdCat.id}')),
+          findsNothing,
+        );
       },
     );
 
@@ -549,7 +590,8 @@ void main() {
 
         final pulse = container.read(versePulseProvider);
         expect(pulse, isNotNull);
-        expect(pulse!.bookNumber, 500);
+        expect(pulse!.linkSetId, LinkSetId.a);
+        expect(pulse.bookNumber, 500);
         expect(pulse.chapter, 3);
         expect(pulse.verse, 16);
 
@@ -557,6 +599,96 @@ void main() {
 
         // Volvió automáticamente a la vista de Estudio mostrando Juan 3
         expect(find.text('Juan 3'), findsOneWidget);
+      },
+    );
+
+    test('resolveHighlightCategories usa fallback solo en carga/error y respeta lista cargada sin categorías por defecto', () {
+      const customOnly = [
+        HighlightCategoryDto(
+          id: 'cristologia',
+          name: 'Cristología',
+          colorHex: '#2DD4BF',
+          sortOrder: 0,
+          isDefault: false,
+        ),
+      ];
+
+      expect(
+        resolveHighlightCategories(const AsyncLoading()),
+        defaultHighlightCategories,
+      );
+      expect(
+        resolveHighlightCategories(
+          AsyncError<List<HighlightCategoryDto>>(
+            Exception('error'),
+            StackTrace.empty,
+          ),
+        ),
+        defaultHighlightCategories,
+      );
+      expect(
+        resolveHighlightCategories(
+          const AsyncData<List<HighlightCategoryDto>>([]),
+        ),
+        isEmpty,
+      );
+      expect(
+        resolveHighlightCategories(
+          const AsyncData<List<HighlightCategoryDto>>(customOnly),
+        ),
+        customOnly,
+      );
+    });
+
+    testWidgets(
+      'muestra textos localizados en inglés (Retry) y no reintroduce categorías ausentes tras cargar',
+      (WidgetTester tester) async {
+        setDesktopViewport(tester);
+
+        final studyBridge = StudyBridgeClient(
+          listHighlightCategories: () async => const [
+            HighlightCategoryDto(
+              id: 'cristologia',
+              name: 'Cristología',
+              colorHex: '#2DD4BF',
+              sortOrder: 0,
+              isDefault: false,
+            ),
+          ],
+          listSavedVerses: ({
+            required String bibleModuleId,
+            required bool onlyFavorites,
+            String? categoryId,
+            required String sortBy,
+          }) async => throw Exception('Database unavailable'),
+        );
+
+        await tester.pumpWidget(
+          ProviderScope(
+            overrides: [
+              appDiagnosticsProvider.overrideWith(
+                (ref) async => diagnosticsStub,
+              ),
+              bibleBridgeProvider.overrideWithValue(createFakeBibleBridge()),
+              studyBridgeProvider.overrideWithValue(studyBridge),
+            ],
+            child: MaterialApp(
+              localizationsDelegates: [
+                AppLocalizations.delegate,
+                ...GlobalMaterialLocalizations.delegates,
+              ],
+              supportedLocales: AppLocalizations.supportedLocales,
+              locale: const Locale('en'),
+              theme: AppTheme.light(),
+              home: const Scaffold(body: FavoritesAndHighlightsView()),
+            ),
+          ),
+        );
+        await tester.pumpAndSettle();
+
+        expect(find.text('Retry'), findsOneWidget);
+        expect(find.text('Cristología'), findsOneWidget);
+        expect(find.text('Promesa'), findsNothing);
       },
     );
   });

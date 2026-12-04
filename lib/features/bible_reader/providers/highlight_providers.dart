@@ -116,6 +116,23 @@ final List<HighlightCategoryDto> defaultHighlightCategories = [
     SemanticHighlightCategory.values[i].toDto(sortOrder: i),
 ];
 
+/// Resuelve las categorías de resaltado usando [defaultHighlightCategories]
+/// únicamente mientras el provider carga por primera vez o en estado de error.
+///
+/// Cuando el provider ya entregó una lista real (`AsyncData`), la devuelve sin
+/// reintroducir categorías eliminadas ni valores por defecto faltantes.
+List<HighlightCategoryDto> resolveHighlightCategories(
+  AsyncValue<List<HighlightCategoryDto>> categoriesAsync,
+) {
+  if (categoriesAsync is AsyncData<List<HighlightCategoryDto>>) {
+    return categoriesAsync.value;
+  }
+  if (categoriesAsync.isLoading && categoriesAsync.hasValue) {
+    return categoriesAsync.requireValue;
+  }
+  return defaultHighlightCategories;
+}
+
 /// Paleta curada de colores hexadecimales sobrios para categorías personalizadas.
 const List<String> highlightCategoryColorPalette = <String>[
   '#4ADE80',

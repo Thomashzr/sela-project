@@ -191,10 +191,31 @@
     }
   },
   "categoryDeleteWithoutReassign": "Eliminar también sus subrayados",
+  "categoryDeleteDataLossHint": "Si elegís no reasignar, todos los subrayados de \"{name}\" se eliminarán de forma permanente.",
+  "@categoryDeleteDataLossHint": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "categoryDeleteDataLossWarning": "Advertencia: si no reasignas a otra categoría, todos los subrayados de \"{name}\" se eliminarán permanentemente.",
+  "@categoryDeleteDataLossWarning": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
   "categoryReassignToLabel": "Reasignar a otra categoría",
   "categoryInvalidNameError": "Ingresá un nombre para la categoría",
   "categoryInvalidHexError": "Ingresá un color válido (#RRGGBB)",
+  "retryAction": "Reintentar",
+  "highlightUpdateErrorFallback": "No se pudo actualizar el subrayado.",
+  "favoriteUpdateErrorFallback": "No se pudo actualizar el favorito.",
+  "highlightRemoveErrorFallback": "No se pudo quitar el subrayado.",
   "searchHint": "Buscar en Biblias, comentarios o ir a cita (ej. Jn 3:16)...",
+  "searchClearQueryTooltip": "Limpiar búsqueda",
   "searchEmptyPrompt": "Escribí una cita bíblica (ej. Jn 3:16, Dan 8:14) o palabras clave",
   "searchFilterAll": "Todos",
   "searchFilterBibles": "Biblias",

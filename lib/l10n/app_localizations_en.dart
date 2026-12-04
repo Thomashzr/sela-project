@@ -493,6 +493,16 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryDeleteWithoutReassign => 'Delete their highlights too';
 
   @override
+  String categoryDeleteDataLossHint(String name) {
+    return 'If you choose not to reassign, all highlights in \"$name\" will be permanently deleted.';
+  }
+
+  @override
+  String categoryDeleteDataLossWarning(String name) {
+    return 'Warning: if you do not reassign to another category, all highlights in \"$name\" will be permanently deleted.';
+  }
+
+  @override
   String get categoryReassignToLabel => 'Reassign to another category';
 
   @override
@@ -502,8 +512,23 @@ class AppLocalizationsEn extends AppLocalizations {
   String get categoryInvalidHexError => 'Enter a valid #RRGGBB color';
 
   @override
+  String get retryAction => 'Retry';
+
+  @override
+  String get highlightUpdateErrorFallback => 'Could not update highlight.';
+
+  @override
+  String get favoriteUpdateErrorFallback => 'Could not update favorite.';
+
+  @override
+  String get highlightRemoveErrorFallback => 'Could not remove highlight.';
+
+  @override
   String get searchHint =>
       'Search Bibles, commentaries, or jump to reference (e.g. Jn 3:16)...';
+
+  @override
+  String get searchClearQueryTooltip => 'Clear search';
 
   @override
   String get searchEmptyPrompt =>
