@@ -7,7 +7,7 @@ use tracing::debug;
 use crate::error::{CoreError, CoreResult};
 use crate::modules::commentary::clean_commentary_html;
 use crate::modules::mybible::{
-    list_sqlite_tables, open_mybible_ro, resolve_module_path, MyBibleModuleType,
+    list_sqlite_tables, resolve_module_path, with_cached_mybible_conn, MyBibleModuleType,
 };
 use crate::state::AppState;
 use crate::storage::{get_module_by_id, list_stored_modules};
@@ -287,14 +287,15 @@ pub fn lookup_dictionary(
     let mut results = Vec::new();
     for module in target_modules {
         let full_path = resolve_module_path(state, &module)?;
-        let dict_conn = open_mybible_ro(&full_path)?;
-        let entries = lookup_dictionary_in_conn(
-            &dict_conn,
-            &module.id,
-            &module.short_name,
-            &cleaned,
-            DEFAULT_LOOKUP_LIMIT_PER_MODULE,
-        )?;
+        let entries = with_cached_mybible_conn(&full_path, |dict_conn| {
+            lookup_dictionary_in_conn(
+                dict_conn,
+                &module.id,
+                &module.short_name,
+                &cleaned,
+                DEFAULT_LOOKUP_LIMIT_PER_MODULE,
+            )
+        })?;
         debug!(
             module_id = %module.id,
             query = %cleaned,
@@ -341,9 +342,10 @@ pub fn search_dictionary_topics(
 
     for module in target_modules {
         let full_path = resolve_module_path(state, &module)?;
-        let dict_conn = open_mybible_ro(&full_path)?;
-        let cols = inspect_dictionary_schema(&dict_conn)?;
-        let rows = query_prefix_topics(&dict_conn, cols, &prefixes, effective_limit)?;
+        let rows = with_cached_mybible_conn(&full_path, |dict_conn| {
+            let cols = inspect_dictionary_schema(dict_conn)?;
+            query_prefix_topics(dict_conn, cols, &prefixes, effective_limit)
+        })?;
         for (topic, _) in rows {
             let trimmed = topic.trim();
             if trimmed.is_empty() {
@@ -593,7 +595,7 @@ fn escape_like_pattern(input: &str) -> String {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::modules::import_module;
+    use crate::modules::{import_module, open_mybible_ro};
     use std::path::Path;
     use tempfile::tempdir;
 

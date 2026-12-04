@@ -693,7 +693,7 @@ pub fn search_global_in_conn(
     params_vec.push(Value::Integer(i64::from(limit)));
     params_vec.push(Value::Integer(i64::from(offset)));
 
-    let mut stmt = conn.prepare(&sql)?;
+    let mut stmt = conn.prepare_cached(&sql)?;
     let rows = stmt.query_map(params_from_iter(params_vec.iter()), |row| {
         let source_type: String = row.get(0)?;
         let source_id: String = row.get(1)?;

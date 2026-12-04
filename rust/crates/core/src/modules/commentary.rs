@@ -7,7 +7,7 @@ use tracing::debug;
 use crate::error::{CoreError, CoreResult};
 use crate::modules::mybible::{
     append_plain_chunk, close_matching_tag, consume_until_closing_tag, decode_html_entities,
-    escape_html, extract_href, list_sqlite_tables, normalize_href, open_mybible_ro,
+    escape_html, extract_href, list_sqlite_tables, normalize_href, with_cached_mybible_conn,
     parse_mybible_b_href, parse_tag_header, push_plain_space, resolve_module_path,
     MyBibleModuleType,
 };
@@ -116,7 +116,7 @@ pub fn read_commentaries_from_conn(
         )));
     }
 
-    let mut stmt = conn.prepare(
+    let mut stmt = conn.prepare_cached(
         r#"
         SELECT
             chapter_number_from,
@@ -248,15 +248,16 @@ pub fn get_commentaries_for_verse(
         }
 
         let full_path = resolve_module_path(state, &module)?;
-        let comm_conn = open_mybible_ro(&full_path)?;
-        let entries = read_commentaries_from_conn(
-            &comm_conn,
-            &module.id,
-            &module.short_name,
-            book_number,
-            chapter,
-            verse,
-        )?;
+        let entries = with_cached_mybible_conn(&full_path, |comm_conn| {
+            read_commentaries_from_conn(
+                comm_conn,
+                &module.id,
+                &module.short_name,
+                book_number,
+                chapter,
+                verse,
+            )
+        })?;
 
         debug!(
             module_id = %module.id,

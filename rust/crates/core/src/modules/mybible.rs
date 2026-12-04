@@ -2,6 +2,7 @@ use std::collections::{HashMap, HashSet};
 use std::fs::{self, File};
 use std::io::{BufReader, Read};
 use std::path::{Component, Path, PathBuf};
+use std::sync::{Arc, LazyLock, Mutex};
 
 use rusqlite::{params, Connection, OpenFlags};
 use serde::{Deserialize, Serialize};
@@ -110,6 +111,69 @@ pub fn open_mybible_ro(path: &Path) -> CoreResult<Connection> {
             path.display()
         ))
     })
+}
+
+/// Capacidad máxima del caché LRU de conexiones RO a módulos MyBible.
+pub const MYBIBLE_CONN_CACHE_CAPACITY: usize = 10;
+
+struct CachedConn {
+    path: PathBuf,
+    stamp: Option<(u64, std::time::SystemTime)>,
+    conn: Arc<Mutex<Connection>>,
+}
+
+static CONN_CACHE: LazyLock<Mutex<Vec<CachedConn>>> = LazyLock::new(|| Mutex::new(Vec::new()));
+
+fn file_stamp(path: &Path) -> Option<(u64, std::time::SystemTime)> {
+    let meta = std::fs::metadata(path).ok()?;
+    Some((meta.len(), meta.modified().ok()?))
+}
+
+/// Ejecuta `f` con una conexión RO cacheada (LRU acotado) al módulo. Se invalida si el archivo cambia.
+pub fn with_cached_mybible_conn<T>(
+    path: &Path,
+    f: impl FnOnce(&Connection) -> CoreResult<T>,
+) -> CoreResult<T> {
+    let stamp = file_stamp(path);
+    let shared = {
+        let mut cache = CONN_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+        if let Some(pos) = cache.iter().position(|c| c.path == path) {
+            let entry = cache.remove(pos);
+            if entry.stamp == stamp {
+                let conn = Arc::clone(&entry.conn);
+                cache.push(entry);
+                Some(conn)
+            } else {
+                None
+            }
+        } else {
+            None
+        }
+    };
+    let shared = match shared {
+        Some(c) => c,
+        None => {
+            let conn = Arc::new(Mutex::new(open_mybible_ro(path)?));
+            let mut cache = CONN_CACHE.lock().unwrap_or_else(|e| e.into_inner());
+            cache.retain(|c| c.path != path);
+            cache.push(CachedConn {
+                path: path.to_path_buf(),
+                stamp,
+                conn: Arc::clone(&conn),
+            });
+            while cache.len() > MYBIBLE_CONN_CACHE_CAPACITY {
+                cache.remove(0);
+            }
+            conn
+        }
+    };
+    let guard = shared.lock().unwrap_or_else(|e| e.into_inner());
+    f(&guard)
+}
+
+/// Descarta todas las conexiones cacheadas (p. ej. antes de borrar o reemplazar módulos).
+pub fn clear_mybible_conn_cache() {
+    CONN_CACHE.lock().unwrap_or_else(|e| e.into_inner()).clear();
 }
 
 /// Autodetecta el tipo de un módulo MyBible consultando las tablas existentes en `sqlite_master`.
@@ -254,7 +318,7 @@ pub fn read_chapter_from_conn(
         )));
     }
 
-    let mut stmt = conn.prepare(
+    let mut stmt = conn.prepare_cached(
         r#"
         SELECT book_number, chapter, verse, text
         FROM verses
@@ -457,8 +521,7 @@ pub fn get_books(state: &AppState, module_id: &str) -> CoreResult<Vec<BookInfo>>
     }
 
     let full_path = resolve_module_path(state, &module)?;
-    let bible_conn = open_mybible_ro(&full_path)?;
-    read_books_from_conn(&bible_conn)
+    with_cached_mybible_conn(&full_path, read_books_from_conn)
 }
 
 /// Obtiene los versículos de un capítulo desde un módulo bíblico RO, hidratando subrayados desde `user_data.sqlite3`.
@@ -486,9 +549,9 @@ pub fn get_chapter(
     }
 
     let full_path = resolve_module_path(state, &module)?;
-    let bible_conn = open_mybible_ro(&full_path)?;
-
-    let mut verses = read_chapter_from_conn(&bible_conn, book_number, chapter)?;
+    let mut verses = with_cached_mybible_conn(&full_path, |c| {
+        read_chapter_from_conn(c, book_number, chapter)
+    })?;
     let highlights = get_highlights_for_chapter_in_conn(&user_db, book_number, chapter)?;
     let favorites = get_chapter_favorites_in_conn(&user_db, book_number, chapter)?;
 

@@ -2,7 +2,7 @@ use std::fs;
 use std::io::{Read, Seek};
 use std::panic::{catch_unwind, AssertUnwindSafe};
 use std::path::{Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 use epub::doc::EpubDoc;
 use regex::Regex;
@@ -24,7 +24,7 @@ use crate::storage::{
 };
 
 const EGW_REF_PATTERN: &str = r"\{([A-ZÁÉÍÓÚÑ0-9]{1,8}\s+\d+(?:\.\d+)?)\}";
-static EGW_REF_RE: OnceLock<Option<Regex>> = OnceLock::new();
+static EGW_REF_RE: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(EGW_REF_PATTERN).ok());
 
 /// Ubicación resuelta de un documento PDF o EPUB, alineada con `DocLocationDto` en `ffi_contracts.md`.
 ///
@@ -53,9 +53,7 @@ pub struct DocumentChunk {
 }
 
 fn egw_ref_regex() -> Option<&'static Regex> {
-    EGW_REF_RE
-        .get_or_init(|| Regex::new(EGW_REF_PATTERN).ok())
-        .as_ref()
+    EGW_REF_RE.as_ref()
 }
 
 /// Normaliza un código de paginación EGW eliminando llaves externas y colapsando espacios internos.

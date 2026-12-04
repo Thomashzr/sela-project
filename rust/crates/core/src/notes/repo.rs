@@ -2,7 +2,7 @@ use std::collections::HashSet;
 use std::fs::{self, File};
 use std::io::{self, Write};
 use std::path::{Component, Path, PathBuf};
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 use std::time::{SystemTime, UNIX_EPOCH};
 
 use pulldown_cmark::{Event, HeadingLevel, Options, Parser, Tag, TagEnd};
@@ -38,7 +38,7 @@ const AMBIGUOUS_LOWERCASE_STOPWORDS: &[&str] = &[
 /// (sin `:versículo`) si llevan mayúscula inicial o punto (ej. `"Mar 5"`, `"Mal 3"`, `"Amó 5"`).
 const AMBIGUOUS_CHAPTER_ONLY_WORDS: &[&str] = &["amo", "mar", "mal", "pro", "can", "est", "act"];
 
-static CITATION_CANDIDATE_RE: OnceLock<Option<Regex>> = OnceLock::new();
+static CITATION_CANDIDATE_RE: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(CITATION_CANDIDATE_PATTERN).ok());
 
 /// Resumen de una nota/sermón alineado con `NoteSummaryDto` en `docs/specs/ffi_contracts.md`.
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
@@ -1434,9 +1434,7 @@ fn flush_prose_block(current_block: &mut String, blocks: &mut Vec<String>) {
 }
 
 fn citation_candidate_regex() -> Option<&'static Regex> {
-    CITATION_CANDIDATE_RE
-        .get_or_init(|| Regex::new(CITATION_CANDIDATE_PATTERN).ok())
-        .as_ref()
+    CITATION_CANDIDATE_RE.as_ref()
 }
 
 fn extract_citations_from_prose_block(

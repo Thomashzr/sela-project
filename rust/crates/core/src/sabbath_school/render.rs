@@ -1,4 +1,4 @@
-use std::sync::OnceLock;
+use std::sync::LazyLock;
 
 use pulldown_cmark::{html, Event, HeadingLevel, Options, Parser, Tag, TagEnd};
 use regex::Regex;
@@ -23,7 +23,7 @@ const AMBIGUOUS_LOWERCASE_STOPWORDS: &[&str] = &[
 /// (sin `:versículo`) si llevan mayúscula inicial o punto (ej. `"Mar 5"`, `"Mal 3"`).
 const AMBIGUOUS_CHAPTER_ONLY_WORDS: &[&str] = &["amo", "mar", "mal", "pro", "can", "est", "act"];
 
-static CITATION_CANDIDATE_RE: OnceLock<Option<Regex>> = OnceLock::new();
+static CITATION_CANDIDATE_RE: LazyLock<Option<Regex>> = LazyLock::new(|| Regex::new(CITATION_CANDIDATE_PATTERN).ok());
 
 /// Frontmatter YAML de un archivo diario `.md` de Escuela Sabática (`Adventech`).
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -330,9 +330,7 @@ fn autolink_citations_in_text_segment(segment: &str, out: &mut String) {
 }
 
 fn citation_candidate_regex() -> Option<&'static Regex> {
-    CITATION_CANDIDATE_RE
-        .get_or_init(|| Regex::new(CITATION_CANDIDATE_PATTERN).ok())
-        .as_ref()
+    CITATION_CANDIDATE_RE.as_ref()
 }
 
 fn is_ambiguous_prose_false_positive(candidate: &str) -> bool {

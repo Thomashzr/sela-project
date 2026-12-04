@@ -467,16 +467,19 @@ class _WorkspaceShellState extends ConsumerState<WorkspaceShell> {
           onDividerDragEnd: (_) => _syncWeightsToProvider(),
           builder: (context, area) {
             final panelId = area.data as String;
-            return _WorkspacePanelContainer(
-              key: ValueKey('workspace_panel_$panelId'),
-              panelId: panelId,
-              canClose: panels.length > 1,
-              onPickBibleFile: widget.onPickBibleFile,
-              onPickCommentaryFile: widget.onPickCommentaryFile,
-              commentaryPanelBuilder: widget.commentaryPanelBuilder,
-              onPickDocumentFile: widget.onPickDocumentFile,
-              pdfCanvasBuilder: widget.pdfCanvasBuilder,
-              onPickSlideSavePath: widget.onPickSlideSavePath,
+            return RepaintBoundary(
+              key: ValueKey('workspace_repaint_$panelId'),
+              child: _WorkspacePanelContainer(
+                key: ValueKey('workspace_panel_$panelId'),
+                panelId: panelId,
+                canClose: panels.length > 1,
+                onPickBibleFile: widget.onPickBibleFile,
+                onPickCommentaryFile: widget.onPickCommentaryFile,
+                commentaryPanelBuilder: widget.commentaryPanelBuilder,
+                onPickDocumentFile: widget.onPickDocumentFile,
+                pdfCanvasBuilder: widget.pdfCanvasBuilder,
+                onPickSlideSavePath: widget.onPickSlideSavePath,
+              ),
             );
           },
         ),
